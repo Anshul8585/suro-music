@@ -193,6 +193,7 @@ jobs:
         env:
           BUILD_VARIANT: ${{ inputs.variant }}
           ASSEMBLE: ${{ inputs.assemble }}
+          RUN_VERIFICATION: ${{ inputs.run-verification }}
           VERIFICATION_ONLY: ${{ inputs.variant == 'debug' && !inputs.upload-artifact && inputs.staging-release-tag == '' }}
           # Gradle signs FOSS directly. The standard APK is recompressed before signing.
           KEYSTORE_PATH: ${{ inputs.variant == 'foss' && steps.signing.outputs.keystore_path || '' }}
@@ -230,6 +231,8 @@ jobs:
             extra_args=(--no-configuration-cache)
             # Keep lint tasks registered for verification; skip release analysis after debug lint passes.
             extra_args+=(-x ":androidApp:lintVital$gradle_variant_task")
+          elif [[ "$RUN_VERIFICATION" != "true" ]]; then
+            tasks=(":androidApp:assemble$gradle_variant_task")
           else
             tasks=(
               ":androidApp:lint$gradle_variant_task"
