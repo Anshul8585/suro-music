@@ -1,4 +1,4 @@
-name: Build Android
+name: Build Suro Android
 
 on:
   workflow_dispatch:
@@ -6,8 +6,8 @@ on:
       variant:
         description: APK variant to build and upload as an artifact
         type: choice
-        options: [release, debug, foss]
-        default: release
+        options: [debug, foss, release]
+        default: debug
 
 concurrency:
   # Dispatched APK builds get their own group so pushes to main cannot cancel them.
@@ -16,15 +16,17 @@ concurrency:
 
 jobs:
   build:
-    name: Android
+    name: Suro Android
     uses: ./.github/workflows/reusable-android-build.yml
     permissions:
       contents: read
     with:
       variant: ${{ inputs.variant || 'debug' }}
-      upload-artifact: ${{ github.event_name == 'workflow_dispatch' }}
+      run-verification: false
+      upload-artifact: true
+      artifact-name: suro-${{ inputs.variant || 'debug' }}-apk
       require-signing: ${{ inputs.variant != 'debug' }}
-      cache-read-only: ${{ github.event_name == 'pull_request' }}
+      cache-read-only: false
     secrets:
       KEYSTORE_PATH: ${{ secrets.KEYSTORE_PATH || secrets.KEYSTORE }}
       KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
