@@ -64,6 +64,7 @@ data class GitHubRelease(
 ) {
     val version: String get() = tagName.removePrefix("v")
     val isNightly: Boolean get() = tagName == NIGHTLY_TAG && !draft
+    val isForceUpdate: Boolean get() = body?.contains("[FORCE]", ignoreCase = true) == true
 
     /** Nightlies share one tag, so their package digest tells them apart. */
     val updateKey: String get() = if (isNightly) "$NIGHTLY_TAG:${apk?.digest}" else version
@@ -78,10 +79,17 @@ data class GitHubRelease(
                         BLOCKED_APK_MARKERS.none { marker -> asset.name.contains(marker, ignoreCase = true) }
                 }
             val preferredNames =
-                PREFERRED_APK_NAMES + listOf("metrolist-android-$version.apk", "metrolist-android-$version-universal.apk")
+                PREFERRED_APK_NAMES +
+                    listOf(
+                        "suro-android-$version.apk",
+                        "suro-android-$version-universal.apk",
+                        "Suro-$version.apk",
+                        "metrolist-android-$version.apk",
+                        "metrolist-android-$version-universal.apk",
+                    )
             return preferredNames.firstNotNullOfOrNull { preferred ->
                 candidates.singleOrNull { it.name.equals(preferred, ignoreCase = true) }
-            }
+            } ?: candidates.firstOrNull()
         }
 }
 
@@ -130,8 +138,8 @@ enum class UpdateFailure { CHECK, NO_APK, DOWNLOAD, DIGEST, INSTALL }
 
 object AppUpdateManager {
     const val CHANNEL_ID = "updates"
-    private const val RELEASES_URL = "https://api.github.com/repos/MetrolistGroup/Metrolist/releases?per_page=50"
-    private const val NIGHTLY_RELEASE_URL = "https://api.github.com/repos/MetrolistGroup/Metrolist/releases/tags/$NIGHTLY_TAG"
+    private const val RELEASES_URL = "https://api.github.com/repos/Anshul8585/suro-releases/releases?per_page=50"
+    private const val NIGHTLY_RELEASE_URL = "https://api.github.com/repos/Anshul8585/suro-releases/releases/tags/$NIGHTLY_TAG"
     private const val NOTIFICATION_ID = 1400
     private const val INSTALL_RESULT_NOTIFICATION_ID = 1401
     private const val INSTALL_PROMPT_NOTIFICATION_ID = 1402
@@ -300,7 +308,7 @@ object AppUpdateManager {
                             .url(RELEASES_URL)
                             .header("Accept", "application/vnd.github+json")
                             .header("X-GitHub-Api-Version", "2022-11-28")
-                            .header("User-Agent", "Metrolist/${BuildConfig.VERSION_NAME}")
+                            .header("User-Agent", "Suro/${BuildConfig.VERSION_NAME}")
                             .build()
                     val allReleases =
                         client.newCall(request).execute().use { response ->
@@ -368,7 +376,7 @@ object AppUpdateManager {
                 .url(NIGHTLY_RELEASE_URL)
                 .header("Accept", "application/vnd.github+json")
                 .header("X-GitHub-Api-Version", "2022-11-28")
-                .header("User-Agent", "Metrolist/${BuildConfig.VERSION_NAME}")
+                .header("User-Agent", "Suro/${BuildConfig.VERSION_NAME}")
                 .build()
         return client
             .newCall(request)
@@ -405,13 +413,13 @@ object AppUpdateManager {
                 check(asset.size in 1..MAX_APK_BYTES) { "Invalid update size" }
                 val updateDir = File(context.cacheDir, "updates").apply { mkdirs() }
                 updateDir.listFiles()?.forEach(File::delete)
-                val partial = File(updateDir, "Metrolist-${release.version}.apk.part")
-                val output = File(updateDir, "Metrolist-${release.version}.apk")
+                val partial = File(updateDir, "Suro-${release.version}.apk.part")
+                val output = File(updateDir, "Suro-${release.version}.apk")
                 val request =
                     Request
                         .Builder()
                         .url(asset.downloadUrl)
-                        .header("User-Agent", "Metrolist/${BuildConfig.VERSION_NAME}")
+                        .header("User-Agent", "Suro/${BuildConfig.VERSION_NAME}")
                         .build()
                 var downloaded = 0L
                 val call = client.newCall(request).also { activeDownload = it }
@@ -492,7 +500,7 @@ object AppUpdateManager {
         return if (crashRecovery && method == UpdateInstallMethod.SHIZUKU) UpdateInstallMethod.SYSTEM else method
     }
 
-    /** Switches the install method after the user grants root or Shizuku access, then claims Metrolist as its own installer. */
+    /** Switches the install method after the user grants root or Shizuku access, then claims Suro as its own installer. */
     suspend fun selectInstallMethod(
         context: Context,
         method: UpdateInstallMethod,
@@ -506,7 +514,7 @@ object AppUpdateManager {
         return access
     }
 
-    /** True when an update can install with no prompt: through root or Shizuku, or on Android 12+ when Metrolist may install apps and owns its updates. */
+    /** True when an update can install with no prompt: through root or Shizuku, or on Android 12+ when Suro may install apps and owns its updates. */
     fun canInstallWithoutPrompt(context: Context): Boolean =
         when (installMethod()) {
             UpdateInstallMethod.ROOT -> {
@@ -1054,9 +1062,12 @@ object AppUpdateManager {
 }
 
 private const val CHECK_INTERVAL_MILLIS = 60 * 60 * 1_000L
-private const val CACHE_SOURCE = "github-releases-metrolist-v1"
+private const val CACHE_SOURCE = "github-releases-suro-v1"
 private val PREFERRED_APK_NAMES =
     listOf(
+        "Suro.apk",
+        "Suro-foss.apk",
+        "Suro-Android-release.apk",
         "Metrolist.apk",
         "Metrolist-Android-release.apk",
         "androidApp-release.apk",
