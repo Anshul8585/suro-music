@@ -617,6 +617,9 @@ fun MetrolistApp(
                         playbackViewModel.playerConnection.playbackActive(),
                     )
                 }
+                            } else if (available.isForceUpdate) {
+                updatePrompt = available
+
             } else if (Settings.shared.updatePromptVersion != available.updateKey) {
                 Settings.shared.updatePromptVersion = available.updateKey
                 Settings.shared.launchesSinceUpdatePrompt = 0
@@ -673,24 +676,59 @@ fun MetrolistApp(
 
         SupportPrompt()
 
-        PopupContent(updatePrompt) { release ->
+                PopupContent(updatePrompt) { release ->
+            val isForce = release.isForceUpdate
+            val cleanChangelog = release.changelogSnippet().replace("[FORCE]", "", ignoreCase = true).trim()
             AlertDialog(
-                onDismissRequest = { updatePrompt = null },
+                onDismissRequest = { if (!isForce) updatePrompt = null },
+                properties =
+                    androidx.compose.ui.window.DialogProperties(
+                        dismissOnBackPress = !isForce,
+                        dismissOnClickOutside = !isForce,
+                    ),
                 title = { Text(stringResource(Res.string.updates_available_title, release.version)) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(stringResource(Res.string.updates_available_message))
-                        Text(
-                            text = stringResource(Res.string.updates_changelog_preview),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = release.changelogSnippet(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 7,
-                        )
+                        if (cleanChangelog.isNotEmpty()) {
+                            Text(
+                                text = stringResource(Res.string.updates_changelog_preview),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = cleanChangelog,
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 7,
+                            )
+                        }
                     }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            updatePrompt = null
+                            navigator.navigate(Screen.UpdateDetails)
+                            updateScope.launch { AppUpdateManager.download(context, release) }
+                        },
+                        shapes = ButtonDefaults.shapes(),
+                    ) {
+                        Text(stringResource(Res.string.updates_action))
+                    }
+                },
+                dismissButton =
+                    if (isForce) {
+                        null
+                    } else {
+                        {
+                            TextButton(onClick = { updatePrompt = null }, shapes = ButtonDefaults.shapes()) {
+                                Text(stringResource(Res.string.action_not_now))
+                            }
+                        }
+                    },
+            )
+        }
+
                 },
                 confirmButton = {
                     TextButton(
