@@ -17,7 +17,7 @@ on:
 jobs:
   build-and-publish-ios:
     name: Build & Publish Suro-Music.ipa
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
     env:
       ORG_GRADLE_PROJECT_appVersion: ${{ inputs.version }}
