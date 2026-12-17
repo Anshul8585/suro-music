@@ -1,3 +1,4 @@
+
 name: Reusable Android Build
 
 on:
@@ -91,6 +92,18 @@ jobs:
         with:
           submodules: recursive
           persist-credentials: false
+
+      - name: Ensure missing submodules are cloned
+        shell: bash
+        run: |
+          if [ -z "$(ls -A metroproto 2>/dev/null)" ]; then
+            rm -rf metroproto
+            git clone --depth 1 https://github.com/MetrolistGroup/metroproto.git metroproto
+          fi
+          if [ ! -f opusDecoder/src/main/jni/libopus/CMakeLists.txt ]; then
+            rm -rf opusDecoder/src/main/jni/libopus
+            git clone --depth 1 https://github.com/xiph/opus.git opusDecoder/src/main/jni/libopus
+          fi
 
       - name: Validate Compose resources and APK collection
         if: inputs.run-verification
