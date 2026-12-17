@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Suro Intro</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #020303;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    #introCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="introCanvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById('introCanvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+
+    const S_BUF = 600;
+    const sCanvas = document.createElement('canvas');
+    sCanvas.width = S_BUF;
+    sCanvas.height = S_BUF;
+    const sCtx = sCanvas.getContext('2d');
+
+    const cCanvas = document.createElement('canvas');
+    cCanvas.width = S_BUF;
+    cCanvas.height = S_BUF;
+    const cCtx = cCanvas.getContext('2d');
+
+    const grainCanvas = document.createElement('canvas');
+    grainCanvas.width = 192;
+    grainCanvas.height = 192;
+    let grainPattern = null;
+
+    (function buildFilmGrain() {
+      const gCtx = grainCanvas.getContext('2d');
+      const img = gCtx.createImageData(192, 192);
+      const data = img.data;
+      for (let i = 0; i < data.length; i += 4) {
+        const v = (Math.random() * 255) | 0;
+        data[i] = v;
+        data[i + 1] = v;
+        data[i + 2] = v;
+        data[i + 3] = 7;
+      }
+      gCtx.putImageData(img, 0, 0);
+      grainPattern = ctx.createPattern(grainCanvas, 'repeat');
+    })();
+
+    let W = window.innerWidth || 390;
+    let H = window.innerHeight || 844;
+    let dpr = Math.min(window.devicePixelRatio || 1, 3);
+
+    function resizeCanvas() {
+      W = window.innerWidth || 390;
+      H = window.innerHeight || 844;
+      dpr = Math.min(window.devicePixelRatio || 1, 3);
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const invLerp = (a, b, v) => clamp((v - a) / (b - a));
+    const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+    const easeOutQuart = t => 1 - Math.pow(1 - t, 4);
+    const easeOutQuint = t => 1 - Math.pow(1 - t, 5);
+    const easeInCubic = t => t * t * t;
+    const easeInOutQuint = t => t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2;
+    const easeInOutQuart = t => t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
+    const springPunch = t => {
+      if (t <= 0) return 0;
+      if (t >= 1) return 1;
+      return 1 - Math.exp(-8.5 * t) * Math.cos(13.5 * t);
+    };
+
+    const S_SEGMENTS = [
+      [{ x: 61, y: -59 }, { x: 51, y: -43 }, { x: 37, y: -45 }, { x: 19, y: -55 }],
+      [{ x: 19, y: -55 }, { x: -7, y: -70 }, { x: -47, y: -69 }, { x: -53, y: -37 }],
+      [{ x: -53, y: -37 }, { x: -57, y: -15 }, { x: -25, y: -8 }, { x: 3, y: 2 }],
+      [{ x: 3, y: 2 }, { x: 31, y: 12 }, { x: 63, y: 20 }, { x: 55, y: 47 }],
+      [{ x: 55, y: 47 }, { x: 48, y: 70.5 }, { x: 11, y: 73 }, { x: -15, y: 53 }],
+      [{ x: -15, y: 53 }, { x: -31, y: 41 }, { x: -47, y: 41 }, { x: -61, y: 59 }]
+    ];
+
+    function cubicPoint(p0, p1, p2, p3, t) {
+      const m = 1 - t;
+      return {
+        x: m * m * m * p0.x + 3 * m * m * t * p1.x + 3 * m * t * t * p2.x + t * t * t * p3.x,
+        y: m * m * m * p0.y + 3 * m * m * t * p1.y + 3 * m * t * t * p2.y + t * t * t * p3.y
+      };
+    }
+
+    const S_POINTS = [];
+    let TOTAL_LEN = 0;
+
+    (function buildExactCurveTable() {
+      const stepsPerSeg = 90;
+      let prev = null;
+      S_SEGMENTS.forEach((seg, sIdx) => {
+        for (let i = (sIdx === 0 ? 0 : 1); i <= stepsPerSeg; i++) {
+          const pt = cubicPoint(seg[0], seg[1], seg[2], seg[3], i / stepsPerSeg);
+          if (prev) TOTAL_LEN += Math.hypot(pt.x - prev.x, pt.y - prev.y);
+          S_POINTS.push({ x: pt.x, y: pt.y, dist: TOTAL_LEN, tx: 0, ty: 0, nx: 0, ny: 0 });
+          prev = pt;
+        }
+      });
+
+      for (let i = 0; i < S_POINTS.length; i++) {
+        const a = S_POINTS[Math.max(0, i - 2)];
+        const b = S_POINTS[Math.min(S_POINTS.length - 1, i + 2)];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const len = Math.hypot(dx, dy) || 1;
+        S_POINTS[i].tx = dx / len;
+        S_POINTS[i].ty = dy / len;
+        S_POINTS[i].nx = -dy / len;
+        S_POINTS[i].ny = dx / len;
+      }
+    })();
+
+    function samplePointAt(progress) {
+      const target = TOTAL_LEN * clamp(progress);
+      if (target <= 0) return S_POINTS[0];
+      if (target >= TOTAL_LEN) return S_POINTS[S_POINTS.length - 1];
+
+      let lo = 0;
+      let hi = S_POINTS.length - 1;
+      while (lo + 1 < hi) {
+        const mid = (lo + hi) >> 1;
+        if (S_POINTS[mid].dist < target) lo = mid;
+        else hi = mid;
+      }
+      const pA = S_POINTS[lo];
+      const pB = S_POINTS[hi];
+      const r = (target - pA.dist) / Math.max(0.0001, pB.dist - pA.dist);
+      return {
+        x: lerp(pA.x, pB.x, r),
+        y: lerp(pA.y, pB.y, r),
+        tx: lerp(pA.tx, pB.tx, r),
+        ty: lerp(pA.ty, pB.ty, r),
+        nx: lerp(pA.nx, pB.nx, r),
+        ny: lerp(pA.ny, pB.ny, r)
+      };
+    }
+
+    function drawSuperellipse(c, cx, cy, size, n = 4.6) {
+      const r = size / 2;
+      const exp = 2 / n;
+      const steps = 144;
+      c.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const theta = (i / steps) * Math.PI * 2;
+        const cosT = Math.cos(theta);
+        const sinT = Math.sin(theta);
+        const x = cx + r * Math.sign(cosT) * Math.pow(Math.abs(cosT), exp);
+        const y = cy + r * Math.sign(sinT) * Math.pow(Math.abs(sinT), exp);
+        if (i === 0) c.moveTo(x, y);
+        else c.lineTo(x, y);
+      }
+      c.closePath();
+    }
+
+    function tracePartialS(c, cx, cy, scale, startP, endP, normalOffset = 0) {
+      const dStart = TOTAL_LEN * clamp(startP);
+      const dEnd = TOTAL_LEN * clamp(endP);
+      if (dEnd - dStart <= 0.35) return null;
+
+      const p0 = samplePointAt(startP);
+      c.beginPath();
+      c.moveTo(cx + (p0.x + p0.nx * normalOffset) * scale, cy + (p0.y + p0.ny * normalOffset) * scale);
+
+      for (let i = 1; i < S_POINTS.length; i++) {
+        const pt = S_POINTS[i];
+        if (pt.dist <= dStart) continue;
+        if (pt.dist < dEnd) {
+          c.lineTo(cx + (pt.x + pt.nx * normalOffset) * scale, cy + (pt.y + pt.ny * normalOffset) * scale);
+        } else {
+          break;
+        }
+      }
+      const pEnd = samplePointAt(endP);
+      c.lineTo(cx + (pEnd.x + pEnd.nx * normalOffset) * scale, cy + (pEnd.y + pEnd.ny * normalOffset) * scale);
+      return {
+        x: cx + pEnd.x * scale,
+        y: cy + pEnd.y * scale,
+        tx: pEnd.tx,
+        ty: pEnd.ty
+      };
+    }
+
+    let depthDust = [];
+    let vortexMotes = [];
+    let sparks = [];
+    let burstDust = [];
+    let burstFired = false;
+
+    function initSceneParticles() {
+      depthDust = [];
+      vortexMotes = [];
+      sparks = [];
+      burstDust = [];
+      burstFired = false;
+
+      for (let i = 0; i < 42; i++) {
+        depthDust.push({
+          x: (Math.random() - 0.5) * 2.2,
+          y: (Math.random() - 0.5) * 2.2,
+          z: 0.35 + Math.random() * 1.4,
+          size: 0.7 + Math.random() * 1.6,
+          alpha: 0.14 + Math.random() * 0.36,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      for (let i = 0; i < 48; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const r = 115 + Math.random() * 240;
+        vortexMotes.push({
+          angle,
+          r,
+          baseR: r,
+          angSpeed: (0.45 + Math.random() * 0.95) * (i % 2 === 0 ? 1 : -1),
+          size: 0.9 + Math.random() * 2.1,
+          alpha: 0.25 + Math.random() * 0.58,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function spawnPlasmaSparks(x, y, tx, ty, count = 2) {
+      for (let i = 0; i < count; i++) {
+        const cone = (Math.random() - 0.5) * 1.25;
+        const speed = 38 + Math.random() * 105;
+        const vx = (-tx * Math.cos(cone) + ty * Math.sin(cone)) * speed;
+        const vy = (-tx * Math.sin(cone) - ty * Math.cos(cone)) * speed;
+        sparks.push({
+          x, y, vx, vy,
+          life: 1,
+          decay: 1.9 + Math.random() * 1.6,
+          size: 1.0 + Math.random() * 1.8
+        });
+      }
+    }
+
+    function triggerClimaxBurst(cx, cy, sqSize) {
+      if (burstFired) return;
+      burstFired = true;
+      for (let i = 0; i < 58; i++) {
+        const angle = (i / 58) * Math.PI * 2 + (Math.random() - 0.5) * 0.18;
+        const speed = 135 + Math.random() * 320;
+        const startR = sqSize * (0.28 + Math.random() * 0.24);
+        burstDust.push({
+          x: cx + Math.cos(angle) * startR,
+          y: cy + Math.sin(angle) * startR,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1,
+          decay: 0.65 + Math.random() * 0.65,
+          size: 0.9 + Math.random() * 2.6,
+          bright: Math.random() > 0.65
+        });
+      }
+    }
+
+    function drawAcousticSilkWaves(cx, cy, sqSize, p, timeSec) {
+      const waveIn = easeOutCubic(invLerp(0.03, 0.18, p));
+      const collapse = easeInOutQuint(invLerp(0.22, 0.44, p));
+      const alpha = waveIn * (1 - collapse);
+      if (alpha <= 0.005) return;
+
+      const span = Math.min(W * 0.46, sqSize * 1.95) * (1 - collapse * 0.72);
+      const startPt = S_POINTS[0];
+      const sScale = (sqSize * 0.475) / 100;
+      const targetX = lerp(cx, cx + startPt.x * sScale, collapse);
+      const targetY = lerp(cy, cy + startPt.y * sScale, collapse);
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      const configs = [
+        { amp: 26, freq: 2.6, speed: 6.2, width: 1.6, color: `rgba(62, 255, 138, ${alpha * 0.52})` },
+        { amp: 18, freq: 4.1, speed: -4.8, width: 1.1, color: `rgba(34, 224, 108, ${alpha * 0.36})` },
+        { amp: 12, freq: 5.8, speed: 8.5, width: 0.9, color: `rgba(170, 255, 206, ${alpha * 0.28})` }
+      ];
+
+      for (const cfg of configs) {
+        ctx.beginPath();
+        const steps = 64;
+        for (let i = 0; i <= steps; i++) {
+          const u = i / steps;
+          const xNorm = (u - 0.5) * 2;
+          const envelope = Math.pow(Math.cos(xNorm * Math.PI * 0.5), 1.8);
+          const x = targetX + xNorm * span;
+          const y = targetY + Math.sin(xNorm * Math.PI * cfg.freq + timeSec * cfg.speed) * cfg.amp * envelope * (1 - collapse * 0.85);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = cfg.color;
+        ctx.lineWidth = cfg.width;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function updateAndDrawAllParticles(cx, cy, sqSize, p, dt, timeSec) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      const dustAlpha = easeOutCubic(invLerp(0.0, 0.25, p));
+      for (const d of depthDust) {
+        d.z -= dt * 0.14;
+        if (d.z < 0.22) d.z = 1.75;
+        const proj = 0.85 / d.z;
+        const px = cx + d.x * Math.min(W, H) * 0.52 * proj;
+        const py = cy + d.y * Math.min(W, H) * 0.52 * proj;
+        const twinkle = 0.55 + 0.45 * Math.sin(timeSec * 2.6 + d.phase);
+        const a = d.alpha * dustAlpha * twinkle * clamp((1.75 - d.z) * 1.1);
+        ctx.fillStyle = `rgba(92, 245, 152, ${a})`;
+        ctx.beginPath();
+        ctx.arc(px, py, d.size * proj * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const vortexAlpha = easeOutCubic(invLerp(0.06, 0.28, p)) * (1 - easeOutCubic(invLerp(0.65, 0.78, p)));
+      if (vortexAlpha > 0.005) {
+        const pull = easeInCubic(invLerp(0.14, 0.66, p));
+        for (const m of vortexMotes) {
+          m.angle += m.angSpeed * dt * (1 + pull * 2.8);
+          const curR = lerp(m.baseR, sqSize * 0.14, pull);
+          const mx = cx + Math.cos(m.angle) * curR;
+          const my = cy + Math.sin(m.angle) * curR;
+          const a = m.alpha * vortexAlpha * (0.6 + 0.4 * Math.sin(timeSec * 5 + m.phase));
+          ctx.fillStyle = `rgba(74, 255, 146, ${a})`;
+          ctx.beginPath();
+          ctx.arc(mx, my, m.size * (1 - pull * 0.35), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        const prevX = s.x;
+        const prevY = s.y;
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.vx *= Math.pow(0.12, dt);
+        s.vy *= Math.pow(0.12, dt);
+        s.life -= s.decay * dt;
+        if (s.life <= 0) {
+          sparks.splice(i, 1);
+          continue;
+        }
+        const a = clamp(s.life);
+        ctx.strokeStyle = `rgba(186, 255, 214, ${a * 0.9})`;
+        ctx.lineWidth = s.size * a;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(prevX, prevY);
+        ctx.lineTo(s.x, s.y);
+        ctx.stroke();
+      }
+
+      for (let i = burstDust.length - 1; i >= 0; i--) {
+        const b = burstDust[i];
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.vx *= Math.pow(0.06, dt);
+        b.vy *= Math.pow(0.06, dt);
+        b.life -= b.decay * dt;
+        if (b.life <= 0) {
+          burstDust.splice(i, 1);
+          continue;
+        }
+        const a = clamp(b.life);
+        ctx.fillStyle = b.bright
+          ? `rgba(215, 255, 232, ${a * 0.92})`
+          : `rgba(48, 245, 128, ${a * 0.72})`;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.size * (0.45 + 0.55 * a), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function renderSculptedLogoBuffer(drawProg, sheenT, impactGlow) {
+      sCtx.clearRect(0, 0, S_BUF, S_BUF);
+      if (drawProg <= 0.003) return null;
+
+      const mid = S_BUF / 2;
+      const scale = (S_BUF * 0.475) / 100;
+      const strokeW = 31.6 * scale;
+
+      sCtx.save();
+      sCtx.globalCompositeOperation = 'source-over';
+      sCtx.lineCap = 'butt';
+      sCtx.lineJoin = 'round';
+      sCtx.strokeStyle = '#ffffff';
+      sCtx.fillStyle = '#ffffff';
+      sCtx.lineWidth = strokeW;
+
+      const tip = tracePartialS(sCtx, mid, mid, scale, 0, drawProg);
+      sCtx.stroke();
+
+      const p0 = S_POINTS[0];
+      sCtx.beginPath();
+      sCtx.arc(mid + p0.x * scale, mid + p0.y * scale, strokeW * 0.5, 0, Math.PI * 2);
+      sCtx.fill();
+
+      if (tip) {
+        const capBlend = 1 - easeOutQuart(invLerp(0.91, 1.0, drawProg));
+        if (capBlend > 0.01) {
+          sCtx.beginPath();
+          sCtx.arc(tip.x, tip.y, strokeW * 0.5 * capBlend, 0, Math.PI * 2);
+          sCtx.fill();
+        }
+      }
+      sCtx.restore();
+
+      sCtx.save();
+      sCtx.globalCompositeOperation = 'source-in';
+      const bodyGrad = sCtx.createLinearGradient(mid + 145, mid - 210, mid - 145, mid + 220);
+      bodyGrad.addColorStop(0.0, '#3BFF88');
+      bodyGrad.addColorStop(0.28, '#26E86E');
+      bodyGrad.addColorStop(0.66, '#1CD15D');
+      bodyGrad.addColorStop(1.0, '#13B34C');
+      sCtx.fillStyle = bodyGrad;
+      sCtx.fillRect(0, 0, S_BUF, S_BUF);
+
+      sCtx.globalCompositeOperation = 'source-atop';
+      sCtx.lineCap = 'round';
+      sCtx.lineJoin = 'round';
+      tracePartialS(sCtx, mid, mid, scale, 0.01, drawProg, -6.5);
+      sCtx.strokeStyle = 'rgba(205, 255, 224, 0.23)';
+      sCtx.lineWidth = strokeW * 0.24;
+      sCtx.stroke();
+
+      tracePartialS(sCtx, mid, mid, scale, 0.01, drawProg, 7.2);
+      sCtx.strokeStyle = 'rgba(4, 58, 22, 0.24)';
+      sCtx.lineWidth = strokeW * 0.22;
+      sCtx.stroke();
+
+      if (impactGlow > 0.01) {
+        sCtx.fillStyle = `rgba(215, 255, 232, ${impactGlow * 0.42})`;
+        sCtx.fillRect(0, 0, S_BUF, S_BUF);
+      }
+
+      if (sheenT > 0 && sheenT < 1) {
+        const sx = lerp(-150, S_BUF + 150, sheenT);
+        const sweep = sCtx.createLinearGradient(sx - 92, 0, sx + 92, S_BUF);
+        sweep.addColorStop(0.0, 'rgba(255, 255, 255, 0)');
+        sweep.addColorStop(0.42, 'rgba(198, 255, 222, 0.36)');
+        sweep.addColorStop(0.50, 'rgba(255, 255, 255, 0.62)');
+        sweep.addColorStop(0.58, 'rgba(198, 255, 222, 0.36)');
+        sweep.addColorStop(1.0, 'rgba(255, 255, 255, 0)');
+        sCtx.fillStyle = sweep;
+        sCtx.fillRect(0, 0, S_BUF, S_BUF);
+      }
+      sCtx.restore();
+
+      return tip;
+    }
+
+    function buildChromaticTint(color) {
+      cCtx.clearRect(0, 0, S_BUF, S_BUF);
+      cCtx.globalCompositeOperation = 'source-over';
+      cCtx.drawImage(sCanvas, 0, 0);
+      cCtx.globalCompositeOperation = 'source-in';
+      cCtx.fillStyle = color;
+      cCtx.fillRect(0, 0, S_BUF, S_BUF);
+      cCtx.globalCompositeOperation = 'source-over';
+    }
+
+    let startTime = null;
+    let lastTime = null;
+    const duration = 3150;
+    let finishedNotified = false;
+
+    function renderFrame(p, dt, timeSec) {
+      ctx.fillStyle = '#020303';
+      ctx.fillRect(0, 0, W, H);
+
+      const baseCx = W / 2;
+      const baseCy = H / 2 - 16;
+      const sqSize = clamp(Math.min(W, H) * 0.44, 158, 232);
+
+      const inhale = Math.sin(invLerp(0.56, 0.66, p) * Math.PI);
+      const impactP = invLerp(0.66, 0.90, p);
+      const impactDecay = p >= 0.66 ? Math.exp(-invLerp(0.66, 0.92, p) * 6.5) : 0;
+      const chromaticDecay = p >= 0.66 ? Math.exp(-invLerp(0.66, 0.82, p) * 7.5) : 0;
+
+      if (p >= 0.66 && !burstFired) {
+        triggerClimaxBurst(baseCx, baseCy, sqSize);
+      }
+
+      let shakeX = 0;
+      let shakeY = 0;
+      if (chromaticDecay > 0.02) {
+        const mag = 3.2 * chromaticDecay;
+        shakeX = Math.sin(timeSec * 92) * mag;
+        shakeY = Math.cos(timeSec * 108) * mag * 0.85;
+      }
+      const cx = baseCx + shakeX;
+      const cy = baseCy + shakeY;
+
+      const masterScale = p >= 0.66 ? lerp(0.935, 1.0, springPunch(impactP)) : lerp(0.95, 0.935, inhale);
+
+      const atmoIn = easeOutCubic(invLerp(0.05, 0.56, p));
+      const atmoPulse = impactDecay * 0.24;
+      const atmoR = sqSize * (1.35 + impactDecay * 0.45);
+      const atmoGrad = ctx.createRadialGradient(cx, cy, sqSize * 0.04, cx, cy, atmoR);
+      atmoGrad.addColorStop(0.0, `rgba(32, 232, 108, ${clamp(atmoIn * 0.16 + atmoPulse, 0, 0.45)})`);
+      atmoGrad.addColorStop(0.45, `rgba(14, 112, 50, ${clamp(atmoIn * 0.08 + impactDecay * 0.12, 0, 0.25)})`);
+      atmoGrad.addColorStop(1.0, 'rgba(2, 3, 3, 0)');
+      ctx.fillStyle = atmoGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      const flareIn = easeOutCubic(invLerp(0.0, 0.10, p));
+      const flareOut = 1 - easeInOutQuart(invLerp(0.10, 0.28, p));
+      const flareA = flareIn * flareOut;
+      if (flareA > 0.004) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const beamW = sqSize * (0.55 + flareIn * 2.4);
+        const hGrad = ctx.createLinearGradient(cx - beamW, cy, cx + beamW, cy);
+        hGrad.addColorStop(0, 'rgba(30, 215, 96, 0)');
+        hGrad.addColorStop(0.45, `rgba(88, 255, 152, ${flareA * 0.45})`);
+        hGrad.addColorStop(0.5, `rgba(225, 255, 236, ${flareA * 0.92})`);
+        hGrad.addColorStop(0.55, `rgba(88, 255, 152, ${flareA * 0.45})`);
+        hGrad.addColorStop(1, 'rgba(30, 215, 96, 0)');
+        ctx.fillStyle = hGrad;
+        ctx.fillRect(cx - beamW, cy - 1.3, beamW * 2, 2.6);
+
+        const vH = sqSize * (0.28 + flareIn * 0.65);
+        const vGrad = ctx.createLinearGradient(cx, cy - vH, cx, cy + vH);
+        vGrad.addColorStop(0, 'rgba(46, 240, 122, 0)');
+        vGrad.addColorStop(0.5, `rgba(175, 255, 206, ${flareA * 0.48})`);
+        vGrad.addColorStop(1, 'rgba(46, 240, 122, 0)');
+        ctx.fillStyle = vGrad;
+        ctx.fillRect(cx - 0.9, cy - vH, 1.8, vH * 2);
+        ctx.restore();
+      }
+
+      drawAcousticSilkWaves(cx, cy, sqSize, p, timeSec);
+      updateAndDrawAllParticles(cx, cy, sqSize, p, dt, timeSec);
+
+      if (p >= 0.66) {
+        const sw1 = easeOutQuint(invLerp(0.66, 0.96, p));
+        if (sw1 > 0 && sw1 < 1) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          drawSuperellipse(ctx, cx, cy, sqSize * (1.0 + sw1 * 0.95), 4.6);
+          ctx.strokeStyle = `rgba(82, 255, 148, ${(1 - sw1) * 0.52})`;
+          ctx.lineWidth = lerp(2.6, 0.6, sw1);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        const sw2 = easeOutQuart(invLerp(0.66, 0.99, p));
+        if (sw2 > 0 && sw2 < 1) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const baseR = sqSize * (0.54 + sw2 * 1.15);
+          ctx.beginPath();
+          const segs = 96;
+          for (let i = 0; i <= segs; i++) {
+            const th = (i / segs) * Math.PI * 2;
+            const mod = Math.sin(th * 8 + timeSec * 12) * 3.5 * (1 - sw2);
+            const r = baseR + mod;
+            const x = cx + Math.cos(th) * r;
+            const y = cy + Math.sin(th) * r;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.closePath();
+          ctx.strokeStyle = `rgba(42, 232, 114, ${(1 - sw2) * 0.28})`;
+          ctx.lineWidth = 1.25;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (chromaticDecay > 0.02) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const fw = sqSize * (1.4 + (1 - chromaticDecay) * 1.6);
+          const fg = ctx.createLinearGradient(cx - fw, cy, cx + fw, cy);
+          fg.addColorStop(0, 'rgba(42, 245, 120, 0)');
+          fg.addColorStop(0.5, `rgba(175, 255, 206, ${chromaticDecay * 0.55})`);
+          fg.addColorStop(1, 'rgba(42, 245, 120, 0)');
+          ctx.fillStyle = fg;
+          ctx.fillRect(cx - fw, cy - 1.1, fw * 2, 2.2);
+          ctx.restore();
+        }
+      }
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(masterScale, masterScale);
+      ctx.translate(-cx, -cy);
+
+      const sqAlpha = easeOutCubic(invLerp(0.46, 0.68, p));
+      const sqGrow = lerp(0.84, 1.0, easeOutQuart(invLerp(0.46, 0.70, p)));
+
+      if (sqAlpha > 0.004) {
+        const curSq = sqSize * sqGrow;
+        ctx.save();
+        ctx.globalAlpha = sqAlpha;
+        drawSuperellipse(ctx, cx, cy, curSq, 4.6);
+
+        const coreGlow = 0.30 + impactDecay * 0.32;
+        const sqBg = ctx.createRadialGradient(cx, cy, curSq * 0.02, cx, cy, curSq * 0.62);
+        sqBg.addColorStop(0.0, `rgba(34, 214, 100, ${clamp(coreGlow, 0, 0.72)})`);
+        sqBg.addColorStop(0.42, `rgba(14, 78, 38, ${0.44 + impactDecay * 0.22})`);
+        sqBg.addColorStop(0.80, '#070d09');
+        sqBg.addColorStop(1.0, '#040605');
+        ctx.fillStyle = sqBg;
+        ctx.fill();
+
+        const sheenT = invLerp(0.68, 0.90, p);
+        if (sheenT > 0 && sheenT < 1) {
+          ctx.save();
+          ctx.clip();
+          const sx = cx + lerp(-curSq * 1.15, curSq * 1.15, sheenT);
+          const sw = ctx.createLinearGradient(sx - 52, cy - curSq * 0.65, sx + 52, cy + curSq * 0.65);
+          sw.addColorStop(0, 'rgba(255, 255, 255, 0)');
+          sw.addColorStop(0.5, 'rgba(155, 255, 195, 0.16)');
+          sw.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = sw;
+          ctx.fillRect(cx - curSq, cy - curSq, curSq * 2, curSq * 2);
+          ctx.restore();
+        }
+
+        drawSuperellipse(ctx, cx, cy, curSq, 4.6);
+        const rimAngle = timeSec * 1.35;
+        const rx = Math.cos(rimAngle) * curSq * 0.62;
+        const ry = Math.sin(rimAngle) * curSq * 0.62;
+        const rimGrad = ctx.createLinearGradient(cx - rx, cy - ry, cx + rx, cy + ry);
+        rimGrad.addColorStop(0.0, `rgba(115, 255, 170, ${0.28 + impactDecay * 0.55})`);
+        rimGrad.addColorStop(0.35, 'rgba(34, 168, 84, 0.06)');
+        rimGrad.addColorStop(0.70, 'rgba(20, 90, 44, 0.04)');
+        rimGrad.addColorStop(1.0, `rgba(74, 245, 138, ${0.18 + impactDecay * 0.35})`);
+        ctx.strokeStyle = rimGrad;
+        ctx.lineWidth = 1.2 + impactDecay * 1.0;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const leadProg = easeInOutQuart(invLerp(0.16, 0.56, p));
+      const drawProg = easeInOutQuint(invLerp(0.21, 0.61, p));
+      const sScale = (sqSize * 0.475) / 100;
+
+      if (leadProg > 0.008 && drawProg < 0.992) {
+        const tailStart = clamp(drawProg - 0.10, 0, leadProg);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.lineCap = 'round';
+        tracePartialS(ctx, cx, cy, sScale, tailStart, leadProg);
+        ctx.strokeStyle = 'rgba(165, 255, 202, 0.82)';
+        ctx.lineWidth = Math.max(2.4, sqSize * 0.017);
+        ctx.shadowColor = '#34ff82';
+        ctx.shadowBlur = 18;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const sheenT = invLerp(0.68, 0.90, p);
+      const bufTip = renderSculptedLogoBuffer(drawProg, sheenT, impactDecay);
+
+      if (drawProg > 0.003) {
+        const dx = cx - sqSize / 2;
+        const dy = cy - sqSize / 2;
+
+        if (chromaticDecay > 0.03) {
+          const shift = chromaticDecay * 6.5;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = chromaticDecay * 0.42;
+          buildChromaticTint('#00ffd5');
+          ctx.drawImage(cCanvas, dx - shift, dy - shift * 0.3, sqSize, sqSize);
+          buildChromaticTint('#88ff2a');
+          ctx.drawImage(cCanvas, dx + shift, dy + shift * 0.3, sqSize, sqSize);
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.shadowColor = `rgba(34, 240, 112, ${0.46 + impactDecay * 0.5})`;
+        ctx.shadowBlur = sqSize * (0.15 + impactDecay * 0.16);
+        ctx.drawImage(sCanvas, dx, dy, sqSize, sqSize);
+        ctx.restore();
+
+        ctx.drawImage(sCanvas, dx, dy, sqSize, sqSize);
+
+        if (bufTip && drawProg < 0.985) {
+          const tipX = dx + (bufTip.x / S_BUF) * sqSize;
+          const tipY = dy + (bufTip.y / S_BUF) * sqSize;
+          const energy = Math.sin(drawProg * Math.PI);
+
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const plasma = ctx.createRadialGradient(tipX, tipY, 0, tipX, tipY, sqSize * 0.19);
+          plasma.addColorStop(0.0, `rgba(242, 255, 247, ${energy * 0.98})`);
+          plasma.addColorStop(0.28, `rgba(68, 255, 142, ${energy * 0.72})`);
+          plasma.addColorStop(0.65, `rgba(22, 188, 86, ${energy * 0.25})`);
+          plasma.addColorStop(1.0, 'rgba(22, 188, 86, 0)');
+          ctx.fillStyle = plasma;
+          ctx.beginPath();
+          ctx.arc(tipX, tipY, sqSize * 0.19, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          if (Math.random() < 0.85) {
+            spawnPlasmaSparks(tipX, tipY, bufTip.tx, bufTip.ty, 2);
+          }
+        }
+      }
+
+      ctx.restore();
+
+      const textP = easeOutQuart(invLerp(0.70, 0.92, p));
+      if (textP > 0.008) {
+        const textY = baseCy + sqSize * 0.71;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(baseCx - 200, textY - 20, 400, 46);
+        ctx.clip();
+
+        ctx.globalAlpha = textP;
+        ctx.fillStyle = '#effbf3';
+        ctx.font = '600 16px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const word = 'SURO';
+        const tracking = lerp(14.5, 8.2, textP);
+        const charW = 10;
+        const totalW = (word.length - 1) * tracking + word.length * charW;
+        let xCur = baseCx - totalW / 2 + charW / 2;
+        const slideY = (1 - textP) * 22;
+
+        for (let i = 0; i < word.length; i++) {
+          ctx.fillText(word[i], xCur, textY + slideY);
+          xCur += charW + tracking;
+        }
+        ctx.restore();
+
+        const eqP = easeOutCubic(invLerp(0.75, 0.95, p));
+        if (eqP > 0.01) {
+          const eqY = textY + 21;
+          ctx.save();
+          ctx.globalAlpha = eqP * 0.85;
+          const barOffsets = [-12, -6, 0, 6, 12];
+          const barWeights = [0.45, 0.82, 1.0, 0.82, 0.45];
+          barOffsets.forEach((ox, idx) => {
+            const wave = 0.55 + 0.45 * Math.sin(timeSec * 6.5 + idx * 1.15);
+            const bh = (2.5 + 7.5 * barWeights[idx] * wave) * eqP;
+            ctx.fillStyle = idx === 2 ? '#44ff8d' : '#24d668';
+            ctx.beginPath();
+            ctx.roundRect
+              ? ctx.roundRect(baseCx + ox - 1.1, eqY - bh / 2, 2.2, bh, 2)
+              : ctx.fillRect(baseCx + ox - 1.1, eqY - bh / 2, 2.2, bh);
+            ctx.fill();
+          });
+          ctx.restore();
+        }
+      }
+
+      if (grainPattern) {
+        ctx.save();
+        ctx.fillStyle = grainPattern;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
+    }
+
+    function tick(now) {
+      if (startTime === null) {
+        startTime = now;
+        lastTime = now;
+      }
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      const elapsed = now - startTime;
+      const timeSec = elapsed / 1000;
+      const progress = clamp(elapsed / duration);
+
+      if (progress < 1) {
+        renderFrame(progress, dt, timeSec);
+        requestAnimationFrame(tick);
+      } else if (!finishedNotified) {
+        finishedNotified = true;
+        renderFrame(1, dt, timeSec);
+        setTimeout(() => {
+          if (window.SuroIntroBridge && window.SuroIntroBridge.onIntroFinished) {
+            window.SuroIntroBridge.onIntroFinished();
+          }
+        }, 380);
+      }
+    }
+
+    resizeCanvas();
+    initSceneParticles();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
