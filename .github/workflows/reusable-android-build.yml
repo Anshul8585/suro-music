@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       flex-scheduling:
-        description: Queue nightly builds on spare Blacksmith capacity
+        description: Queue nightly builds on spare capacity
         required: false
         default: false
         type: boolean
@@ -31,7 +31,7 @@ on:
       artifact-name:
         description: Workflow artifact name
         required: false
-        default: android-build
+        default: suro-android-build
         type: string
       staging-release-tag:
         description: Draft release tag used for cross-job package handoff
@@ -83,8 +83,8 @@ on:
 jobs:
   build:
     name: APK
-    runs-on: ${{ inputs.flex-scheduling && 'blacksmith-8vcpu-ubuntu-2604;scheduling=flex' || 'blacksmith-8vcpu-ubuntu-2604' }}
-    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -241,9 +241,8 @@ jobs:
               tasks+=(":androidApp:assemble$gradle_variant_task")
             fi
           fi
-          # gradle.properties caps local builds at 4 workers and 4 GiB; the CI runner has 8 vCPUs.
           ./gradlew "${tasks[@]}" --no-daemon --max-workers="$(nproc)" \
-            "-Dorg.gradle.jvmargs=-Xmx8g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8" \
+            "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8" \
             "${extra_args[@]}"
 
       - name: Upload lint report
@@ -302,6 +301,21 @@ jobs:
           test -x "${apksigners[-1]}" || { echo "apksigner was not found" >&2; exit 1; }
           for apk in dist/*.apk; do
             "${apksigners[-1]}" verify --verbose --print-certs "$apk"
+          done
+
+      - name: Rename output APKs to Suro
+        if: inputs.assemble
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          for f in dist/*; do
+            base="$(basename "$f")"
+            new_base="${base//Metrolist/Suro}"
+            new_base="${new_base//metrolist/suro}"
+            if [[ "$base" != "$new_base" ]]; then
+              mv "$f" "dist/$new_base"
+            fi
           done
 
       - name: Upload Android artifact
