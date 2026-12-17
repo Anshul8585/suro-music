@@ -674,7 +674,7 @@ fun MetrolistApp(
             }
         }
 
-        SupportPrompt()
+       // SupportPrompt()
 
                 PopupContent(updatePrompt) { release ->
             val isForce = release.isForceUpdate
