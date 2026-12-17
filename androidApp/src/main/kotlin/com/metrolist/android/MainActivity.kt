@@ -346,7 +346,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             },
                         )
-                    } else {
+                                        } else {
                         val tvDevice = remember { isAndroidTv() }
                         CompositionLocalProvider(LocalIsTv provides tvDevice) {
                             MetrolistTheme {
@@ -368,6 +368,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                    com.metrolist.android.ui.SuroIntroOverlay()
                 }
             }
         }
