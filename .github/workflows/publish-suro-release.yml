@@ -51,6 +51,12 @@ jobs:
           name: suro-release-apk
           path: release-apks
 
+      - name: Rename APK to Suro-Music.apk
+        run: |
+          set -euo pipefail
+          APK_FILE=$(ls release-apks/*.apk | head -n 1)
+          mv "$APK_FILE" release-apks/Suro-Music.apk
+
       - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
@@ -72,11 +78,11 @@ jobs:
               --title "Suro ${TAG}" \
               --notes "$BODY" \
               --latest
-            gh release upload "$TAG" release-apks/*.apk \
+            gh release upload "$TAG" release-apks/Suro-Music.apk \
               --repo Anshul8585/suro-releases \
               --clobber
           else
-            gh release create "$TAG" release-apks/*.apk \
+            gh release create "$TAG" release-apks/Suro-Music.apk \
               --repo Anshul8585/suro-releases \
               --title "Suro ${TAG}" \
               --notes "$BODY" \
