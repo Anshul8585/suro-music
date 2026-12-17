@@ -1,0 +1,61 @@
+name: Publish Suro Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version (without v, e.g. 1.0.1)
+        required: true
+        type: string
+      notes:
+        description: What's New notes (add [FORCE] for mandatory update)
+        required: false
+        default: "Bug fixes and UI improvements."
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build_apk:
+    name: Build Signed FOSS APK
+    uses: ./.github/workflows/reusable-android-build.yml
+    with:
+      variant: foss
+      run-verification: false
+      upload-artifact: true
+      artifact-name: suro-release-apk
+      require-signing: true
+      cache-read-only: false
+      app-version: ${{ inputs.version }}
+    secrets:
+      KEYSTORE_PATH: ${{ secrets.KEYSTORE_PATH || secrets.KEYSTORE }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+
+  publish_release:
+    name: Publish to suro-releases
+    needs: build_apk
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download signed APK
+        uses: actions/download-artifact@v4
+        with:
+          name: suro-release-apk
+          path: release_apk
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          TAG: v${{ inputs.version }}
+          TITLE: Suro v${{ inputs.version }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          ls -la release_apk
+          gh release create "$TAG" release_apk/*.apk \
+            --repo "Anshul8585/suro-releases" \
+            --title "$TITLE" \
+            --notes "$NOTES"
