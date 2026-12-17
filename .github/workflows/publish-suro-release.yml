@@ -4,30 +4,35 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Release version (without v, e.g. 1.0.1)
+        description: 'Version number (bina v ke, e.g. 14.1.1)'
         required: true
         type: string
+        default: '14.1.1'
       notes:
-        description: What's New notes (add [FORCE] for mandatory update)
+        description: 'Release notes (Users ko popup me kya dikhega)'
         required: false
-        default: "Bug fixes and UI improvements."
         type: string
-
-permissions:
-  contents: read
+        default: 'Bug fixes and performance improvements.'
+      force_update:
+        description: 'Force Update? (Tick karne par Later button hide ho jayega)'
+        required: false
+        type: boolean
+        default: false
 
 jobs:
-  build_apk:
-    name: Build Signed FOSS APK
+  build:
+    name: Build Signed Suro APK
     uses: ./.github/workflows/reusable-android-build.yml
+    permissions:
+      contents: read
     with:
       variant: foss
+      app-version: ${{ inputs.version }}
       run-verification: false
       upload-artifact: true
       artifact-name: suro-release-apk
       require-signing: true
       cache-read-only: false
-      app-version: ${{ inputs.version }}
     secrets:
       KEYSTORE_PATH: ${{ secrets.KEYSTORE_PATH || secrets.KEYSTORE }}
       KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -35,27 +40,45 @@ jobs:
       KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
-  publish_release:
+  publish:
     name: Publish to suro-releases
-    needs: build_apk
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - name: Download signed APK
         uses: actions/download-artifact@v4
         with:
           name: suro-release-apk
-          path: release_apk
+          path: release-apks
 
-      - name: Publish GitHub Release
+      - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-          TAG: v${{ inputs.version }}
-          TITLE: Suro v${{ inputs.version }}
+          VERSION: ${{ inputs.version }}
           NOTES: ${{ inputs.notes }}
+          FORCE_UPDATE: ${{ inputs.force_update }}
         run: |
           set -euo pipefail
-          ls -la release_apk
-          gh release create "$TAG" release_apk/*.apk \
-            --repo "Anshul8585/suro-releases" \
-            --title "$TITLE" \
-            --notes "$NOTES"
+          TAG="v${VERSION}"
+          BODY="${NOTES}"
+          if [[ "${FORCE_UPDATE}" == "true" ]]; then
+            BODY="[FORCE]
+          ${BODY}"
+          fi
+
+          if gh release view "$TAG" --repo Anshul8585/suro-releases >/dev/null 2>&1; then
+            gh release edit "$TAG" \
+              --repo Anshul8585/suro-releases \
+              --title "Suro ${TAG}" \
+              --notes "$BODY" \
+              --latest
+            gh release upload "$TAG" release-apks/*.apk \
+              --repo Anshul8585/suro-releases \
+              --clobber
+          else
+            gh release create "$TAG" release-apks/*.apk \
+              --repo Anshul8585/suro-releases \
+              --title "Suro ${TAG}" \
+              --notes "$BODY" \
+              --latest
+          fi
