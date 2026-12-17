@@ -1,0 +1,135 @@
+name: Publish Suro iOS Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version number (bina v ke, e.g. 14.1.1)'
+        required: true
+        type: string
+        default: '14.1.1'
+      notes:
+        description: 'Release notes (SideStore/AltStore me kya dikhega)'
+        required: false
+        type: string
+        default: 'Suro Music iOS release.'
+
+jobs:
+  build-and-publish-ios:
+    name: Build & Publish Suro-Music.ipa
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      ORG_GRADLE_PROJECT_appVersion: ${{ inputs.version }}
+      GRADLE_OPTS: >-
+        -Dorg.gradle.jvmargs="-XX:MaxRAMPercentage=60.0 -XX:+UseParallelGC -Dkotlin.daemon.jvm.options=-XX:MaxRAMPercentage=60.0"
+      ORG_GRADLE_PROJECT_org.gradle.workers.max: "2"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Ensure missing submodules are cloned
+        run: |
+          set -euo pipefail
+          if [ ! -f metroproto/build.gradle.kts ] && [ ! -d metroproto/src ]; then
+            rm -rf metroproto
+            git clone --depth 1 https://github.com/MetrolistGroup/metroproto.git metroproto
+          fi
+
+      - name: Prepare CI Gradle
+        uses: ./.github/actions/prepare-ci-gradle
+        with:
+          cache-scope: ios-package
+          persist-configuration-cache: 'false'
+          cache-read-only: false
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+
+      - name: Compile iOS release framework
+        env:
+          CONFIGURATION: Release
+          ORG_GRADLE_PROJECT_metrolist.verifyPackaging: 'false'
+        run: ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache
+
+      - name: Build iOS IPA
+        env:
+          ORG_GRADLE_PROJECT_metrolist.verifyPackaging: 'false'
+        run: |
+          chmod +x scripts/build_ios.sh scripts/ios_version.sh
+          ./scripts/build_ios.sh --ipa
+          mv dist/Metrolist.ipa dist/Suro-Music.ipa
+
+      - name: Upload Suro-Music.ipa to suro-releases
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          VERSION: ${{ inputs.version }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          TAG="v${VERSION}"
+          if gh release view "$TAG" --repo Anshul8585/suro-releases >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/Suro-Music.ipa \
+              --repo Anshul8585/suro-releases \
+              --clobber
+          else
+            gh release create "$TAG" dist/Suro-Music.ipa \
+              --repo Anshul8585/suro-releases \
+              --title "Suro ${TAG}" \
+              --notes "$NOTES" \
+              --latest
+          fi
+
+      - name: Update SideStore/AltStore Source JSON
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          VERSION: ${{ inputs.version }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          IPA_SIZE="$(stat -f%z dist/Suro-Music.ipa)"
+          RELEASE_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          DOWNLOAD_URL="https://github.com/Anshul8585/suro-releases/releases/download/v${VERSION}/Suro-Music.ipa"
+
+          git clone "https://x-access-token:${GH_TOKEN}@github.com/Anshul8585/suro-releases.git" suro-releases-repo
+          cd suro-releases-repo
+
+          python3 - <<PY
+          import json
+          source = {
+            "name": "Suro Music",
+            "identifier": "app.suro.music.source",
+            "subtitle": "Official Suro Music iOS Releases",
+            "description": "Official SideStore & AltStore source for Suro Music.",
+            "tintColor": "#22E26A",
+            "apps": [
+              {
+                "name": "Suro Music",
+                "bundleIdentifier": "com.metrolist.MetrolistApp",
+                "developerName": "Suro",
+                "subtitle": "OLED Spatial Music Player",
+                "localizedDescription": "Ad-free OLED Black + Emerald music streaming app.",
+                "tintColor": "#22E26A",
+                "versions": [
+                  {
+                    "version": "${VERSION}",
+                    "date": "${RELEASE_DATE}",
+                    "localizedDescription": """${NOTES}""",
+                    "downloadURL": "${DOWNLOAD_URL}",
+                    "size": int("${IPA_SIZE}"),
+                    "minOSVersion": "16.0"
+                  }
+                ]
+              }
+            ]
+          }
+          with open("suro-ios-source.json", "w", encoding="utf-8") as f:
+            json.dump(source, f, indent=2)
+          PY
+
+          git config user.name "Suro Release Bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add suro-ios-source.json
+          git commit -m "Update iOS SideStore source for v${VERSION}" || true
+          git push origin HEAD
