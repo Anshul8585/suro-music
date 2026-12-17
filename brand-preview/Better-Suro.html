@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Suro — Brand &amp; Cinematic Intro Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --suro-bg: #000000;
+      --suro-splash: #020303;
+      --suro-surface: #0b0b0e;
+      --suro-sheet: #141419;
+      --suro-border: rgba(255, 255, 255, 0.08);
+      --suro-text: #effbf3;
+      --suro-muted: #7d9887;
+      --suro-accent: #22e26a;
+      --suro-accent-glow: #3bff88;
+      --suro-accent-soft: rgba(34, 226, 106, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--suro-bg);
+      color: var(--suro-text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Master Splash Canvas Overlay */
+    #suro-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: var(--suro-splash);
+      opacity: 1;
+      transform: scale(1);
+      will-change: opacity, transform;
+      transition: opacity 0.58s cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 0.62s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    #suro-splash.is-hidden {
+      opacity: 0;
+      transform: scale(1.09);
+      pointer-events: none;
+    }
+
+    #introCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* App Shell Preview */
+    .preview-shell {
+      min-height: 100vh;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 20px 18px 168px;
+      opacity: 0;
+      transform: scale(0.975);
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .preview-shell.is-visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .wordmark {
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      color: var(--suro-text);
+    }
+
+    .badge {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--suro-accent-glow);
+      background: var(--suro-accent-soft);
+      border: 1px solid rgba(59, 255, 136, 0.24);
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+
+    .section-card {
+      background: var(--suro-surface);
+      border: 1px solid var(--suro-border);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .section-label {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--suro-muted);
+      margin-bottom: 12px;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill-btn {
+      background: var(--suro-sheet);
+      border: 1px solid var(--suro-border);
+      color: var(--suro-text);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 8px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .pill-btn:active { transform: scale(0.94); }
+    .pill-btn.active {
+      background: var(--suro-accent-soft);
+      border-color: var(--suro-accent);
+      color: var(--suro-accent-glow);
+    }
+
+    .variant-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      text-align: center;
+    }
+
+    .variant-box {
+      background: var(--suro-sheet);
+      border: 1px solid var(--suro-border);
+      border-radius: 16px;
+      padding: 14px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .variant-name {
+      font-size: 11px;
+      color: var(--suro-muted);
+    }
+
+    .size-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--suro-border);
+    }
+
+    .size-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      color: var(--suro-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .swatch {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--suro-sheet);
+      border: 1px solid var(--suro-border);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+
+    .swatch-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      flex-shrink: 0;
+    }
+
+    .swatch-meta {
+      font-size: 11px;
+      line-height: 1.3;
+    }
+
+    .swatch-hex {
+      color: var(--suro-muted);
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Track Preview List */
+    .track-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--suro-border);
+    }
+    .track-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .art-square {
+      width: 44px;
+      height: 44px;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 30% 25%, rgba(59, 255, 136, 0.35), #07140c 72%);
+      border: 1px solid rgba(59, 255, 136, 0.22);
+    }
+    .track-title { font-size: 13.5px; font-weight: 600; color: var(--suro-text); }
+    .track-sub { font-size: 11.5px; color: var(--suro-muted); margin-top: 2px; }
+    .track-dur {
+      margin-left: auto;
+      font-size: 11.5px;
+      color: var(--suro-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Fixed Floating Mini-Player + 3-Tab Bottom Dock */
+    .bottom-chrome {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      padding: 0 12px max(12px, env(safe-area-inset-bottom));
+      z-index: 400;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .mini-player, .bottom-dock {
+      pointer-events: auto;
+    }
+
+    .mini-player {
+      position: relative;
+      overflow: hidden;
+      background: rgba(14, 14, 17, 0.92);
+      border: 1px solid var(--suro-border);
+      border-radius: 16px;
+      padding: 8px 12px 10px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+    }
+
+    .mini-progress {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .mini-progress-fill {
+      width: 62%;
+      height: 100%;
+      background: var(--suro-accent);
+    }
+
+    .mini-play-btn {
+      margin-left: auto;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: none;
+      background: var(--suro-accent);
+      color: #021208;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .bottom-dock {
+      background: rgba(11, 11, 14, 0.95);
+      border: 1px solid var(--suro-border);
+      border-radius: 20px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 6px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.78);
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--suro-muted);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 8px 4px;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: color 0.18s ease, background 0.18s ease;
+    }
+
+    .tab-btn.active {
+      color: var(--suro-accent-glow);
+      background: var(--suro-accent-soft);
+    }
+  </style>
+</head>
+<body>
+  <!-- Cold-Boot Cinematic Canvas Intro (Suro) -->
+  <div id="suro-splash">
+    <canvas id="introCanvas"></canvas>
+  </div>
+
+  <!-- Live Interactive Brand & Theme Preview -->
+  <main class="preview-shell" id="previewShell">
+    <header class="top-bar">
+      <div class="brand-lockup">
+        <div id="headerLogo"></div>
+        <div class="wordmark">SURO</div>
+      </div>
+      <span class="badge">app.suro.music</span>
+    </header>
+
+    <section class="section-card">
+      <div class="section-label">Cinematic Intro Replay</div>
+      <div class="controls-row">
+        <button class="pill-btn active" id="btnReplayCinematic">Cinematic (3.15s)</button>
+        <button class="pill-btn" id="btnReplayQuick">Quick (1.45s)</button>
+        <button class="pill-btn" id="btnReplayAlive">Loop Aura</button>
+      </div>
+    </section>
+
+    <section class="section-card">
+      <div class="section-label">Logo Variants &amp; Scales (n = 4.6)</div>
+      <div class="variant-grid">
+        <div class="variant-box">
+          <div id="logoSquircle"></div>
+          <span class="variant-name">Squircle</span>
+        </div>
+        <div class="variant-box">
+          <div id="logoMark"></div>
+          <span class="variant-name">Mark</span>
+        </div>
+        <div class="variant-box" style="color:#ffffff;">
+          <div id="logoMono"></div>
+          <span class="variant-name">Mono</span>
+        </div>
+      </div>
+      <div class="size-row" id="sizeRow"></div>
+    </section>
+
+    <section class="section-card">
+      <div class="section-label">OLED Surface &amp; Accent Tokens</div>
+      <div class="controls-row" style="margin-bottom:12px;">
+        <button class="pill-btn active" id="toggleOled">True OLED #000000</button>
+        <button class="pill-btn" id="toggleEmerald">Alt Emerald #10B981</button>
+      </div>
+      <div class="swatch-grid">
+        <div class="swatch"><div class="swatch-dot" style="background:#000000"></div><div class="swatch-meta"><div>OLED Base</div><div class="swatch-hex">#000000</div></div></div>
+        <div class="swatch"><div class="swatch-dot" style="background:#0B0B0E"></div><div class="swatch-meta"><div>Card / Dock</div><div class="swatch-hex">#0B0B0E</div></div></div>
+        <div class="swatch"><div class="swatch-dot" style="background:#22E26A"></div><div class="swatch-meta"><div>Suro Emerald</div><div class="swatch-hex">#22E26A</div></div></div>
+        <div class="swatch"><div class="swatch-dot" style="background:#3BFF88"></div><div class="swatch-meta"><div>Glow Crest</div><div class="swatch-hex">#3BFF88</div></div></div>
+      </div>
+    </section>
+
+    <section class="section-card">
+      <div class="section-label" id="tabTitle">Home Feed Preview</div>
+      <div id="tabBody"></div>
+    </section>
+  </main>
+
+  <!-- Floating Mini-Player + Strict 3-Tab Bottom Dock -->
+  <div class="bottom-chrome">
+    <div class="mini-player">
+      <div class="art-square" id="miniArt"></div>
+      <div>
+        <div class="track-title" style="font-size:12.5px;">Midnight Resonance</div>
+        <div class="track-sub" style="font-size:11px;">Suro Spatial Audio</div>
+      </div>
+      <button class="mini-play-btn" id="miniPlayBtn" aria-label="Play or pause">&#10074;&#10074;</button>
+      <div class="mini-progress"><div class="mini-progress-fill" id="miniFill"></div></div>
+    </div>
+
+    <nav class="bottom-dock" aria-label="Primary Navigation">
+      <button class="tab-btn active" data-tab="Home"><span>Home</span></button>
+      <button class="tab-btn" data-tab="Search"><span>Search</span></button>
+      <button class="tab-btn" data-tab="Library"><span>Library</span></button>
+    </nav>
+  </div>
+
+  <script>
+    // Exact 6-segment G1-continuous Bezier spine centered in [-100, +100]
+    const SURO_S_SEGMENTS = [
+      [{ x: 61, y: -59 }, { x: 51, y: -43 }, { x: 37, y: -45 }, { x: 19, y: -55 }],
+      [{ x: 19, y: -55 }, { x: -7, y: -70 }, { x: -47, y: -69 }, { x: -53, y: -37 }],
+      [{ x: -53, y: -37 }, { x: -57, y: -15 }, { x: -25, y: -8 }, { x: 3, y: 2 }],
+      [{ x: 3, y: 2 }, { x: 31, y: 12 }, { x: 63, y: 20 }, { x: 55, y: 47 }],
+      [{ x: 55, y: 47 }, { x: 48, y: 70.5 }, { x: 11, y: 73 }, { x: -15, y: 53 }],
+      [{ x: -15, y: 53 }, { x: -31, y: 41 }, { x: -47, y: 41 }, { x: -61, y: 59 }]
+    ];
+
+    const SURO_PATH_D = [
+      `M ${SURO_S_SEGMENTS[0][0].x} ${SURO_S_SEGMENTS[0][0].y}`,
+      ...SURO_S_SEGMENTS.map(([, c1, c2, end]) => `C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${end.x} ${end.y}`)
+    ].join(' ');
+
+    function buildSuperellipsePath(cx, cy, size, n = 4.6) {
+      const r = size / 2;
+      const exp = 2 / n;
+      const steps = 120;
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const th = (i / steps) * Math.PI * 2;
+        const c = Math.cos(th);
+        const s = Math.sin(th);
+        pts.push(`${i === 0 ? 'M' : 'L'} ${(cx + r * Math.sign(c) * Math.pow(Math.abs(c), exp)).toFixed(2)} ${(cy + r * Math.sign(s) * Math.pow(Math.abs(s), exp)).toFixed(2)}`);
+      }
+      return pts.join(' ') + ' Z';
+    }
+    const SQUIRCLE_D = buildSuperellipsePath(0, 0, 200, 4.6);
+
+    let logoCounter = 0;
+    function renderSuroLogoSVG(variant, size) {
+      const id = `sl-${++logoCounter}`;
+      const scale = variant === 'squircle' ? 0.95 : 1.12;
+      const stroke = variant === 'monochrome' ? 'currentColor' : `url(#g-${id})`;
+      return `
+        <svg viewBox="-110 -110 220 220" width="${size}" height="${size}" aria-label="Suro ${variant}">
+          <defs>
+            <linearGradient id="g-${id}" x1="65%" y1="0%" x2="35%" y2="100%">
+              <stop offset="0%" stop-color="#3BFF88" />
+              <stop offset="28%" stop-color="#26E86E" />
+              <stop offset="66%" stop-color="#1CD15D" />
+              <stop offset="100%" stop-color="#13B34C" />
+            </linearGradient>
+            <radialGradient id="c-${id}" cx="50%" cy="50%" r="62%">
+              <stop offset="0%" stop-color="rgba(34,214,100,0.30)" />
+              <stop offset="42%" stop-color="rgba(14,78,38,0.44)" />
+              <stop offset="80%" stop-color="#070D09" />
+              <stop offset="100%" stop-color="#040605" />
+            </radialGradient>
+          </defs>
+          ${variant === 'squircle' ? `<path d="${SQUIRCLE_D}" fill="url(#c-${id})" /><path d="${SQUIRCLE_D}" fill="none" stroke="rgba(115,255,170,0.28)" stroke-width="2.2" />` : ''}
+          <g transform="scale(${scale})">
+            <path d="${SURO_PATH_D}" fill="none" stroke="${stroke}" stroke-width="31.6" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+        </svg>
+      `;
+    }
+
+    document.getElementById('headerLogo').innerHTML = renderSuroLogoSVG('squircle', 34);
+    document.getElementById('logoSquircle').innerHTML = renderSuroLogoSVG('squircle', 62);
+    document.getElementById('logoMark').innerHTML = renderSuroLogoSVG('mark', 58);
+    document.getElementById('logoMono').innerHTML = renderSuroLogoSVG('monochrome', 56);
+    document.getElementById('miniArt').innerHTML = renderSuroLogoSVG('mark', 24);
+
+    const sizeRow = document.getElementById('sizeRow');
+    [20, 28, 40, 56].forEach(sz => {
+      const div = document.createElement('div');
+      div.className = 'size-item';
+      div.innerHTML = `${renderSuroLogoSVG('squircle', sz)}<span>${sz}px</span>`;
+      sizeRow.appendChild(div);
+    });
+
+    // Tab Preview Content
+    const tabContents = {
+      Home: [
+        { title: 'Late Night Emerald', sub: 'Suro Editorial Mix', dur: '03:42' },
+        { title: 'Velvet Horizon', sub: 'Spatial Audio', dur: '04:15' },
+        { title: 'Quiet City Rain', sub: 'OLED Lo-Fi', dur: '02:58' },
+      ],
+      Search: [
+        { title: 'Ambient Focus', sub: 'Genre • 128 tracks', dur: '—' },
+        { title: 'Acoustic Unplugged', sub: 'Mood • 94 tracks', dur: '—' },
+        { title: 'Trending Today', sub: 'Charts • Updated', dur: '—' },
+      ],
+      Library: [
+        { title: 'Liked Songs', sub: 'Playlist • 246 tracks', dur: '14:20' },
+        { title: 'Offline Downloads', sub: 'Device Cache', dur: '38' },
+        { title: 'Recently Played', sub: 'History', dur: 'Today' },
+      ],
+    };
+
+    function renderTab(name) {
+      document.getElementById('tabTitle').textContent = `${name} Preview`;
+      document.getElementById('tabBody').innerHTML = tabContents[name].map(item => `
+        <div class="track-row">
+          <div class="art-square">${renderSuroLogoSVG('mark', 20)}</div>
+          <div>
+            <div class="track-title">${item.title}</div>
+            <div class="track-sub">${item.sub}</div>
+          </div>
+          <div class="track-dur">${item.dur}</div>
+        </div>
+      `).join('');
+    }
+    renderTab('Home');
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderTab(btn.dataset.tab);
+      });
+    });
+
+    // Theme Toggles
+    const toggleOled = document.getElementById('toggleOled');
+    const toggleEmerald = document.getElementById('toggleEmerald');
+    toggleOled.addEventListener('click', () => {
+      const isTrue = toggleOled.classList.toggle('active');
+      document.documentElement.style.setProperty('--suro-bg', isTrue ? '#000000' : '#080A09');
+      document.documentElement.style.setProperty('--suro-surface', isTrue ? '#0b0b0e' : '#101412');
+    });
+    toggleEmerald.addEventListener('click', () => {
+      const isAlt = toggleEmerald.classList.toggle('active');
+      document.documentElement.style.setProperty('--suro-accent', isAlt ? '#10B981' : '#22E26A');
+      document.documentElement.style.setProperty('--suro-accent-glow', isAlt ? '#34D399' : '#3BFF88');
+    });
+
+    // Mini-player visual toggle
+    let playing = true;
+    const miniBtn = document.getElementById('miniPlayBtn');
+    miniBtn.addEventListener('click', () => {
+      playing = !playing;
+      miniBtn.innerHTML = playing ? '&#10074;&#10074;' : '&#9654;';
+    });
+
+    // Cold-Boot Canvas Intro Engine (adapted from Better.html, NO AudioContext, NO visibilitychange trap)
+    const splash = document.getElementById('suro-splash');
+    const previewShell = document.getElementById('previewShell');
+    const canvas = document.getElementById('introCanvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+
+    const S_BUF = 600;
+    const sCanvas = document.createElement('canvas');
+    sCanvas.width = S_BUF; sCanvas.height = S_BUF;
+    const sCtx = sCanvas.getContext('2d');
+
+    const cCanvas = document.createElement('canvas');
+    cCanvas.width = S_BUF; cCanvas.height = S_BUF;
+    const cCtx = cCanvas.getContext('2d');
+
+    const grainCanvas = document.createElement('canvas');
+    grainCanvas.width = 192; grainCanvas.height = 192;
+    const gCtx = grainCanvas.getContext('2d');
+    const img = gCtx.createImageData(192, 192);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = (Math.random() * 255) | 0;
+      img.data[i] = v; img.data[i + 1] = v; img.data[i + 2] = v; img.data[i + 3] = 7;
+    }
+    gCtx.putImageData(img, 0, 0);
+    const grainPattern = ctx.createPattern(grainCanvas, 'repeat');
+
+    let W = window.innerWidth || 390;
+    let H = window.innerHeight || 844;
+    function resizeCanvas() {
+      W = window.innerWidth || 390;
+      H = window.innerHeight || 844;
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const invLerp = (a, b, v) => clamp((v - a) / (b - a));
+    const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+    const easeOutQuart = t => 1 - Math.pow(1 - t, 4);
+    const easeOutQuint = t => 1 - Math.pow(1 - t, 5);
+    const easeInCubic = t => t * t * t;
+    const easeInOutQuint = t => t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2;
+    const easeInOutQuart = t => t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
+    const springPunch = t => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.exp(-8.5 * t) * Math.cos(13.5 * t));
+
+    function cubicPoint(p0, p1, p2, p3, t) {
+      const m = 1 - t;
+      return {
+        x: m * m * m * p0.x + 3 * m * m * t * p1.x + 3 * m * t * t * p2.x + t * t * t * p3.x,
+        y: m * m * m * p0.y + 3 * m * m * t * p1.y + 3 * m * t * t * p2.y + t * t * t * p3.y
+      };
+    }
+
+    const S_POINTS = [];
+    let TOTAL_LEN = 0;
+    let prevPt = null;
+    SURO_S_SEGMENTS.forEach((seg, sIdx) => {
+      for (let i = (sIdx === 0 ? 0 : 1); i <= 90; i++) {
+        const pt = cubicPoint(seg[0], seg[1], seg[2], seg[3], i / 90);
+        if (prevPt) TOTAL_LEN += Math.hypot(pt.x - prevPt.x, pt.y - prevPt.y);
+        S_POINTS.push({ x: pt.x, y: pt.y, dist: TOTAL_LEN, tx: 0, ty: 0, nx: 0, ny: 0 });
+        prevPt = pt;
+      }
+    });
+    for (let i = 0; i < S_POINTS.length; i++) {
+      const a = S_POINTS[Math.max(0, i - 2)];
+      const b = S_POINTS[Math.min(S_POINTS.length - 1, i + 2)];
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const len = Math.hypot(dx, dy) || 1;
+      S_POINTS[i].tx = dx / len; S_POINTS[i].ty = dy / len;
+      S_POINTS[i].nx = -dy / len; S_POINTS[i].ny = dx / len;
+    }
+
+    function samplePointAt(progress) {
+      const target = TOTAL_LEN * clamp(progress);
+      if (target <= 0) return S_POINTS[0];
+      if (target >= TOTAL_LEN) return S_POINTS[S_POINTS.length - 1];
+      let lo = 0, hi = S_POINTS.length - 1;
+      while (lo + 1 < hi) {
+        const mid = (lo + hi) >> 1;
+        if (S_POINTS[mid].dist < target) lo = mid; else hi = mid;
+      }
+      const pA = S_POINTS[lo], pB = S_POINTS[hi];
+      const r = (target - pA.dist) / Math.max(0.0001, pB.dist - pA.dist);
+      return {
+        x: lerp(pA.x, pB.x, r), y: lerp(pA.y, pB.y, r),
+        tx: lerp(pA.tx, pB.tx, r), ty: lerp(pA.ty, pB.ty, r),
+        nx: lerp(pA.nx, pB.nx, r), ny: lerp(pA.ny, pB.ny, r)
+      };
+    }
+
+    function drawSuperellipse(c, cx, cy, size, n = 4.6) {
+      const r = size / 2, exp = 2 / n;
+      c.beginPath();
+      for (let i = 0; i <= 144; i++) {
+        const th = (i / 144) * Math.PI * 2;
+        const ct = Math.cos(th), st = Math.sin(th);
+        const x = cx + r * Math.sign(ct) * Math.pow(Math.abs(ct), exp);
+        const y = cy + r * Math.sign(st) * Math.pow(Math.abs(st), exp);
+        if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+      }
+      c.closePath();
+    }
+
+    function tracePartialS(c, cx, cy, scale, startP, endP, normalOffset = 0) {
+      const dStart = TOTAL_LEN * clamp(startP), dEnd = TOTAL_LEN * clamp(endP);
+      if (dEnd - dStart <= 0.35) return null;
+      const p0 = samplePointAt(startP);
+      c.beginPath();
+      c.moveTo(cx + (p0.x + p0.nx * normalOffset) * scale, cy + (p0.y + p0.ny * normalOffset) * scale);
+      for (let i = 1; i < S_POINTS.length; i++) {
+        const pt = S_POINTS[i];
+        if (pt.dist <= dStart) continue;
+        if (pt.dist < dEnd) c.lineTo(cx + (pt.x + pt.nx * normalOffset) * scale, cy + (pt.y + pt.ny * normalOffset) * scale);
+        else break;
+      }
+      const pEnd = samplePointAt(endP);
+      c.lineTo(cx + (pEnd.x + pEnd.nx * normalOffset) * scale, cy + (pEnd.y + pEnd.ny * normalOffset) * scale);
+      return { x: cx + pEnd.x * scale, y: cy + pEnd.y * scale, tx: pEnd.tx, ty: pEnd.ty };
+    }
+
+    function renderSculptedBuffer(drawProg, sheenT, impactGlow) {
+      sCtx.clearRect(0, 0, S_BUF, S_BUF);
+      if (drawProg <= 0.003) return null;
+      const mid = S_BUF / 2, scale = (S_BUF * 0.475) / 100, strokeW = 31.6 * scale;
+      sCtx.save();
+      sCtx.globalCompositeOperation = 'source-over';
+      sCtx.lineCap = 'butt'; sCtx.lineJoin = 'round';
+      sCtx.strokeStyle = '#ffffff'; sCtx.fillStyle = '#ffffff'; sCtx.lineWidth = strokeW;
+      const tip = tracePartialS(sCtx, mid, mid, scale, 0, drawProg);
+      sCtx.stroke();
+      const p0 = S_POINTS[0];
+      sCtx.beginPath();
+      sCtx.arc(mid + p0.x * scale, mid + p0.y * scale, strokeW * 0.5, 0, Math.PI * 2);
+      sCtx.fill();
+      if (tip) {
+        const capBlend = 1 - easeOutQuart(invLerp(0.91, 1.0, drawProg));
+        if (capBlend > 0.01) {
+          sCtx.beginPath(); sCtx.arc(tip.x, tip.y, strokeW * 0.5 * capBlend, 0, Math.PI * 2); sCtx.fill();
+        }
+      }
+      sCtx.restore();
+
+      sCtx.save();
+      sCtx.globalCompositeOperation = 'source-in';
+      const bodyGrad = sCtx.createLinearGradient(mid + 145, mid - 210, mid - 145, mid + 220);
+      bodyGrad.addColorStop(0.0, '#3BFF88');
+      bodyGrad.addColorStop(0.28, '#26E86E');
+      bodyGrad.addColorStop(0.66, '#1CD15D');
+      bodyGrad.addColorStop(1.0, '#13B34C');
+      sCtx.fillStyle = bodyGrad;
+      sCtx.fillRect(0, 0, S_BUF, S_BUF);
+
+      sCtx.globalCompositeOperation = 'source-atop';
+      sCtx.lineCap = 'round'; sCtx.lineJoin = 'round';
+      tracePartialS(sCtx, mid, mid, scale, 0.01, drawProg, -6.5);
+      sCtx.strokeStyle = 'rgba(205,255,224,0.23)'; sCtx.lineWidth = strokeW * 0.24; sCtx.stroke();
+      tracePartialS(sCtx, mid, mid, scale, 0.01, drawProg, 7.2);
+      sCtx.strokeStyle = 'rgba(4,58,22,0.24)'; sCtx.lineWidth = strokeW * 0.22; sCtx.stroke();
+      if (impactGlow > 0.01) {
+        sCtx.fillStyle = `rgba(215,255,232,${impactGlow * 0.42})`; sCtx.fillRect(0, 0, S_BUF, S_BUF);
+      }
+      if (sheenT > 0 && sheenT < 1) {
+        const sx = lerp(-150, S_BUF + 150, sheenT);
+        const sweep = sCtx.createLinearGradient(sx - 92, 0, sx + 92, S_BUF);
+        sweep.addColorStop(0, 'rgba(255,255,255,0)');
+        sweep.addColorStop(0.5, 'rgba(255,255,255,0.62)');
+        sweep.addColorStop(1, 'rgba(255,255,255,0)');
+        sCtx.fillStyle = sweep; sCtx.fillRect(0, 0, S_BUF, S_BUF);
+      }
+      sCtx.restore();
+      return tip;
+    }
+
+    let animId = null, exitTimer = null, startTime = null, lastTime = null, mode = 'cinematic', duration = 3150;
+    let burstFired = false, sparks = [], burstDust = [], depthDust = [], vortexMotes = [];
+
+    function initParticles() {
+      burstFired = false; sparks = []; burstDust = [];
+      depthDust = Array.from({ length: 42 }, () => ({
+        x: (Math.random() - 0.5) * 2.2, y: (Math.random() - 0.5) * 2.2,
+        z: 0.35 + Math.random() * 1.4, size: 0.7 + Math.random() * 1.6,
+        alpha: 0.14 + Math.random() * 0.36, phase: Math.random() * Math.PI * 2
+      }));
+      vortexMotes = Array.from({ length: 48 }, (_, i) => {
+        const r = 115 + Math.random() * 240;
+        return {
+          angle: Math.random() * Math.PI * 2, r, baseR: r,
+          angSpeed: (0.45 + Math.random() * 0.95) * (i % 2 === 0 ? 1 : -1),
+          size: 0.9 + Math.random() * 2.1, alpha: 0.25 + Math.random() * 0.58,
+          phase: Math.random() * Math.PI * 2
+        };
+      });
+    }
+
+    function renderFrame(p, dt, timeSec, idleBreath = 0) {
+      ctx.fillStyle = '#020303'; ctx.fillRect(0, 0, W, H);
+      const baseCx = W / 2, baseCy = H / 2 - 16;
+      const sqSize = clamp(Math.min(W, H) * 0.44, 158, 232);
+      const inhale = Math.sin(invLerp(0.56, 0.66, p) * Math.PI);
+      const impactP = invLerp(0.66, 0.9, p);
+      const impactDecay = p >= 0.66 ? Math.exp(-invLerp(0.66, 0.92, p) * 6.5) : 0;
+      const chromaticDecay = p >= 0.66 ? Math.exp(-invLerp(0.66, 0.82, p) * 7.5) : 0;
+
+      if (p >= 0.66 && !burstFired) {
+        burstFired = true;
+        for (let i = 0; i < 58; i++) {
+          const angle = (i / 58) * Math.PI * 2 + (Math.random() - 0.5) * 0.18;
+          const speed = 135 + Math.random() * 320;
+          const sr = sqSize * (0.28 + Math.random() * 0.24);
+          burstDust.push({
+            x: baseCx + Math.cos(angle) * sr, y: baseCy + Math.sin(angle) * sr,
+            vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+            life: 1, decay: 0.65 + Math.random() * 0.65, size: 0.9 + Math.random() * 2.6,
+            bright: Math.random() > 0.65
+          });
+        }
+      }
+
+      const cx = baseCx + (chromaticDecay > 0.02 ? Math.sin(timeSec * 92) * 3.2 * chromaticDecay : 0);
+      const cy = baseCy + (chromaticDecay > 0.02 ? Math.cos(timeSec * 108) * 2.7 * chromaticDecay : 0);
+      const masterScale = (p >= 0.66 ? lerp(0.935, 1.0, springPunch(impactP)) : lerp(0.95, 0.935, inhale)) * (1 + Math.sin(idleBreath * 1.9) * 0.012);
+
+      const atmoIn = easeOutCubic(invLerp(0.05, 0.56, p));
+      const atmoGrad = ctx.createRadialGradient(cx, cy, sqSize * 0.04, cx, cy, sqSize * (1.35 + impactDecay * 0.45));
+      atmoGrad.addColorStop(0.0, `rgba(32,232,108,${clamp(atmoIn * 0.16 + impactDecay * 0.24, 0, 0.45)})`);
+      atmoGrad.addColorStop(0.45, `rgba(14,112,50,${clamp(atmoIn * 0.08 + impactDecay * 0.12, 0, 0.25)})`);
+      atmoGrad.addColorStop(1.0, 'rgba(2,3,3,0)');
+      ctx.fillStyle = atmoGrad; ctx.fillRect(0, 0, W, H);
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const dustAlpha = easeOutCubic(invLerp(0.0, 0.25, p));
+      for (const d of depthDust) {
+        d.z -= dt * 0.14; if (d.z < 0.22) d.z = 1.75;
+        const proj = 0.85 / d.z;
+        ctx.fillStyle = `rgba(92,245,152,${d.alpha * dustAlpha * (0.55 + 0.45 * Math.sin(timeSec * 2.6 + d.phase)) * clamp((1.75 - d.z) * 1.1)})`;
+        ctx.beginPath(); ctx.arc(cx + d.x * Math.min(W, H) * 0.52 * proj, cy + d.y * Math.min(W, H) * 0.52 * proj, d.size * proj * 0.85, 0, Math.PI * 2); ctx.fill();
+      }
+      const vortexAlpha = easeOutCubic(invLerp(0.06, 0.28, p)) * (1 - easeOutCubic(invLerp(0.65, 0.78, p)));
+      if (vortexAlpha > 0.005) {
+        const pull = easeInCubic(invLerp(0.14, 0.66, p));
+        for (const m of vortexMotes) {
+          m.angle += m.angSpeed * dt * (1 + pull * 2.8);
+          const cr = lerp(m.baseR, sqSize * 0.14, pull);
+          ctx.fillStyle = `rgba(74,255,146,${m.alpha * vortexAlpha})`;
+          ctx.beginPath(); ctx.arc(cx + Math.cos(m.angle) * cr, cy + Math.sin(m.angle) * cr, m.size * (1 - pull * 0.35), 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      for (let i = burstDust.length - 1; i >= 0; i--) {
+        const b = burstDust[i];
+        b.x += b.vx * dt; b.y += b.vy * dt;
+        b.vx *= Math.pow(0.06, dt); b.vy *= Math.pow(0.06, dt);
+        b.life -= b.decay * dt;
+        if (b.life <= 0) { burstDust.splice(i, 1); continue; }
+        ctx.fillStyle = b.bright ? `rgba(215,255,232,${b.life * 0.92})` : `rgba(48,245,128,${b.life * 0.72})`;
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.size * (0.45 + 0.55 * b.life), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+
+      if (p >= 0.66) {
+        const sw1 = easeOutQuint(invLerp(0.66, 0.96, p));
+        if (sw1 > 0 && sw1 < 1) {
+          ctx.save(); ctx.globalCompositeOperation = 'lighter';
+          drawSuperellipse(ctx, cx, cy, sqSize * (1.0 + sw1 * 0.95), 4.6);
+          ctx.strokeStyle = `rgba(82,255,148,${(1 - sw1) * 0.52})`; ctx.lineWidth = lerp(2.6, 0.6, sw1); ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      ctx.save();
+      ctx.translate(cx, cy); ctx.scale(masterScale, masterScale); ctx.translate(-cx, -cy);
+      const sqAlpha = easeOutCubic(invLerp(0.46, 0.68, p));
+      if (sqAlpha > 0.004) {
+        const curSq = sqSize * lerp(0.84, 1.0, easeOutQuart(invLerp(0.46, 0.7, p)));
+        ctx.save(); ctx.globalAlpha = sqAlpha;
+        drawSuperellipse(ctx, cx, cy, curSq, 4.6);
+        const sqBg = ctx.createRadialGradient(cx, cy, curSq * 0.02, cx, cy, curSq * 0.62);
+        sqBg.addColorStop(0.0, `rgba(34,214,100,${clamp(0.3 + impactDecay * 0.32, 0, 0.72)})`);
+        sqBg.addColorStop(0.42, `rgba(14,78,38,${0.44 + impactDecay * 0.22})`);
+        sqBg.addColorStop(0.8, '#070d09'); sqBg.addColorStop(1.0, '#040605');
+        ctx.fillStyle = sqBg; ctx.fill();
+        ctx.strokeStyle = `rgba(115,255,170,${0.28 + impactDecay * 0.45})`; ctx.lineWidth = 1.2 + impactDecay; ctx.stroke();
+        ctx.restore();
+      }
+
+      const drawProg = easeInOutQuint(invLerp(0.21, 0.61, p));
+      renderSculptedBuffer(drawProg, invLerp(0.68, 0.9, p), impactDecay);
+      if (drawProg > 0.003) {
+        const dx = cx - sqSize / 2, dy = cy - sqSize / 2;
+        if (chromaticDecay > 0.03) {
+          const shift = chromaticDecay * 6.5;
+          ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = chromaticDecay * 0.42;
+          cCtx.clearRect(0, 0, S_BUF, S_BUF); cCtx.globalCompositeOperation = 'source-over';
+          cCtx.drawImage(sCanvas, 0, 0); cCtx.globalCompositeOperation = 'source-in';
+          cCtx.fillStyle = '#00ffd5'; cCtx.fillRect(0, 0, S_BUF, S_BUF);
+          ctx.drawImage(cCanvas, dx - shift, dy, sqSize, sqSize);
+          cCtx.fillStyle = '#88ff2a'; cCtx.fillRect(0, 0, S_BUF, S_BUF);
+          ctx.drawImage(cCanvas, dx + shift, dy, sqSize, sqSize);
+          ctx.restore();
+        }
+        ctx.save(); ctx.shadowColor = `rgba(34,240,112,${0.46 + impactDecay * 0.5})`; ctx.shadowBlur = sqSize * (0.15 + impactDecay * 0.16);
+        ctx.drawImage(sCanvas, dx, dy, sqSize, sqSize); ctx.restore();
+        ctx.drawImage(sCanvas, dx, dy, sqSize, sqSize);
+      }
+      ctx.restore();
+
+      // S U R O wordmark (tracking 18px -> 10.5px) + 5-bar equalizer
+      const textP = easeOutQuart(invLerp(0.7, 0.92, p));
+      if (textP > 0.008) {
+        const textY = baseCy + sqSize * 0.71;
+        ctx.save();
+        ctx.globalAlpha = textP; ctx.fillStyle = '#effbf3';
+        ctx.font = '600 16px "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const word = 'SURO';
+        const tracking = lerp(18.0, 10.5, textP);
+        const charW = 11;
+        const totalW = (word.length - 1) * tracking + word.length * charW;
+        let xCur = baseCx - totalW / 2 + charW / 2;
+        const slideY = (1 - textP) * 22;
+        for (let i = 0; i < word.length; i++) {
+          ctx.fillText(word[i], xCur, textY + slideY);
+          xCur += charW + tracking;
+        }
+        ctx.restore();
+
+        const eqP = easeOutCubic(invLerp(0.75, 0.95, p));
+        if (eqP > 0.01) {
+          const eqY = textY + 21;
+          ctx.save(); ctx.globalAlpha = eqP * 0.85;
+          [-12, -6, 0, 6, 12].forEach((ox, idx) => {
+            const w = [0.45, 0.82, 1.0, 0.82, 0.45][idx];
+            const bh = (2.5 + 7.5 * w * (0.55 + 0.45 * Math.sin(timeSec * 6.5 + idx * 1.15))) * eqP;
+            ctx.fillStyle = idx === 2 ? '#44ff8d' : '#24d668';
+            ctx.beginPath();
+            ctx.roundRect ? ctx.roundRect(baseCx + ox - 1.1, eqY - bh / 2, 2.2, bh, 2) : ctx.rect(baseCx + ox - 1.1, eqY - bh / 2, 2.2, bh);
+            ctx.fill();
+          });
+          ctx.restore();
+        }
+      }
+
+      if (grainPattern) { ctx.fillStyle = grainPattern; ctx.fillRect(0, 0, W, H); }
+    }
+
+    function tick(now) {
+      if (startTime === null) { startTime = now; lastTime = now; }
+      const dt = Math.min((now - lastTime) / 1000, 0.05); lastTime = now;
+      const elapsed = now - startTime;
+      const progress = clamp(elapsed / duration);
+      if (progress < 1) {
+        renderFrame(progress, dt, elapsed / 1000, 0);
+        animId = requestAnimationFrame(tick);
+      } else if (mode === 'alive') {
+        renderFrame(1, dt, elapsed / 1000, (elapsed - duration) / 1000);
+        animId = requestAnimationFrame(tick);
+      } else {
+        renderFrame(1, dt, elapsed / 1000, 0);
+        exitTimer = setTimeout(() => {
+          splash.classList.add('is-hidden');
+          previewShell.classList.add('is-visible');
+        }, mode === 'quick' ? 180 : 380);
+      }
+    }
+
+    function playIntro(nextMode = 'cinematic') {
+      if (animId) cancelAnimationFrame(animId);
+      if (exitTimer) clearTimeout(exitTimer);
+      mode = nextMode;
+      duration = nextMode === 'quick' ? 1450 : 3150;
+      startTime = null; lastTime = null;
+      resizeCanvas(); initParticles();
+      previewShell.classList.remove('is-visible');
+      splash.classList.remove('is-hidden');
+      animId = requestAnimationFrame(tick);
+    }
+
+    document.getElementById('btnReplayCinematic').addEventListener('click', () => playIntro('cinematic'));
+    document.getElementById('btnReplayQuick').addEventListener('click', () => playIntro('quick'));
+    document.getElementById('btnReplayAlive').addEventListener('click', () => playIntro('alive'));
+
+    playIntro('cinematic');
+  </script>
+</body>
+</html>

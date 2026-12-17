@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Subtle bottom-right depth contour -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M75.96,32.76 C72.36,38.52 67.32,37.80 60.84,34.20 C51.48,28.80 37.08,29.16 34.92,40.68 C33.48,48.60 45.00,51.12 55.08,54.72 C65.16,58.32 76.68,61.20 73.80,70.92 C71.28,79.38 57.96,80.28 48.60,73.08 C42.84,68.76 37.08,68.76 32.04,75.24"
+        android:strokeWidth="12.78"
+        android:strokeColor="#55062B14"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Sculpted Suro Emerald Ribbon -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M75.96,32.76 C72.36,38.52 67.32,37.80 60.84,34.20 C51.48,28.80 37.08,29.16 34.92,40.68 C33.48,48.60 45.00,51.12 55.08,54.72 C65.16,58.32 76.68,61.20 73.80,70.92 C71.28,79.38 57.96,80.28 48.60,73.08 C42.84,68.76 37.08,68.76 32.04,75.24"
+        android:strokeWidth="11.38"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="76"
+                android:startY="28"
+                android:endX="32"
+                android:endY="80"
+                android:type="linear">
+                <item android:color="#FF3BFF88" android:offset="0.0" />
+                <item android:color="#FF26E86E" android:offset="0.28" />
+                <item android:color="#FF1CD15D" android:offset="0.66" />
+                <item android:color="#FF13B34C" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Subtle top-left rim sheen -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M75.96,32.76 C72.36,38.52 67.32,37.80 60.84,34.20 C51.48,28.80 37.08,29.16 34.92,40.68 C33.48,48.60 45.00,51.12 55.08,54.72 C65.16,58.32 76.68,61.20 73.80,70.92 C71.28,79.38 57.96,80.28 48.60,73.08 C42.84,68.76 37.08,68.76 32.04,75.24"
+        android:strokeWidth="2.2"
+        android:strokeColor="#38A8FFCA"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
