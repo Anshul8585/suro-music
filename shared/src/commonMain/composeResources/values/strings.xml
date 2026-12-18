@@ -257,7 +257,8 @@
     <string name="lyrics_capability_line_unsynced">Line and unsynced</string>
     <string name="lyrics_capability_line">Line</string>
     <string name="lyrics_capability_unsynced">Unsynced</string>
-    <string name="lyrics_youtube_captions">YouTube Captions</string>
+        <string name="lyrics_youtube_captions">Auto Captions</string>
+
     <!-- Translators: Title of the manual lyrics search dialog. -->
     <string name="search_lyrics">Search lyrics</string>
     <!-- Translators: Web search query sent by Search online in the manual lyrics search dialog. %1$s is the artist; %2$s is the song title. Translate "lyrics" and reorder the parts as a search in your language would read. -->
@@ -279,10 +280,10 @@
     <!-- Translators: Action label for editing the playlist cover image. -->
     <string name="edit_playlist_cover">Edit playlist cover</string>
     <string name="playlist_cover_local">Only in Suro</string>
-    <string name="playlist_cover_local_description">Change the cover on this device without changing YouTube Music.</string>
-    <string name="playlist_cover_youtube">Sync with YouTube Music</string>
+    <string name="playlist_cover_local_description">Change the cover on this device without syncing to cloud.</string>
+    <string name="playlist_cover_youtube">Sync with cloud</string>
     <!-- Translators: Notice explaining that a YouTube Music account must be verified to change a synced playlist cover. -->
-    <string name="edit_playlist_cover_note">Syncing a playlist cover with YouTube Music requires a Google account verified with a phone number.</string>
+    <string name="edit_playlist_cover_note">Syncing a playlist cover to the cloud requires a phone-verified Google account.</string>
     <!-- Translators: Notice that the new playlist cover takes a moment to appear after selecting an image. -->
     <string name="edit_playlist_cover_note_wait">After selecting an image, wait a moment for the new cover to appear in your playlist</string>
     <!-- Translators: Action label for choosing a replacement image from the device library. -->
@@ -507,7 +508,7 @@
     <!-- Translators: Heading for YouTube session expired in the app-wide dialogs. -->
     <string name="youtube_session_expired_title">You may have been signed out</string>
     <!-- Translators: Dialog or notice body text for YouTube session expired in the app-wide dialogs. -->
-    <string name="youtube_session_expired_message">Sign in again to restore YouTube account features. You can continue using downloaded and cached content offline.</string>
+    <string name="youtube_session_expired_message">Sign in again to restore cloud account features. You can continue using downloaded and cached content offline.</string>
 
     <!-- Translators: Option or section label for audio quality in the settings. -->
     <string name="audio_quality">Audio quality</string>
@@ -530,8 +531,8 @@
     <!-- Translators: Supporting text beneath the auto load more option in the settings. -->
     <string name="auto_load_more_desc">Automatically add similar songs to radio and mix queues when they near the end</string>
     <string name="classic_recommendations">Classic recommendations</string>
-    <string name="classic_recommendations_desc">Build Quick picks from your own listening history and play your personal YouTube up next in order, like Suro 13</string>
-    <string name="classic_recommendations_desc_desktop">Play your personal YouTube up next in order, like Suro 13</string>
+    <string name="classic_recommendations_desc">Build Quick picks from your own listening history and play your personal Up Next in order</string>
+    <string name="classic_recommendations_desc_desktop">Play your personal Up Next in order</string>
     <!-- Translators: Imperative action label for skip silence in the settings. -->
     <string name="skip_silence">Skip silence</string>
     <!-- Translators: Option or section label for audio normalization in the settings. -->
@@ -608,7 +609,7 @@
     <!-- Translators: Option or section label for downloads in the settings and Library. -->
     <string name="downloads">Downloads</string>
     <!-- Translators: Label for YouTube playlists in the Library. -->
-    <string name="youtube_playlists">YouTube playlists</string>
+    <string name="youtube_playlists">Cloud playlists</string>
     <!-- Translators: Label for podcasts in the multiple app screens. -->
     <string name="podcasts">Podcasts</string>
     <!-- Translators: Imperative action label for location in the downloads. -->
@@ -641,13 +642,13 @@
     <!-- Translators: Supporting text for Apple Music artist profile video quality. -->
     <string name="apple_music_artist_video_quality_description">Choose the maximum resolution for animated artist profile videos</string>
     <!-- Translators: Quality setting for YouTube music videos used as animated canvas backgrounds. -->
-    <string name="youtube_canvas_quality">YouTube canvas quality</string>
+    <string name="youtube_canvas_quality">Video canvas quality</string>
     <!-- Translators: Supporting text for YouTube canvas quality. This is independent from normal music video quality. -->
-    <string name="youtube_canvas_quality_desc">Resolution for YouTube music videos used as canvas backgrounds</string>
+    <string name="youtube_canvas_quality_desc">Resolution for music videos used as canvas backgrounds</string>
     <!-- Translators: Option or section label for YouTube canvas playback mode. -->
-    <string name="youtube_canvas_mode">YouTube canvas playback</string>
+    <string name="youtube_canvas_mode">Video canvas playback</string>
     <!-- Translators: Section heading for YouTube videos used as animated Canvas artwork. -->
-    <string name="youtube_video_canvas">YouTube video canvas</string>
+    <string name="youtube_video_canvas">Music video canvas</string>
     <!-- Translators: Switch that enables music-video playback while retaining audio-only playback for video songs when off. -->
     <string name="play_music_videos">Play music videos</string>
     <!-- Translators: YouTube canvas mode that loops several short segments. -->
@@ -655,7 +656,7 @@
     <!-- Translators: YouTube canvas mode that plays the full video. -->
     <string name="youtube_canvas_mode_full_video">Full music video</string>
     <!-- Translators: Supporting text beneath the Canvas option in the settings. -->
-    <string name="player_canvas_desc">Play Spotify and YouTube Canvas videos behind the expanded player when available. Uses more storage and mobile data.</string>
+    <string name="player_canvas_desc">Play animated Canvas videos behind the expanded player when available. Uses more storage and mobile data.</string>
     <!-- Translators: Imperative action label for enable animated covers in the settings. -->
     <string name="enable_animated_covers">Animated covers</string>
     <string name="disable_animated_artwork_on_mobile_data">Disable animated artwork on mobile data</string>
@@ -676,7 +677,7 @@
     <!-- Translators: Name of the auto-generated playlist with the most played songs of the last 30 days. -->
     <string name="history_playlist_monthly">Monthly top songs</string>
     <!-- Translators: Label for YouTube history when offline in the playback queue. -->
-    <string name="queue_youtube_history_when_offline">Queue YouTube history while offline</string>
+    <string name="queue_youtube_history_when_offline">Queue listening history while offline</string>
     <!-- Translators: Supporting text beneath the YouTube history when offline option in the playback queue. -->
     <string name="queue_youtube_history_when_offline_desc">The app saves listening reports on this device and retries after reconnecting while running. It does not record plays while history is paused.</string>
     <!-- Translators: Imperative action label for history in the search. -->
@@ -689,9 +690,9 @@
     <string name="clear_search_history">Clear search history</string>
     <!-- Translators: Progress label shown while saved search queries are being cleared. -->
     <string name="clearing_search_history">Clearing search history…</string>
-    <string name="clearing_search_history_progress">Clearing search history… %1$d submitted to YouTube Music for removal</string>
+    <string name="clearing_search_history_progress">Clearing search history… %1$d submitted to queued for removal</string>
     <!-- Translators: Supporting text beneath the clear search history option in the settings. -->
-    <string name="settings_clear_search_history_description">Remove saved searches from this device and YouTube</string>
+    <string name="settings_clear_search_history_description">Remove saved searches from this device and Cloud</string>
     <!-- Translators: Dialog or notice body text for clear search history confirm in the settings. -->
     <string name="settings_clear_search_history_confirm_message">This removes all saved search queries. This action cannot be undone.</string>
     <!-- Translators: Imperative action label for show secret in the settings. -->
@@ -827,7 +828,7 @@
     <!-- Translators: Label for state in the Discord integration. -->
     <string name="discord_state">State</string>
     <!-- Translators: Label for button1 text default; retained for translation compatibility but not currently referenced by app code. -->
-    <string name="discord_button1_text_default">Listen on YouTube Music</string>
+    <string name="discord_button1_text_default">Listen on Suro </string>
     <!-- Translators: Label for button2 text default; retained for translation compatibility but not currently referenced by app code. -->
     <string name="discord_button2_text_default">Visit Suro</string>
     <!-- Translators: Progress or status message for authorizing in the Discord integration. -->
@@ -1237,9 +1238,9 @@
     <!-- Translators: Supporting text beneath the upstream providers option in the lyrics. -->
     <!-- Translators: Supporting text beneath the provider better lyrics option in the lyrics. -->
     <string name="lyrics_provider_better_lyrics_description">Word-synced TTML with singer roles, background vocals, and transliterations when available</string>
-    <string name="lyrics_provider_limusic_description">Community lyrics synced to the exact YouTube video</string>
+    <string name="lyrics_provider_limusic_description">Community lyrics synced to the exact tacks</string>
     <!-- Translators: Supporting text beneath the provider unison option in the lyrics. -->
-    <string name="lyrics_provider_unison_description">This crowdsourced source matches by YouTube ID or metadata. It can return word-synced, line-synced or plain lyrics.</string>
+    <string name="lyrics_provider_unison_description">This crowdsourced source matches by track ID or metadata. It can return word-synced, line-synced or plain lyrics.</string>
     <!-- Translators: Supporting text beneath the provider LrcLib option in the lyrics. -->
     <string name="lyrics_provider_lrclib_description">Community database with line-synced or plain lyrics</string>
     <!-- Translators: Supporting text beneath the provider lrc.red option in the lyrics. -->
@@ -1367,7 +1368,7 @@
     <!-- Translators: Option or section label for local playlist in the Android Auto settings. -->
     <string name="android_auto_local_playlist">Saved playlist</string>
     <!-- Translators: Option or section label for YouTube playlist in the Android Auto settings. -->
-    <string name="android_auto_youtube_playlist">YouTube playlist</string>
+    <string name="android_auto_youtube_playlist">Cloud playlist</string>
     <!-- Translators: Option or section label for driving playlists in the Android Auto settings. -->
     <string name="android_auto_driving_playlists">Driving playlists</string>
     <!-- Translators: Title of the setting that controls what happens when a song is selected in Android Auto search results. -->
@@ -1721,7 +1722,7 @@
     <!-- Translators: Imperative action label for block AI slop artists in the settings. -->
     <string name="block_ai_slop_artists">Hide AI-generated music</string>
     <!-- Translators: Supporting text beneath the block AI slop artists option in the settings. -->
-    <string name="block_ai_slop_artists_desc">Check visible songs with YouTube Music and hide those labeled as AI-generated. Also hide artists on Override92/AiSList. The CC BY-NC 4.0 list updates daily and works offline.</string>
+    <string name="block_ai_slop_artists_desc">Check visible songs and hide those labeled as AI-generated. Also hide artists on Override92/AiSList. The CC BY-NC 4.0 list updates daily and works offline.</string>
 
     <!-- Settings: Listen Together -->
     <!-- Translators: Imperative action label for create room; retained for translation compatibility but not currently referenced by app code. -->
@@ -1997,7 +1998,7 @@
     <string name="device_connect_rescan">Rescan</string>
     <!-- Translators: Label for account mismatch in the Device Connect. -->
     <string name="device_connect_account_mismatch">Different account</string>
-    <string name="device_connect_account_unresolved">Account identity unavailable. Sign in again on both devices and select the same YouTube channel.</string>
+    <string name="device_connect_account_unresolved">Account identity unavailable. Sign in again on both devices and select the same profile.</string>
     <!-- Translators: Message explaining permission needed in the Device Connect. -->
     <string name="device_connect_permission_needed">Local network permission is required to find and connect to devices.</string>
     <!-- Translators: Label for grant permission in the Device Connect. -->
@@ -2352,7 +2353,7 @@
     <!-- Translators: Label for export format m3u in the collection export dialog. -->
     <string name="export_format_m3u" translatable="false">M3U</string>
     <!-- Translators: Supporting text beneath the export format m3u option in the collection export dialog. -->
-    <string name="export_format_m3u_description">Playlist file with YouTube Music links</string>
+    <string name="export_format_m3u_description">Playlist file with Streaming links</string>
     <!-- Translators: Option in the collection export dialog. %1$s is the file extension, e.g. csv or m3u. -->
     <string name="export_as_format">Export as \u0022%1$s\u0022</string>
     <!-- Translators: Progress message while a collection is being exported. %1$s is the collection name. -->
@@ -2371,7 +2372,7 @@
     <!-- Translators: Option or section label for hidden item type other in the settings. -->
     <string name="hidden_item_type_other">Other</string>
     <!-- Translators: Label for also delete from YouTube in the listening history. -->
-    <string name="history_also_delete_from_youtube">Also delete from YouTube</string>
+    <string name="history_also_delete_from_youtube">Also delete from Cloud history</string>
     <!-- Translators: Imperative action label for delete from YouTube; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Confirmation prompt for delete item in the listening history. -->
     <string name="history_delete_item_title">Delete history item?</string>
@@ -2391,7 +2392,7 @@
     <!-- Translators: Imperative action label for refresh in the listening history. -->
     <string name="history_refresh">Refresh history</string>
     <!-- Translators: Error message about remote delete unavailable in the listening history. -->
-    <string name="history_remote_delete_unavailable">Remote deletion is unavailable until this item has synced from YouTube while you are signed in.</string>
+    <string name="history_remote_delete_unavailable">Remote deletion is unavailable until this item has synced while you are signed in.</string>
     <!-- Translators: Dialog or notice body text for remove item in the listening history. %1$s is the song title. -->
     <string name="history_remove_item_message">Remove &quot;%1$s&quot; from your listening history.</string>
     <!-- Translators: Label for sort listening time in the listening history. -->
@@ -2748,11 +2749,11 @@
     <!-- Translators: Imperative action label for sign in to YouTube music in the sign-in flow. -->
     <string name="sign_in_to_youtube_music">Sign in to YouTube Music</string>
     <!-- Translators: Imperative action label for choose YouTube channel in the sign-in flow. -->
-    <string name="choose_youtube_channel">Choose a YouTube channel</string>
+    <string name="choose_youtube_channel">Choose an account profile</string>
     <!-- Translators: Supporting text beneath the choose YouTube channel option in the sign-in flow. -->
     <string name="choose_youtube_channel_description">This Google account has multiple channels. Pick the one you want to use.</string>
     <!-- Translators: Imperative action label for switch YouTube channel in the sign-in flow and account menu. -->
-    <string name="switch_youtube_channel">Switch YouTube channel</string>
+    <string name="switch_youtube_channel">Switch profile</string>
     <!-- Translators: Imperative action label for skip in the song menu and playlist screen. -->
     <string name="skip">Skip</string>
     <!-- Translators: Label for skipped duplicate in the Android app. -->
@@ -2795,7 +2796,7 @@
     <!-- Translators: Label for source in the song details. -->
     <string name="source">Source</string>
     <!-- Translators: Empty-state prompt for searching the YouTube Music catalog, not the local library. -->
-    <string name="start_typing_to_search_music">Start typing to search YouTube Music</string>
+    <string name="start_typing_to_search_music">Start typing to search Suro</string>
     <!-- Translators: Label for activity in the listening statistics. -->
     <string name="statistics_activity">Activity</string>
     <!-- Translators: Label for duration hours minutes in the listening statistics. %1$d is the hour count; %2$d is the minute count. -->
@@ -2884,7 +2885,7 @@
     <!-- Translators: Imperative action label for upload in the playlist screen. -->
     <string name="upload">Upload</string>
     <!-- Translators: Confirmation message about uploaded song to YouTube music in the playlist screen. -->
-    <string name="uploaded_song_to_youtube_music">Uploaded song to YouTube Music</string>
+    <string name="uploaded_song_to_youtube_music">Uploaded song to Suro Cloud</string>
     <!-- Translators: Imperative action label for use search text in the Home and browse screens. -->
     <string name="use_search_text">Use search text</string>
     <!-- Translators: Imperative action label for use suggestion in the Home and browse screens. -->
@@ -2896,16 +2897,15 @@
     <!-- Translators: Label for ID; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Imperative action label for view all; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for YouTube music in the multiple app screens. -->
-    <string name="youtube_music" translatable="false">YouTube Music</string>
+    <string name="youtube_music" translatable="false">Suro</string>
     <!-- Translators: Name of the song.link (Odesli) link service; not translated. -->
     <string name="song_link" translatable="false">song.link</string>
     <!-- Translators: Setting title for which link format is used when sharing or copying a song. -->
     <string name="song_share_link">Song links</string>
     <!-- Translators: Supporting text for the song link format setting. -->
-    <string name="song_share_link_description">song.link opens a page with the song on other music services. Links with a timestamp and podcast episodes always use YouTube Music.</string>
-    <!-- Translators: Label for you in the Android app. -->
+        <string name="song_share_link_description">song.link opens a universal page for the song across music services.</string>
+  <!-- Translators: Label for you in the Android app. -->
     <string name="you">You</string>
-
     <!-- Shared Compose UI -->
     <!-- Translators: Label for sort updated in the Library. -->
     <string name="library_sort_updated">Updated</string>
@@ -3140,7 +3140,7 @@
     <!-- Translators: Error message about missing auth cookie in the advanced YouTube sign-in. -->
     <string name="token_login_error_missing_auth_cookie">Include a nonempty SAPISID, __Secure-1PAPISID or __Secure-3PAPISID cookie.</string>
     <!-- Translators: Heading for picker in the account menu. -->
-    <string name="account_picker_title">Choose a YouTube channel</string>
+    <string name="account_picker_title">Choose an account profile</string>
     <!-- Translators: Supporting label for picker subtitle in the account menu. -->
     <string name="account_picker_subtitle">This Google account has multiple channels. Pick the one you want to use.</string>
     <!-- Translators: Title of the listening Statistics screen. -->
@@ -3711,7 +3711,7 @@
     <!-- Translators: Confirmation prompt for logging out in the account menu and integration settings (Discord, Last.fm, and ListenBrainz). -->
     <string name="account_logout_confirm">Log out?</string>
     <!-- Translators: Confirmation message shown when logging out of YouTube Music in the account menu. -->
-    <string name="account_logout_message">You will be signed out of your YouTube Music account on this device. Downloaded and local content will remain available.</string>
+    <string name="account_logout_message">You will be signed out of your Suro account on this device. Downloaded and local content will remain available.</string>
     <!-- Translators: Imperative action label for sign in in the account menu. -->
     <string name="account_sign_in">Sign in</string>
     <string name="account_keyring_required">Suro needs access to your system keyring to restore your account. Unlock the keyring. Suro will retry automatically.</string>
@@ -4479,7 +4479,7 @@
     <string name="detail_remove_token">Remove token</string>
     <!-- Translators: Label for thumbnail URL in the desktop player. -->
     <!-- Translators: Label for dislike this song on YouTube music in the player menu. -->
-    <string name="dislike_this_song_on_youtube_music">Dislike this song on YouTube Music</string>
+    <string name="dislike_this_song_on_youtube_music">Dislike this song </string>
     <!-- Translators: Label for technical information in the desktop player. -->
     <string name="technical_information">Technical information</string>
 
@@ -4868,9 +4868,9 @@
     <!-- Translators: Error message about sabr attestation in the playback. -->
     <string name="playback_error_sabr_attestation">YouTube rejected the SABR stream attestation.</string>
     <!-- Translators: Error message about explicit signed in in the playback. -->
-    <string name="playback_error_explicit_signed_in">This explicit track is not playable with the current YouTube session.</string>
+    <string name="playback_error_explicit_signed_in">This explicit track is not playable with the current session.</string>
     <!-- Translators: Error message about explicit sign in in the playback. -->
-    <string name="playback_error_explicit_sign_in">Sign in to YouTube Music to play this explicit track.</string>
+    <string name="playback_error_explicit_sign_in">Sign in to play this explicit track.</string>
     <!-- Translators: Error message about no playable stream in the playback. -->
     <string name="playback_error_no_playable_stream">No playable audio stream was found.</string>
     <!-- Translators: Error message about track unavailable in the playback. -->
@@ -4880,7 +4880,7 @@
     <!-- Translators: Error message about no music video in the playback. -->
     <string name="playback_error_no_music_video">No music video counterpart was found.</string>
     <!-- Translators: Error message about network in the playback. -->
-    <string name="playback_error_network">Could not reach YouTube to fetch stream data.</string>
+    <string name="playback_error_network">Could not reach Suro servers to load audio.</string>
     <!-- Translators: Error message about unknown resolution in the playback. -->
     <string name="playback_error_unknown_resolution">Unknown stream resolution error.</string>
     <!-- Translators: Error message about unknown in the playback. -->
@@ -5495,7 +5495,7 @@
     <string name="download_error_storage_full">Not enough storage. Free some space and retry.</string>
     <string name="download_error_storage_access">Cannot access the download folder. Select it again in Storage settings and retry.</string>
     <string name="download_error_network">Connection failed. Check your connection and retry.</string>
-    <string name="download_error_incomplete">YouTube did not provide the complete audio file. Try again later or use a different network.</string>
+    <string name="download_error_incomplete">Could not download the complete audio file. Try again later or use a different network.</string>
     <string name="download_error_generic">The download failed. Please retry.</string>
     <string name="amazon_music_marketplace">Choose your Amazon Music marketplace</string>
     <string name="import_cancelled_partial">Import cancelled. Destination: %2$s. Tracks saved: at least %1$d. To continue, import again and choose this destination.</string>
@@ -5543,8 +5543,8 @@
     </plurals>
     <string name="queue_youtube_history_paused_desc">Resume listen history to queue plays while offline</string>
     <string name="search_online_failed">Could not search online. Check your connection and try again.</string>
-    <string name="youtube_request_failed">Could not load content from YouTube Music. Try again.</string>
-    <string name="youtube_request_failed_http">YouTube Music could not complete the request (HTTP %1$d). Try again later.</string>
+    <string name="youtube_request_failed">Could not load content. Please try again.</string>
+    <string name="youtube_request_failed_http">Could not complete the request (HTTP %1$d). Try again later.</string>
     <string name="search_load_more_failed">Could not load more results.</string>
     <string name="discord_error_gateway_configuration">Discord rejected the connection configuration. Update Suro before trying again.</string>
     <string name="discord_preview_buttons_adjusted">Discord shortens long button labels and omits buttons whose links are too long. This preview shows the buttons that will be sent.</string>
@@ -5623,8 +5623,8 @@
     <string name="device_connect_default_device">Default playback device</string>
     <string name="device_connect_default_device_description">Start playback on this paired device when it is connected. Choose None to clear the default.</string>
     <string name="listen_together_suggestion_auto_approved">Song suggestion auto-approved</string>
-    <string name="album_save_to_account">Save to YouTube Music</string>
-    <string name="album_saved_to_account">Album saved to the selected YouTube Music account.</string>
+    <string name="album_save_to_account">Save to Suro Library</string>
+    <string name="album_saved_to_account">Album saved to the selected Suro Library.</string>
     <string name="statistics_choose_dates">Choose dates</string>
     <string name="statistics_custom_dates">Custom range</string>
     <string name="statistics_monday_week">Week (Monday–Sunday)</string>
@@ -5825,7 +5825,7 @@
     <string name="settings_resume_prompt_summary">Applies only if playback was active when the app was closed</string>
     <string name="settings_player_layout_summary">Change the arrangement of artwork and playback controls</string>
     <string name="settings_filter_q_summary">Q controls the width or resonance of the selected filter</string>
-    <string name="youtube_sync_failed">Could not sync with YouTube Music. Check your connection or sign in again.</string>
+    <string name="youtube_sync_failed">Could not sync your library. Check your connection or sign in again.</string>
     <string name="playlist_picker_library_order">Library order</string>
     <string name="ai_translation_failed">AI translation failed</string>
     <string name="ai_translation_failed_privacy">AI translation blocked by privacy settings</string>
