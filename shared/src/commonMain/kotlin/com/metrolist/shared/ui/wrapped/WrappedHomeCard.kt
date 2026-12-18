@@ -1,7 +1,9 @@
+
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package com.metrolist.shared.ui.wrapped
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -110,6 +112,7 @@ private fun WrappedHomeCardContent(
         shape = RoundedCornerShape(28.dp),
         color = container,
         contentColor = content,
+        border = BorderStroke(1.dp, c.primary.copy(alpha = 0.35f)),
     ) {
         Row(
             Modifier.padding(16.dp),
