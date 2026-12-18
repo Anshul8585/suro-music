@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -27,9 +28,6 @@
   <script>
     const canvas = document.getElementById('introCanvas');
     const ctx = canvas.getContext('2d', { alpha: false });
-
-    const isLowEnd = (navigator.hardwareConcurrency || 4) <= 4;
-    const maxDpr = isLowEnd ? 1.5 : 1.75;
 
     const S_BUF = 420;
     const sCanvas = document.createElement('canvas');
@@ -64,12 +62,12 @@
 
     let W = window.innerWidth || 390;
     let H = window.innerHeight || 844;
-    let dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    let dpr = Math.min(window.devicePixelRatio || 1, 3);
 
     function resizeCanvas() {
       W = window.innerWidth || 390;
       H = window.innerHeight || 844;
-      dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+      dpr = Math.min(window.devicePixelRatio || 1, 3);
       canvas.width = Math.floor(W * dpr);
       canvas.height = Math.floor(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -164,7 +162,7 @@
     function drawSuperellipse(c, cx, cy, size, n = 4.6) {
       const r = size / 2;
       const exp = 2 / n;
-      const steps = isLowEnd ? 96 : 128;
+      const steps = 144;
       c.beginPath();
       for (let i = 0; i <= steps; i++) {
         const theta = (i / steps) * Math.PI * 2;
@@ -219,8 +217,7 @@
       burstDust = [];
       burstFired = false;
 
-      const dustCount = isLowEnd ? 22 : 36;
-      for (let i = 0; i < dustCount; i++) {
+      for (let i = 0; i < 42; i++) {
         depthDust.push({
           x: (Math.random() - 0.5) * 2.2,
           y: (Math.random() - 0.5) * 2.2,
@@ -231,8 +228,7 @@
         });
       }
 
-      const vortexCount = isLowEnd ? 24 : 40;
-      for (let i = 0; i < vortexCount; i++) {
+      for (let i = 0; i < 48; i++) {
         const angle = Math.random() * Math.PI * 2;
         const r = 115 + Math.random() * 240;
         vortexMotes.push({
@@ -248,8 +244,7 @@
     }
 
     function spawnPlasmaSparks(x, y, tx, ty, count = 2) {
-      const actual = isLowEnd ? 1 : count;
-      for (let i = 0; i < actual; i++) {
+      for (let i = 0; i < count; i++) {
         const cone = (Math.random() - 0.5) * 1.25;
         const speed = 38 + Math.random() * 105;
         const vx = (-tx * Math.cos(cone) + ty * Math.sin(cone)) * speed;
@@ -266,9 +261,8 @@
     function triggerClimaxBurst(cx, cy, sqSize) {
       if (burstFired) return;
       burstFired = true;
-      const burstCount = isLowEnd ? 32 : 50;
-      for (let i = 0; i < burstCount; i++) {
-        const angle = (i / burstCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.18;
+      for (let i = 0; i < 58; i++) {
+        const angle = (i / 58) * Math.PI * 2 + (Math.random() - 0.5) * 0.18;
         const speed = 135 + Math.random() * 320;
         const startR = sqSize * (0.28 + Math.random() * 0.24);
         burstDust.push({
@@ -307,7 +301,7 @@
 
       for (const cfg of configs) {
         ctx.beginPath();
-        const steps = isLowEnd ? 44 : 64;
+        const steps = 64;
         for (let i = 0; i <= steps; i++) {
           const u = i / steps;
           const xNorm = (u - 0.5) * 2;
@@ -584,7 +578,7 @@
           ctx.globalCompositeOperation = 'lighter';
           const baseR = sqSize * (0.54 + sw2 * 1.15);
           ctx.beginPath();
-          const segs = isLowEnd ? 64 : 96;
+          const segs = 96;
           for (let i = 0; i <= segs; i++) {
             const th = (i / segs) * Math.PI * 2;
             const mod = Math.sin(th * 8 + timeSec * 12) * 3.5 * (1 - sw2);
@@ -679,10 +673,8 @@
         tracePartialS(ctx, cx, cy, sScale, tailStart, leadProg);
         ctx.strokeStyle = 'rgba(165, 255, 202, 0.82)';
         ctx.lineWidth = Math.max(2.4, sqSize * 0.017);
-        if (!isLowEnd) {
-          ctx.shadowColor = '#34ff82';
-          ctx.shadowBlur = 14;
-        }
+        ctx.shadowColor = '#34ff82';
+        ctx.shadowBlur = 18;
         ctx.stroke();
         ctx.restore();
       }
@@ -706,13 +698,11 @@
           ctx.restore();
         }
 
-        if (!isLowEnd) {
-          ctx.save();
-          ctx.shadowColor = `rgba(34, 240, 112, ${0.46 + impactDecay * 0.5})`;
-          ctx.shadowBlur = sqSize * (0.14 + impactDecay * 0.14);
-          ctx.drawImage(sCanvas, dx, dy, sqSize, sqSize);
-          ctx.restore();
-        }
+        ctx.save();
+        ctx.shadowColor = `rgba(34, 240, 112, ${0.46 + impactDecay * 0.5})`;
+        ctx.shadowBlur = sqSize * (0.15 + impactDecay * 0.16);
+        ctx.drawImage(sCanvas, dx, dy, sqSize, sqSize);
+        ctx.restore();
 
         ctx.drawImage(sCanvas, dx, dy, sqSize, sqSize);
 
@@ -734,7 +724,7 @@
           ctx.fill();
           ctx.restore();
 
-          if (Math.random() < (isLowEnd ? 0.55 : 0.85)) {
+          if (Math.random() < 0.85) {
             spawnPlasmaSparks(tipX, tipY, bufTip.tx, bufTip.ty, 2);
           }
         }
@@ -790,7 +780,7 @@
         }
       }
 
-      if (grainPattern && !isLowEnd) {
+      if (grainPattern) {
         ctx.save();
         ctx.fillStyle = grainPattern;
         ctx.fillRect(0, 0, W, H);
@@ -812,7 +802,7 @@
 
       if (progress < 1) {
         renderFrame(progress, dt, timeSec);
-        requestAnimationFrame(tick);
+        rafId = requestAnimationFrame(tick);
       } else if (!finishedNotified) {
         finishedNotified = true;
         renderFrame(1, dt, timeSec);
@@ -824,9 +814,27 @@
       }
     }
 
-    resizeCanvas();
-    initSceneParticles();
-    requestAnimationFrame(tick);
+    let rafId = null;
+    window.startSuroIntro = function() {
+      if (rafId) cancelAnimationFrame(rafId);
+      resizeCanvas();
+      initSceneParticles();
+      startTime = null;
+      lastTime = null;
+      finishedNotified = false;
+      rafId = requestAnimationFrame(tick);
+    };
+
+    function bootWhenSized() {
+      resizeCanvas();
+      if (W > 0 && H > 0) {
+        if (!rafId) window.startSuroIntro();
+      } else {
+        setTimeout(bootWhenSized, 40);
+      }
+    }
+    bootWhenSized();
   </script>
 </body>
 </html>
+```
