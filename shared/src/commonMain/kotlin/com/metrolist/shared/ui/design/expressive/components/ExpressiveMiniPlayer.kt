@@ -1,3 +1,4 @@
+```kotlin
 /**
  * Metrolist Project (C) 2026
  * Licensed under GPL-3.0 | See git history for contributors
@@ -10,6 +11,7 @@ package com.metrolist.shared.ui.design.expressive.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -213,6 +215,7 @@ fun ExpressiveMiniPlayer(
         expressive = true,
         color = containerColor,
         elevation = 3.dp,
+        border = BorderStroke(1.dp, scheme.primary.copy(alpha = 0.28f)),
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 10.dp, end = 12.dp)) {
             val controlsMaxWidth = maxWidth * 0.5f
@@ -450,3 +453,4 @@ private fun ExpressiveMiniButton(
         )
     }
 }
+```
