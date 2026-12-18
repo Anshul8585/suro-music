@@ -334,19 +334,23 @@ class MainActivity : ComponentActivity() {
                 val app = application as App
                 var onboardingComplete by remember { mutableStateOf(app.onboardingManager.isComplete) }
                 Box(Modifier.fillMaxSize().onGloballyPositioned { startupPresentation.contentLaidOut = true }) {
-                    if (onboardingComplete) {
-                        MetrolistApp(
-                            navigationSaveKey = navigationRestoration.saveKey,
-                            incomingIntent = incomingIntentState.value,
-                            incomingPlaybackSong = incomingPlaybackSong,
-                            onExitApp = ::exitApp,
-                            onIncomingIntentConsumed = { consumed ->
-                                if (incomingIntentState.value === consumed) {
-                                    incomingIntentState.value = null
-                                    setIntent(Intent(this@MainActivity, MainActivity::class.java))
-                                }
-                            },
-                        )
+                                        if (onboardingComplete) {
+                        SuroAccessGate {
+                            MetrolistApp(
+                                navigationSaveKey = navigationRestoration.saveKey,
+                                incomingIntent = incomingIntentState.value,
+                                incomingPlaybackSong = incomingPlaybackSong,
+                                onExitApp = ::exitApp,
+                                onIncomingIntentConsumed = { consumed ->
+                                    if (incomingIntentState.value === consumed) {
+                                        incomingIntentState.value = null
+                                        setIntent(Intent(this@MainActivity, MainActivity::class.java))
+                                    }
+                                },
+                            )
+                        }
+                    } else {
+
                                         } else {
                         val tvDevice = remember { isAndroidTv() }
                         CompositionLocalProvider(LocalIsTv provides tvDevice) {
