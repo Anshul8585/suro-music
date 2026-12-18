@@ -1254,4 +1254,7 @@ internal fun homeCardSubtitle(item: YTItem): String? =
         else -> {
             null
         }
-    }?.takeIf(String::isNotBlank)
+        }?.takeIf(String::isNotBlank)
+        ?.replace("YouTube Music", "Suro", ignoreCase = true)
+        ?.replace("YouTube", "Suro", ignoreCase = true)
+
