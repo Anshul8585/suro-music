@@ -1,3 +1,4 @@
+
 package com.metrolist.android.suro
 
 import android.content.Intent
@@ -72,6 +73,11 @@ fun SuroAccessGate(content: @Composable () -> Unit) {
     val manager = remember { SuroAccessManager(context.applicationContext) }
     val state by manager.state.collectAsState()
     var showAdminPanel by remember { mutableStateOf(false) }
+    var showSuroHub by remember { mutableStateOf(false) }
+    var showLivingCanvas by remember { mutableStateOf(false) }
+    var showBlendDialog by remember { mutableStateOf(false) }
+    var showToolsDialog by remember { mutableStateOf(false) }
+    var inPocketMode by remember { mutableStateOf(false) }
     var bannerDismissed by remember(state.appConfig.broadcastMessage) { mutableStateOf(false) }
 
     DisposableEffect(Unit) {
@@ -315,8 +321,10 @@ fun SuroAccessGate(content: @Composable () -> Unit) {
                             Modifier
                                 .align(Alignment.TopEnd)
                                 .statusBarsPadding()
-                                .padding(top = if (state.appConfig.broadcastMessage.isNotBlank() && !bannerDismissed) 62.dp else 10.dp, end = 12.dp)
-                                .clip(RoundedCornerShape(999.dp))
+                                .padding(
+                                    top = if (state.appConfig.broadcastMessage.isNotBlank() && !bannerDismissed) 62.dp else 10.dp,
+                                    end = 12.dp,
+                                ).clip(RoundedCornerShape(999.dp))
                                 .background(SuroGlass.copy(alpha = 0.88f))
                                 .border(1.dp, SuroBorder, RoundedCornerShape(999.dp))
                                 .clickable { showAdminPanel = true }
@@ -331,6 +339,24 @@ fun SuroAccessGate(content: @Composable () -> Unit) {
                     }
                 }
 
+                // Discreet Suro Studio Hub Pill (Canvas, Blend, Ambient & Pocket Mode)
+                Box(
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .statusBarsPadding()
+                            .padding(
+                                top = if (state.isAdmin) 50.dp else 10.dp,
+                                end = 12.dp,
+                            ).clip(CircleShape)
+                            .background(SuroGlass.copy(alpha = 0.85f))
+                            .border(1.dp, SuroBorder, CircleShape)
+                            .clickable { showSuroHub = true }
+                            .padding(horizontal = 11.dp, vertical = 6.dp),
+                ) {
+                    Text("✦", color = SuroCyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+
                 if (showAdminPanel && state.isAdmin) {
                     SuroAdminDialog(
                         state = state,
@@ -338,6 +364,75 @@ fun SuroAccessGate(content: @Composable () -> Unit) {
                         onSetStatus = { uid, newStatus -> manager.setUserStatus(uid, newStatus) },
                         onSaveConfig = { cfg -> manager.updateAppConfig(cfg) },
                     )
+                }
+
+                if (showSuroHub) {
+                    Dialog(onDismissRequest = { showSuroHub = false }) {
+                        Surface(
+                            color = SuroGlass,
+                            shape = RoundedCornerShape(22.dp),
+                            modifier = Modifier.border(1.dp, SuroBorder, RoundedCornerShape(22.dp)),
+                        ) {
+                            Column(
+                                Modifier.padding(18.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Text("Suro Studio", color = SuroText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Button(
+                                    onClick = {
+                                        showSuroHub = false
+                                        showLivingCanvas = true
+                                    },
+                                    shape = RoundedCornerShape(999.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = SuroCyan, contentColor = SuroVoid),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text("Living Story Canvas", fontWeight = FontWeight.SemiBold)
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        showSuroHub = false
+                                        showBlendDialog = true
+                                    },
+                                    shape = RoundedCornerShape(999.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text("Suro Blend (Vibe Match)", color = SuroText)
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        showSuroHub = false
+                                        showToolsDialog = true
+                                    },
+                                    shape = RoundedCornerShape(999.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text("Ambient Sound & Pocket Mode", color = SuroText)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (showBlendDialog) {
+                    SuroBlendDialog(onDismiss = { showBlendDialog = false })
+                }
+                if (showToolsDialog) {
+                    SuroToolsDialog(
+                        onDismiss = { showToolsDialog = false },
+                        onEnterPocketMode = { inPocketMode = true },
+                    )
+                }
+                if (showLivingCanvas) {
+                    SuroLivingCanvasScreen(
+                        songKey = "suro_now_playing",
+                        songTitle = "Now Playing · Suro",
+                        activeLyric = "Feel the music come alive in Suro",
+                        onClose = { showLivingCanvas = false },
+                    )
+                }
+                if (inPocketMode) {
+                    SuroPocketModeOverlay(onExit = { inPocketMode = false })
                 }
             }
         }
@@ -419,7 +514,6 @@ private fun SuroAdminDialog(
 
                 Spacer(Modifier.height(10.dp))
 
-                // Super-Controls
                 OutlinedTextField(
                     value = broadcast,
                     onValueChange = { broadcast = it },
@@ -455,7 +549,6 @@ private fun SuroAdminDialog(
 
                 Spacer(Modifier.height(14.dp))
 
-                // Tabs: Pending / Approved / Blocked
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
