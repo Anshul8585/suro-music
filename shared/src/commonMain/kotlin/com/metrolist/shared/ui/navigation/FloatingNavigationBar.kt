@@ -1,4 +1,4 @@
-```kotlin
+kotlin
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package com.metrolist.shared.ui.navigation
@@ -210,4 +210,4 @@ private fun <T> FloatingNavigationItem(
         )
     }
 }
-```
+
