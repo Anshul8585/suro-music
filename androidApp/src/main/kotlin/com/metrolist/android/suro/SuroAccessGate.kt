@@ -187,8 +187,7 @@ fun SuroAccessGate(content: @Composable () -> Unit) {
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = "${state.userEmail}
-You'll unlock automatically the moment the admin approves you.",
+                    text = "${state.userEmail}\nYou'll unlock automatically the moment the admin approves you.",
                     color = SuroMuted,
                     fontSize = 13.sp,
                     textAlign = TextAlign.Center,
