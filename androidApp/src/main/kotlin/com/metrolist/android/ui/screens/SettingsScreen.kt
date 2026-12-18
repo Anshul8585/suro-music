@@ -1,3 +1,4 @@
+
 package com.metrolist.android.ui.screens
 
 import android.content.ActivityNotFoundException
@@ -37,6 +38,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreProvider
 import coil3.imageLoader
+import com.google.firebase.auth.FirebaseAuth
 import com.metrolist.android.BuildConfig
 import com.metrolist.android.LocalMiniPlayerBottomInset
 import com.metrolist.android.R
@@ -48,6 +50,7 @@ import com.metrolist.android.playback.LocalPlayerConnection
 import com.metrolist.android.playback.PlayerConnection
 import com.metrolist.android.spotifyimport.SpotifyLoginScreen
 import com.metrolist.android.spotifyimport.androidSpotifyImportManager
+import com.metrolist.android.suro.SURO_ADMIN_EMAIL
 import com.metrolist.android.ui.component.rememberMetroEqProfilePicker
 import com.metrolist.android.ui.components.AppIconSelectorDialog
 import com.metrolist.android.ui.components.getRegionFilteredAppIcons
@@ -369,7 +372,12 @@ fun SettingsScreen(
             }
             add(SettingsPageId.ABOUT)
             add(SettingsPageId.SUPPORTED_LINKS)
-            if (SharedPreferences.shared.devtoolsUnlocked) {
+            val isSuroAdmin =
+                FirebaseAuth.getInstance().currentUser?.email.equals(
+                    SURO_ADMIN_EMAIL,
+                    ignoreCase = true,
+                )
+            if (SharedPreferences.shared.devtoolsUnlocked && isSuroAdmin) {
                 add(SettingsPageId.DEVTOOLS)
                 add(SettingsPageId.PLAYBACK_BENCHMARK)
             }
