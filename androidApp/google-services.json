@@ -12,7 +12,20 @@
           "package_name": "app.suro.music"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "660308058975-rq12ehjuoqbcv3rs38m1cho0ofj85inu.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.suro.music",
+            "certificate_hash": "b78876d9863b5c32d23ca026ff6a5464e44d958c"
+          }
+        },
+        {
+          "client_id": "660308058975-o9lu9dt5ku5f0jhal1334te5oqr9lrs6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyC4RJpKkz6H3l3gNLh4J4rlPY1IzKNh2Ms"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "660308058975-o9lu9dt5ku5f0jhal1334te5oqr9lrs6.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
