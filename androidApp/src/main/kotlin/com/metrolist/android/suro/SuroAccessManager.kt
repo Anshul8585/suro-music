@@ -12,6 +12,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.SetOptions
+import com.metrolist.android.BuildConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -96,14 +97,17 @@ class SuroAccessManager(
     suspend fun signInWithGoogle(activity: Activity) {
         _state.value = _state.value.copy(errorMessage = null)
         try {
-            val webClientIdRes =
-                context.resources.getIdentifier(
-                    "default_web_client_id",
-                    "string",
-                    context.packageName,
-                )
-            require(webClientIdRes != 0) { "Missing Google Web Client ID in google-services.json" }
-            val webClientId = context.getString(webClientIdRes)
+            val webClientId =
+                BuildConfig.SURO_WEB_CLIENT_ID.ifBlank {
+                    val webClientIdRes =
+                        context.resources.getIdentifier(
+                            "default_web_client_id",
+                            "string",
+                            context.packageName,
+                        )
+                    if (webClientIdRes != 0) context.getString(webClientIdRes) else ""
+                }
+            require(webClientId.isNotBlank()) { "Missing Google Web Client ID in google-services.json" }
 
             val googleIdOption =
                 GetGoogleIdOption

@@ -280,6 +280,18 @@ android {
         buildConfigField("Long", "DISCORD_APP_ID", "1447278780795064401L")
         buildConfigField("Boolean", "UPDATER_ENABLED", "true")
         buildConfigField("String", "BUNDLED_LANGUAGE_TAGS", "\"${bundledLanguageTags.joinToString(",")}\"")
+        val gsFile = file("google-services.json")
+        val suroWebClientId =
+            if (gsFile.isFile) {
+                Regex("\"client_id\"\\s*:\\s*\"([^\"]+)\"\\s*,\\s*\"client_type\"\\s*:\\s*3")
+                    .find(gsFile.readText())
+                    ?.groupValues
+                    ?.getOrNull(1)
+                    .orEmpty()
+            } else {
+                ""
+            }
+        buildConfigField("String", "SURO_WEB_CLIENT_ID", "\"$suroWebClientId\"")
     }
 
     // Distribution channels: every build type combines with one store flavor, so the foss APK keeps
