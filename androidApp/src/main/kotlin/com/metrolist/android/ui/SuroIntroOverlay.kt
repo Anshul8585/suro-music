@@ -1,10 +1,13 @@
+```kotlin
 package com.metrolist.android.ui
 
 import android.annotation.SuppressLint
 import android.graphics.Color as AndroidColor
-import android.view.View
+import android.view.ViewGroup
 import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.annotation.Keep
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -25,12 +28,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.zIndex
 import kotlinx.coroutines.delay
 
 @Keep
-private class SuroIntroBridge(
+internal class SuroIntroBridge(
     private val onDone: () -> Unit,
 ) {
+    @Keep
     @JavascriptInterface
     fun onIntroFinished() {
         onDone()
@@ -40,6 +45,7 @@ private class SuroIntroBridge(
 @SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
 @Composable
 fun SuroIntroOverlay() {
+    var pageReady by remember { mutableStateOf(false) }
     var exiting by remember { mutableStateOf(false) }
     var finished by remember { mutableStateOf(false) }
 
@@ -49,8 +55,8 @@ fun SuroIntroOverlay() {
     BackHandler(enabled = !finished) {}
 
     // Safety fallback so user can never get stuck on any device
-    LaunchedEffect(Unit) {
-        delay(5200L)
+    LaunchedEffect(pageReady) {
+        delay(if (pageReady) 4800L else 6500L)
         exiting = true
     }
 
@@ -76,11 +82,18 @@ fun SuroIntroOverlay() {
         modifier =
             Modifier
                 .fillMaxSize()
-                .graphicsLayer {
-                    this.alpha = alpha
-                    scaleX = scale
-                    scaleY = scale
-                }.background(Color(0xFF020303))
+                .zIndex(999f)
+                .then(
+                    if (exiting) {
+                        Modifier.graphicsLayer {
+                            this.alpha = alpha
+                            scaleX = scale
+                            scaleY = scale
+                        }
+                    } else {
+                        Modifier
+                    },
+                ).background(Color(0xFF020303))
                 .clickable(
                     indication = null,
                     interactionSource = remember { MutableInteractionSource() },
@@ -90,14 +103,32 @@ fun SuroIntroOverlay() {
             modifier = Modifier.fillMaxSize(),
             factory = { context ->
                 WebView(context).apply {
+                    layoutParams =
+                        ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                        )
                     setBackgroundColor(AndroidColor.parseColor("#020303"))
-                    setLayerType(View.LAYER_TYPE_HARDWARE, null)
                     isVerticalScrollBarEnabled = false
                     isHorizontalScrollBarEnabled = false
-                    overScrollMode = View.OVER_SCROLL_NEVER
+                    overScrollMode = WebView.OVER_SCROLL_NEVER
                     setOnTouchListener { _, _ -> true }
                     settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
                     settings.allowFileAccess = true
+                    settings.useWideViewPort = true
+                    settings.loadWithOverviewMode = true
+                    webChromeClient = WebChromeClient()
+                    webViewClient =
+                        object : WebViewClient() {
+                            override fun onPageFinished(view: WebView?, url: String?) {
+                                super.onPageFinished(view, url)
+                                postDelayed({
+                                    pageReady = true
+                                    evaluateJavascript("window.startSuroIntro && window.startSuroIntro();", null)
+                                }, 140L)
+                            }
+                        }
                     addJavascriptInterface(
                         SuroIntroBridge { post { exiting = true } },
                         "SuroIntroBridge",
@@ -112,3 +143,4 @@ fun SuroIntroOverlay() {
         )
     }
 }
+```
