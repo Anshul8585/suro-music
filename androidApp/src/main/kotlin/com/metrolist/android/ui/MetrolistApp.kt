@@ -157,8 +157,10 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.NavigationEventDispatcherOwnerHostDefaultKey
 import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
+import coil3.compose.AsyncImage as CoilAsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.google.firebase.auth.FirebaseAuth
 import com.metrolist.android.App
 import com.metrolist.android.BuildConfig
 import com.metrolist.android.LocalListenTogetherManager
@@ -180,6 +182,10 @@ import com.metrolist.android.playback.SongDownloadManager
 import com.metrolist.android.playback.isRunnable
 import com.metrolist.android.playback.resolveIncomingPlaybackSong
 import com.metrolist.android.playback.voiceSearchRequest
+import com.metrolist.android.suro.LocalSuroOverlayController
+import com.metrolist.android.suro.SuroBlendManager
+import com.metrolist.android.suro.SuroLivingCanvasScreen
+import com.metrolist.android.suro.SuroTasteSong
 import com.metrolist.android.ui.component.FloatingTopAppBar
 import com.metrolist.android.ui.component.TabTopBarHeight
 import com.metrolist.android.ui.component.TopBarIconButton
@@ -216,6 +222,7 @@ import com.metrolist.android.ui.screens.settings.AndroidAutoScreen
 import com.metrolist.android.ui.screens.settings.AndroidWrappedScreen
 import com.metrolist.android.ui.screens.settings.BackupRestoreScreen
 import com.metrolist.android.ui.screens.settings.DevtoolsSettingsScreen
+import com.metrolist.android.ui.screens.settings.IntegrationsScreen as SettingsIntegrationsScreen
 import com.metrolist.android.ui.screens.settings.ListenTogetherBlockedUsersScreen
 import com.metrolist.android.ui.screens.settings.ListenTogetherLogsScreen
 import com.metrolist.android.ui.screens.settings.ListenTogetherScreen
@@ -317,10 +324,12 @@ import com.metrolist.shared.ui.components.DISMISSED_ANCHOR
 import com.metrolist.shared.ui.components.DynamicNotificationPill
 import com.metrolist.shared.ui.components.EXPANDED_ANCHOR
 import com.metrolist.shared.ui.components.LocalDownloadedSongIds
+import com.metrolist.shared.ui.components.LocalSuroLivingCanvasOpener
 import com.metrolist.shared.ui.components.PlaylistSaveFeedback
 import com.metrolist.shared.ui.components.PlaylistSnackbarHost
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
+import com.metrolist.shared.ui.components.SuroPlayerIcons
 import com.metrolist.shared.ui.components.UnavailableSongSnackbar
 import com.metrolist.shared.ui.components.lyrics.LyricsTranslationSnackbar
 import com.metrolist.shared.ui.components.rememberBottomSheetState
@@ -375,6 +384,8 @@ import com.metrolist.shared.utils.parseYouTubeStartPositionMs
 import com.metrolist.shared.utils.parseYouTubeUrl
 import com.metrolist.shared.viewmodels.PlayerViewModel
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -391,10 +402,6 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.milliseconds
-import coil3.compose.AsyncImage as CoilAsyncImage
-import com.metrolist.android.ui.screens.settings.IntegrationsScreen as SettingsIntegrationsScreen
 
 private const val NAVIGATION_ROUTE_METADATA_KEY = "metrolist:route"
 
@@ -755,6 +762,25 @@ fun MetrolistApp(
                 AndroidPlayerPlatform(context.findActivity(), playerConnection, listenTogetherManager)
             }
         val playerViewModel: PlayerViewModel = koinInject()
+        val suroController = LocalSuroOverlayController.current
+        var showSuroLivingCanvas by remember { mutableStateOf(false) }
+        LaunchedEffect(playerConnection) {
+            var lastRecordedId = ""
+            playerConnection.currentSong.collect { song ->
+                if (song != null && song.id.isNotBlank() && song.id != lastRecordedId) {
+                    lastRecordedId = song.id
+                    runCatching {
+                        SuroBlendManager.recordSongPlay(
+                            SuroTasteSong(
+                                id = song.id,
+                                title = song.title,
+                                artist = song.artists.joinToString(", ") { it.name },
+                            ),
+                        )
+                    }
+                }
+            }
+        }
         val downloadManager: SongDownloadManager = koinInject()
         val database: MusicDatabase = koinInject()
         RemoteApiHost(database, playbackController)
@@ -1001,10 +1027,17 @@ fun MetrolistApp(
             LocalContextMenuAnchor provides menuAnchor,
             LocalMouseScrollFactors provides rememberMouseScrollFactors(),
             LocalPlaylistAdder provides addToPlaylist,
+            LocalSuroLivingCanvasOpener provides { showSuroLivingCanvas = true },
         ) {
             val appAccountButton: @Composable (Modifier) -> Unit = { buttonModifier ->
-                val accountName = authManager.accountName
-                val accountThumbnail = authManager.accountThumbnail
+                val suroUser = remember { FirebaseAuth.getInstance().currentUser }
+                val accountName =
+                    authManager.accountName
+                        .ifBlank { suroUser?.displayName.orEmpty() }
+                        .ifBlank { suroUser?.email?.substringBefore("@").orEmpty() }
+                val accountThumbnail =
+                    authManager.accountThumbnail
+                        .ifBlank { suroUser?.photoUrl?.toString().orEmpty() }
                 var showAccountMenu by remember { mutableStateOf(false) }
                 val updatePending = stringResource(Res.string.update_pending)
                 Box {
@@ -1581,6 +1614,24 @@ fun MetrolistApp(
                                                             )
                                                         }
                                                     }
+                                                    if (displayedTopBarRoute in setOf(Screen.Home, Screen.Library)) {
+                                                        TopBarIconButton(
+                                                            floating = useFloatingTopBar,
+                                                            onClick = { suroController?.openBlend() },
+                                                            modifier =
+                                                                Modifier.tvFocusHighlight(
+                                                                    CircleShape,
+                                                                    scale = 1.08f,
+                                                                    bringIntoView = false,
+                                                                ),
+                                                        ) {
+                                                            Icon(
+                                                                SuroPlayerIcons.Blend,
+                                                                contentDescription = "Suro Blend",
+                                                                modifier = Modifier.size(24.dp),
+                                                            )
+                                                        }
+                                                    }
                                                     if (displayedTopBarRoute == Screen.Library &&
                                                         downloadRequests.any { it.state.isRunnable }
                                                     ) {
@@ -2080,6 +2131,31 @@ fun MetrolistApp(
                                     Text(stringResource(Res.string.action_not_now))
                                 }
                             },
+                        )
+                    }
+
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = showSuroLivingCanvas,
+                        enter =
+                            androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(320)) +
+                                androidx.compose.animation.slideInVertically(
+                                    animationSpec =
+                                        androidx.compose.animation.core.spring(
+                                            dampingRatio = 0.86f,
+                                            stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow,
+                                        ),
+                                    initialOffsetY = { it / 7 },
+                                ),
+                        exit =
+                            androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(240)) +
+                                androidx.compose.animation.slideOutVertically(
+                                    animationSpec = androidx.compose.animation.core.tween(240),
+                                    targetOffsetY = { it / 8 },
+                                ),
+                    ) {
+                        SuroLivingCanvasScreen(
+                            playerViewModel = playerViewModel,
+                            onClose = { showSuroLivingCanvas = false },
                         )
                     }
                 }
