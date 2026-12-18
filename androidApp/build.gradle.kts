@@ -270,7 +270,7 @@ android {
         applicationId = "app.suro.music"
         minSdk = 24
         targetSdk = 37
-        versionCode = 156
+        versionCode = 159
         versionName = appVersion
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
