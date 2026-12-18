@@ -186,7 +186,7 @@ object SuroBlendManager {
     ): SuroUserTaste {
         if (data == null) return SuroUserTaste(uid = uid)
         val name = data["name"] as? String ?: ""
-        val rawSongs = data["songs"] as? List> ?: emptyList()
+        val rawSongs = data["songs"] as? List<Map<String, Any>> ?: emptyList()
         val songs =
             rawSongs.mapNotNull { m ->
                 val id = m["id"] as? String ?: return@mapNotNull null
