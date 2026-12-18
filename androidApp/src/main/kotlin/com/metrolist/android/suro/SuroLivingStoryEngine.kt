@@ -212,17 +212,17 @@ object SuroVideoExporter {
                             inputSurface.unlockCanvasAndPost(surfaceCanvas)
                         }
 
-                        drainEncoder(codec, muxer, bufferInfo, false) { idx ->
-                            trackIndex = idx
-                            muxerStarted = true
-                        }
+                        trackIndex =
+                            drainEncoder(codec, muxer, bufferInfo, trackIndex, false) {
+                                muxerStarted = true
+                            }
                     }
 
                     codec.signalEndOfInputStream()
-                    drainEncoder(codec, muxer, bufferInfo, true) { idx ->
-                        trackIndex = idx
-                        muxerStarted = true
-                    }
+                    trackIndex =
+                        drainEncoder(codec, muxer, bufferInfo, trackIndex, true) {
+                            muxerStarted = true
+                        }
                 } finally {
                     bitmap.recycle()
                     runCatching { codec.stop() }
@@ -258,10 +258,11 @@ object SuroVideoExporter {
         codec: MediaCodec,
         muxer: MediaMuxer,
         info: MediaCodec.BufferInfo,
+        currentTrackIndex: Int,
         endOfStream: Boolean,
-        onTrackAdded: (Int) -> Unit,
-    ) {
-        var trackIndex = -1
+        onMuxerStarted: () -> Unit,
+    ): Int {
+        var trackIndex = currentTrackIndex
         while (true) {
             val outIdx = codec.dequeueOutputBuffer(info, if (endOfStream) 10_000L else 0L)
             when {
@@ -272,7 +273,7 @@ object SuroVideoExporter {
                 outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                     trackIndex = muxer.addTrack(codec.outputFormat)
                     muxer.start()
-                    onTrackAdded(trackIndex)
+                    onMuxerStarted()
                 }
 
                 outIdx >= 0 -> {
@@ -289,6 +290,7 @@ object SuroVideoExporter {
                 }
             }
         }
+        return trackIndex
     }
 
     private fun drawExportFrame(

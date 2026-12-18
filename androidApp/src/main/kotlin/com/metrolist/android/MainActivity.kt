@@ -334,7 +334,7 @@ class MainActivity : ComponentActivity() {
                 val app = application as App
                 var onboardingComplete by remember { mutableStateOf(app.onboardingManager.isComplete) }
                 Box(Modifier.fillMaxSize().onGloballyPositioned { startupPresentation.contentLaidOut = true }) {
-                                        if (onboardingComplete) {
+                    if (onboardingComplete) {
                         SuroAccessGate {
                             MetrolistApp(
                                 navigationSaveKey = navigationRestoration.saveKey,
@@ -350,8 +350,6 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                     } else {
-
-                                        } else {
                         val tvDevice = remember { isAndroidTv() }
                         CompositionLocalProvider(LocalIsTv provides tvDevice) {
                             MetrolistTheme {
