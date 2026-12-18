@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "660308058975",
+    "project_id": "suro-music-e098a",
+    "storage_bucket": "suro-music-e098a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:660308058975:android:9a955e1d5b5963d523ccea",
+        "android_client_info": {
+          "package_name": "app.suro.music"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC4RJpKkz6H3l3gNLh4J4rlPY1IzKNh2Ms"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
