@@ -16,6 +16,7 @@ plugins {
     alias(libs.plugins.protobuf) apply false
     alias(libs.plugins.sentry.android) apply false
     alias(libs.plugins.sentry.jvm) apply false
+    id("com.google.gms.google-services") version "4.4.2" apply false
 }
 
 val minimumJavaVersion = Runtime.Version.parse("25.0.5.1")
