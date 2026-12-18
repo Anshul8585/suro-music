@@ -1,4 +1,4 @@
-```kotlin
+kotlin
 package com.metrolist.android.ui
 
 import android.annotation.SuppressLint
@@ -143,4 +143,3 @@ fun SuroIntroOverlay() {
         )
     }
 }
-```
