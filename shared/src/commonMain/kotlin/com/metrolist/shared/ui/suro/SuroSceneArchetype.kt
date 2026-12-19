@@ -119,8 +119,7 @@ object SuroSceneLockMemory {
         runCatching {
             val raw = settings?.getStringOrNull(PREF_KEY).orEmpty()
             if (raw.isBlank()) return
-            for (line in raw.split('
-')) {
+            for (line in raw.split('\n')) {
                 val sep = line.lastIndexOf('=')
                 if (sep <= 0 || sep >= line.lastIndex) continue
                 val key = line.substring(0, sep)
@@ -146,10 +145,8 @@ object SuroSceneLockMemory {
                 buildString {
                     var first = true
                     for ((k, v) in songArchetypeMap) {
-                        val safeKey = k.replace('
-', ' ').replace('=', '_')
-                        if (!first) append('
-')
+                        val safeKey = k.replace('\n', ' ').replace('=', '_')
+                        if (!first) append('\n')
                         append(safeKey)
                         append('=')
                         append(v.name)
