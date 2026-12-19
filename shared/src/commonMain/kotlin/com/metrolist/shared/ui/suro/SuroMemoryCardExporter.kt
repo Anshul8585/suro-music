@@ -21,16 +21,16 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
-import com.metrolist.shared.ui.suro.SuroVectorCraft.drawSuroLivingWorld
+import com.metrolist.shared.ui.suro.SuroArchetypeRenderer.drawArchetypeWorld
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Suro — 1-Tap 9:16 "Memory Card" Story Exporter (100% KMP Android + iOS).
+ * Suro — 1-Tap 9:16 "Memory Card" Story Exporter (v14.1.6 V3 6-Archetype KMP).
  *
- * Renders the live 5-layer anime-studio world + current handwritten lyric line +
- * poetic world whisper + subtle `suro` signature into a crisp 1080x1920 PNG
- * ready for Instagram Stories / WhatsApp Status on both Android and iOS.
+ * Renders the active locked archetype world + live choreography state +
+ * current handwritten lyric line + poetic world whisper + `suro` signature
+ * into a crisp 1080x1920 PNG ready for Instagram Stories / WhatsApp Status.
  */
 object SuroMemoryCardExporter {
     private const val CARD_WIDTH = 1080
@@ -38,9 +38,11 @@ object SuroMemoryCardExporter {
 
     suspend fun exportAndShare(
         textMeasurer: TextMeasurer,
-        baked: SuroBakedWorldBitmaps,
-        blueprint: SuroSongBlueprint,
-        frame: SuroDirectorFrame,
+        baked: SuroBakedArchetypeScene,
+        blueprint: SuroSceneBlueprint,
+        timeSec: Float,
+        worldField: SuroWorldField,
+        choreography: SuroActiveChoreography,
         fonts: SuroHandwrittenFonts,
         activeLyric: String,
         songTitle: String,
@@ -53,7 +55,9 @@ object SuroMemoryCardExporter {
                     textMeasurer = textMeasurer,
                     baked = baked,
                     blueprint = blueprint,
-                    frame = frame,
+                    timeSec = timeSec,
+                    worldField = worldField,
+                    choreography = choreography,
                     fonts = fonts,
                     activeLyric = activeLyric,
                     songTitle = songTitle,
@@ -65,9 +69,11 @@ object SuroMemoryCardExporter {
 
     private fun renderMemoryCardBitmap(
         textMeasurer: TextMeasurer,
-        baked: SuroBakedWorldBitmaps,
-        blueprint: SuroSongBlueprint,
-        frame: SuroDirectorFrame,
+        baked: SuroBakedArchetypeScene,
+        blueprint: SuroSceneBlueprint,
+        timeSec: Float,
+        worldField: SuroWorldField,
+        choreography: SuroActiveChoreography,
         fonts: SuroHandwrittenFonts,
         activeLyric: String,
         songTitle: String,
@@ -76,7 +82,7 @@ object SuroMemoryCardExporter {
         val imageBitmap = ImageBitmap(CARD_WIDTH, CARD_HEIGHT, ImageBitmapConfig.Argb8888)
         val drawScope = CanvasDrawScope()
         val displayLine = activeLyric.trim().ifBlank { songTitle.trim() }
-        val whisper = SuroBeyondDirector.poeticWorldWhisper(blueprint)
+        val whisper = blueprint.whisperLabel
 
         drawScope.draw(
             density = Density(density = 3f, fontScale = 1f),
@@ -84,14 +90,16 @@ object SuroMemoryCardExporter {
             canvas = Canvas(imageBitmap),
             size = Size(CARD_WIDTH.toFloat(), CARD_HEIGHT.toFloat()),
         ) {
-            // 1. Live 5-layer anime-studio world at full studio clarity
-            drawSuroLivingWorld(
+            // 1. Live archetype world + choreography at full studio clarity
+            drawArchetypeWorld(
                 baked = baked,
                 blueprint = blueprint,
-                frame = frame.copy(openingReveal = 1f),
+                timeSec = timeSec,
+                worldField = worldField,
+                choreography = choreography,
                 ripples = emptyList(),
                 sparks = emptyList(),
-                particleScale = 1f,
+                qualityTier = SuroQualityTier.HIGH,
             )
 
             // 2. Editorial bottom scrim for crystal-clear song title & signature
@@ -150,7 +158,6 @@ object SuroMemoryCardExporter {
                 val targetCenterY = (CARD_HEIGHT * blueprint.lyricSafeYFrac).coerceIn(360f, 1260f)
                 val top = (targetCenterY - lyricLayout.size.height * 0.5f).coerceIn(220f, 1340f)
 
-                // Soft ink bloom glow underneath
                 drawText(
                     textLayoutResult = lyricLayout,
                     color = glowColor,

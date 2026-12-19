@@ -21,18 +21,13 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * Suro — Living Handwritten Lyrics & Invisible Pen Engine (Pro Max).
+ * Suro — Living Handwritten Lyrics & Invisible Pen Engine (V3).
  *
- * - Offline bundled script-matched fonts (Devanagari: Kalam/Amita; Latin: Caveat/Allura)
- *   with zero-crash fallback if `.ttf` assets are not yet bundled.
+ * - Offline bundled script-matched fonts (Devanagari & Latin) with zero-crash fallback.
  * - Pre-shapes the entire lyric line ONCE via Compose TextMeasurer (HarfBuzz/Skia)
  *   so Devanagari matras and conjunct clusters NEVER break during organic writing.
- * - 4-Stage Invisible Pen Lifecycle:
- *     1) Ink Awakening
- *     2) Organic Writing (exact WordTimestamp sync when available, emotion-curved line sync otherwise)
- *        + soft pen-tip ink bloom & floating micro-motes
- *     3) Emotional Hold (crisp warm/cool ink harmony with zero boxy background)
- *     4) Memory Dissolve + "The Last Word Lingers" (final word drifts softly upward before fading)
+ * - Works cleanly across all 6 independent scene archetypes using SuroSceneBlueprint
+ *   and SuroActiveChoreography.
  */
 data class SuroHandwrittenFonts(
     val devanagariSoft: FontFamily = FontFamily.Serif,
@@ -57,7 +52,6 @@ data class SuroHandwrittenFonts(
 }
 
 object SuroLyricArtDirector {
-
     fun findActiveLyricIndex(lyrics: List<LyricsEntry>, positionMs: Long): Int {
         if (lyrics.isEmpty()) return -1
         var lo = 0
@@ -75,15 +69,15 @@ object SuroLyricArtDirector {
         return ans
     }
 
-    fun preferredLineText(entry: LyricsEntry): String {
-        return entry.text.trim().ifBlank { entry.romanizedText?.trim().orEmpty() }
-    }
+    fun preferredLineText(entry: LyricsEntry): String =
+        entry.text.trim().ifBlank { entry.romanizedText?.trim().orEmpty() }
 
     fun DrawScope.drawInvisiblePenLyric(
         textMeasurer: TextMeasurer,
         fonts: SuroHandwrittenFonts,
-        blueprint: SuroSongBlueprint,
-        frame: SuroDirectorFrame,
+        blueprint: SuroSceneBlueprint,
+        choreography: SuroActiveChoreography,
+        timeSec: Float,
         lyrics: List<LyricsEntry>,
         activeIndex: Int,
         effectivePosMs: Long,
@@ -92,10 +86,10 @@ object SuroLyricArtDirector {
         if (size.width <= 40f || size.height <= 40f) return
 
         // Opening poetic handwritten title card during first 6.8s when no lyric is active yet
-        if (activeIndex < 0 && frame.timeSec in 1.2f..7.2f && songTitle.isNotBlank()) {
+        if (activeIndex < 0 && timeSec in 1.2f..7.2f && songTitle.isNotBlank()) {
             val titleAlpha =
-                smoothstep(1.2f, 2.8f, frame.timeSec) *
-                    (1f - smoothstep(5.4f, 7.2f, frame.timeSec))
+                smoothstep(1.2f, 2.8f, timeSec) *
+                    (1f - smoothstep(5.4f, 7.2f, timeSec))
             if (titleAlpha > 0.01f) {
                 val style =
                     TextStyle(
@@ -149,16 +143,18 @@ object SuroLyricArtDirector {
         val lastWordAlpha = (awakening * (1f - smoothstep(0.96f, 1.22f, normProgress))).coerceIn(0f, 1f)
         if (mainAlpha <= 0.01f && lastWordAlpha <= 0.01f) return
 
-        val isWarmEmotion =
+        val isWarmInk =
             blueprint.emotion == SuroEmotionStyle.NOSTALGIC ||
-                frame.envTrigger == SuroEnvTrigger.DIYA_TEMPLE ||
-                frame.envTrigger == SuroEnvTrigger.HOME ||
-                frame.envTrigger == SuroEnvTrigger.LOVE_SACRED
+                blueprint.archetype == SuroSceneArchetype.DIYA_COURTYARD ||
+                blueprint.archetype == SuroSceneArchetype.GOLDEN_MEADOW ||
+                choreography.primary == SuroSemanticEventType.WARM_LIGHT ||
+                choreography.primary == SuroSemanticEventType.SPIRITUAL_RAYS
 
         val inkColor =
             when {
-                isWarmEmotion -> Color(0xFFFFECC8)
-                frame.envTrigger == SuroEnvTrigger.BLUE_FLOWERS -> Color(0xFFD8F0FF)
+                isWarmInk -> Color(0xFFFFECC8)
+                choreography.primary == SuroSemanticEventType.NATURE_BLOOM -> Color(0xFFFFEAF2)
+                choreography.primary == SuroSemanticEventType.CELESTIAL_GLOW -> Color(0xFFD8F0FF)
                 else -> Color(0xFFF6F9FF)
             }
 
@@ -198,7 +194,7 @@ object SuroLyricArtDirector {
             )
 
         val anchorX = size.width * blueprint.lyricSafeXFrac
-        val anchorY = size.height * (blueprint.lyricSafeYFrac - frame.climaxReveal * 0.025f)
+        val anchorY = size.height * blueprint.lyricSafeYFrac
         val driftY = (1f - awakening) * 14f
         val topLeft =
             Offset(
@@ -262,7 +258,7 @@ object SuroLyricArtDirector {
                     blendMode = BlendMode.Screen,
                 )
                 for (m in 0..2) {
-                    val mx = penX - m * 8f + sin(frame.timeSec * 6f + m * 2.1f) * 4f
+                    val mx = penX - m * 8f + sin(timeSec * 6f + m * 2.1f) * 4f
                     val my = penY - 6f - m * 7f
                     drawCircle(
                         color = blueprint.palette.cloudRim.copy(alpha = (0.55f - m * 0.15f) * mainAlpha),
