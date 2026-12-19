@@ -19,13 +19,13 @@ jobs:
   preflight:
     name: Cheap Linux Pre-Flight Gate (Saves 10x macOS Minutes)
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     env:
       GRADLE_OPTS: >-
-        -Dorg.gradle.jvmargs="-Xmx3g -XX:+UseParallelGC"
+        -Dorg.gradle.jvmargs="-Xmx4g -XX:+UseParallelGC"
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           submodules: recursive
           persist-credentials: false
@@ -60,23 +60,33 @@ jobs:
           cache-read-only: false
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
-      - name: Fast commonMain Kotlin Compile & Auto-Retry Safeguard
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          accept-android-sdk-licenses: false
+          packages: ''
+
+      - name: Install Android SDK platform-tools
+        shell: bash
+        run: android --sdk="$ANDROID_HOME" --no-metrics sdk install platform-tools < <(yes)
+
+      - name: Fast Shared Kotlin Compile & Auto-Retry Safeguard
         shell: bash
         run: |
           set -euo pipefail
           chmod +x gradlew
           run_compile() {
-            ./gradlew :shared:compileCommonMainKotlinMetadata --no-daemon --stacktrace
+            ./gradlew :shared:compileAndroidMain --no-daemon --stacktrace
           }
           if ! run_compile 2>&1 | tee /tmp/preflight.log; then
             echo "First compile attempt failed — checking if transient network/cache issue..."
             if grep -qiE "Could not resolve|Connection reset|Read timed out|UnknownHostException|peer not authenticated|502|503|504" /tmp/preflight.log; then
               echo "Transient network error detected — auto-retrying with --refresh-dependencies..."
-              ./gradlew :shared:compileCommonMainKotlinMetadata --no-daemon --refresh-dependencies
+              ./gradlew :shared:compileAndroidMain --no-daemon --refresh-dependencies
             else
               echo "### Suro Pre-Flight Stopped Early (Saved Build Minutes)" >> "$GITHUB_STEP_SUMMARY"
               echo '```' >> "$GITHUB_STEP_SUMMARY"
-              grep -E "^e: |FAILURE:|What went wrong" /tmp/preflight.log | head -n 25 >> "$GITHUB_STEP_SUMMARY" || tail -n 25 /tmp/preflight.log >> "$GITHUB_STEP_SUMMARY"
+              grep -A 6 -E "Problem found:|What went wrong|^e: " /tmp/preflight.log | head -n 35 >> "$GITHUB_STEP_SUMMARY" || tail -n 30 /tmp/preflight.log >> "$GITHUB_STEP_SUMMARY"
               echo '```' >> "$GITHUB_STEP_SUMMARY"
               exit 1
             fi
