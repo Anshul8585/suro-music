@@ -7,24 +7,30 @@ on:
         description: APK variant to build and upload as an artifact
         type: choice
         options: [debug, foss, release]
-        default: debug
+        default: foss
 
 concurrency:
-  # Dispatched APK builds get their own group so pushes to main cannot cancel them.
-  group: android-${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.event.pull_request.number || github.ref }}
+  group: suro-android-dev-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  preflight:
+    name: Pre-Flight Safeguard
+    uses: ./.github/workflows/suro-preflight-safeguard.yml
+    secrets:
+      GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+
   build:
     name: Suro Android
+    needs: preflight
     uses: ./.github/workflows/reusable-android-build.yml
     permissions:
       contents: read
     with:
-      variant: ${{ inputs.variant || 'debug' }}
+      variant: ${{ inputs.variant || 'foss' }}
       run-verification: false
       upload-artifact: true
-      artifact-name: suro-${{ inputs.variant || 'debug' }}-apk
+      artifact-name: suro-${{ inputs.variant || 'foss' }}-apk
       require-signing: ${{ inputs.variant != 'debug' }}
       cache-read-only: false
     secrets:

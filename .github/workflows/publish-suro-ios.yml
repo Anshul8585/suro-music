@@ -4,21 +4,34 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version number (bina v ke, e.g. 14.1.1)'
+        description: 'Version number (bina v ke, e.g. 14.1.6)'
         required: true
         type: string
-        default: '14.1.1'
+        default: '14.1.6'
       notes:
         description: 'Release notes (SideStore/AltStore me kya dikhega)'
         required: false
         type: string
         default: 'Suro Music iOS release.'
 
+concurrency:
+  group: suro-ios-release
+  cancel-in-progress: true
+
 jobs:
+  preflight:
+    name: Pre-Flight Safeguard (Linux Gate Before 10x macOS)
+    uses: ./.github/workflows/suro-preflight-safeguard.yml
+    with:
+      check_version: ${{ inputs.version }}
+    secrets:
+      GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+
   build-and-publish-ios:
     name: Build & Publish Suro-Music.ipa
+    needs: preflight
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 40
     env:
       ORG_GRADLE_PROJECT_appVersion: ${{ inputs.version }}
       GRADLE_OPTS: >-
@@ -31,7 +44,7 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
-      - name: Ensure missing submodules are cloned
+      - name: Auto-heal missing metroproto submodule
         run: |
           set -euo pipefail
           if [ ! -f metroproto/build.gradle.kts ] && [ ! -d metroproto/src ]; then
@@ -47,11 +60,25 @@ jobs:
           cache-read-only: false
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
-      - name: Compile iOS release framework
+      - name: Compile iOS release framework (with transient retry)
         env:
           CONFIGURATION: Release
           ORG_GRADLE_PROJECT_metrolist.verifyPackaging: 'false'
-        run: ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache
+        run: |
+          set -euo pipefail
+          if ! ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache 2>&1 | tee /tmp/ios_build.log; then
+            if grep -qiE "Could not resolve|Connection reset|Read timed out|OutOfMemoryError|Daemon disappeared" /tmp/ios_build.log; then
+              echo "Transient iOS Gradle error detected — stopping daemon and auto-retrying once..."
+              ./gradlew --stop || true
+              ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache --refresh-dependencies
+            else
+              echo "### iOS Compile Error Summary" >> "$GITHUB_STEP_SUMMARY"
+              echo '```' >> "$GITHUB_STEP_SUMMARY"
+              grep -E "^e: |FAILURE:|What went wrong" /tmp/ios_build.log | head -n 25 >> "$GITHUB_STEP_SUMMARY" || tail -n 25 /tmp/ios_build.log >> "$GITHUB_STEP_SUMMARY"
+              echo '```' >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+          fi
 
       - name: Build iOS IPA
         env:
@@ -61,7 +88,7 @@ jobs:
           ./scripts/build_ios.sh --ipa
           mv dist/Metrolist.ipa dist/Suro-Music.ipa
 
-      - name: Upload Suro-Music.ipa to suro-releases
+      - name: Upload Suro-Music.ipa to suro-releases (with auto-retry)
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           VERSION: ${{ inputs.version }}
@@ -69,17 +96,26 @@ jobs:
         run: |
           set -euo pipefail
           TAG="v${VERSION}"
-          if gh release view "$TAG" --repo Anshul8585/suro-releases >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/Suro-Music.ipa \
-              --repo Anshul8585/suro-releases \
-              --clobber
-          else
-            gh release create "$TAG" dist/Suro-Music.ipa \
-              --repo Anshul8585/suro-releases \
-              --title "Suro ${TAG}" \
-              --notes "$NOTES" \
-              --latest
-          fi
+          for attempt in 1 2 3; do
+            if gh release view "$TAG" --repo Anshul8585/suro-releases >/dev/null 2>&1; then
+              if gh release upload "$TAG" dist/Suro-Music.ipa \
+                --repo Anshul8585/suro-releases \
+                --clobber; then
+                exit 0
+              fi
+            else
+              if gh release create "$TAG" dist/Suro-Music.ipa \
+                --repo Anshul8585/suro-releases \
+                --title "Suro ${TAG}" \
+                --notes "$NOTES" \
+                --latest; then
+                exit 0
+              fi
+            fi
+            echo "iOS release upload attempt $attempt failed — retrying in 5s..."
+            sleep 5
+          done
+          exit 1
 
       - name: Update SideStore/AltStore Source JSON
         env:

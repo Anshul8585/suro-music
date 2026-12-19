@@ -1,27 +1,40 @@
-name: Publish Suro Release
+name: Publish Suro Release (Android)
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version number (bina v ke, e.g. 14.1.1)'
+        description: 'Version number (bina v ke, e.g. 14.1.6)'
         required: true
         type: string
-        default: '14.1.1'
+        default: '14.1.6'
       notes:
         description: 'Release notes (Users ko popup me kya dikhega)'
         required: false
         type: string
-        default: 'Bug fixes and performance improvements.'
+        default: 'Living Canvas V3 + performance improvements.'
       force_update:
         description: 'Force Update? (Tick karne par Later button hide ho jayega)'
         required: false
         type: boolean
         default: false
 
+concurrency:
+  group: suro-android-release
+  cancel-in-progress: true
+
 jobs:
+  preflight:
+    name: Pre-Flight Safeguard
+    uses: ./.github/workflows/suro-preflight-safeguard.yml
+    with:
+      check_version: ${{ inputs.version }}
+    secrets:
+      GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+
   build:
     name: Build Signed Suro APK
+    needs: preflight
     uses: ./.github/workflows/reusable-android-build.yml
     permissions:
       contents: read
@@ -44,6 +57,7 @@ jobs:
     name: Publish to suro-releases
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
       - name: Download signed APK
         uses: actions/download-artifact@v4
@@ -57,7 +71,7 @@ jobs:
           APK_FILE=$(ls release-apks/*.apk | head -n 1)
           mv "$APK_FILE" release-apks/Suro-Music.apk
 
-      - name: Create or update GitHub Release
+      - name: Create or update GitHub Release (with auto-retry)
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           VERSION: ${{ inputs.version }}
@@ -72,19 +86,28 @@ jobs:
           ${BODY}"
           fi
 
-          if gh release view "$TAG" --repo Anshul8585/suro-releases >/dev/null 2>&1; then
-            gh release edit "$TAG" \
-              --repo Anshul8585/suro-releases \
-              --title "Suro ${TAG}" \
-              --notes "$BODY" \
-              --latest
-            gh release upload "$TAG" release-apks/Suro-Music.apk \
-              --repo Anshul8585/suro-releases \
-              --clobber
-          else
-            gh release create "$TAG" release-apks/Suro-Music.apk \
-              --repo Anshul8585/suro-releases \
-              --title "Suro ${TAG}" \
-              --notes "$BODY" \
-              --latest
-          fi
+          for attempt in 1 2 3; do
+            if gh release view "$TAG" --repo Anshul8585/suro-releases >/dev/null 2>&1; then
+              if gh release edit "$TAG" \
+                --repo Anshul8585/suro-releases \
+                --title "Suro ${TAG}" \
+                --notes "$BODY" \
+                --latest && \
+                gh release upload "$TAG" release-apks/Suro-Music.apk \
+                --repo Anshul8585/suro-releases \
+                --clobber; then
+                exit 0
+              fi
+            else
+              if gh release create "$TAG" release-apks/Suro-Music.apk \
+                --repo Anshul8585/suro-releases \
+                --title "Suro ${TAG}" \
+                --notes "$BODY" \
+                --latest; then
+                exit 0
+              fi
+            fi
+            echo "Release upload attempt $attempt failed — retrying in 5s..."
+            sleep 5
+          done
+          exit 1
