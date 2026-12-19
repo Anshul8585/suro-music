@@ -218,7 +218,7 @@ fun SuroLivingCanvasScreen(
     var userOffsetMs by remember(blueprint.songKey) {
         mutableLongStateOf(SuroSyncOffsetStore.getUserOffsetMs(blueprint.songKey))
     }
-    val trackOffsetMs = uiState.lyricsOffsetMs
+    val trackOffsetMs = uiState.lyricsOffsetMs.toLong()
 
     // Hidden Sync Diagnostics (5 taps on song title within 1.8s; auto-hides on screen exit)
     val fiveTapGate = remember { SuroFiveTapGate(requiredTaps = 5, windowMs = 1_800L) }
