@@ -144,7 +144,7 @@ data class SuroDirectorFrame(
  * Guarantees consecutive songs never repeat the same sky, architecture, or living hero.
  */
 object SuroUniquenessMemory {
-    private data class Record(
+    data class Record(
         val songKey: String,
         val sky: SuroSkyAtmosphere,
         val structure: SuroHeroStructure,

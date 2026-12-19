@@ -312,7 +312,7 @@ object SuroWorldBaker {
                     drawOval(
                         brush =
                             Brush.radialGradient(
-                                colors = listOf(bp.palette.cloudMid.copy(alpha = if (near) 0.54f else 0.40f), Color.Transparent),
+                                colors = listOf(bp.palette.cloudBody.copy(alpha = if (near) 0.54f else 0.40f), Color.Transparent),
                                 center = Offset(px, py),
                                 radius = rx * 1.05f,
                             ),
@@ -372,8 +372,8 @@ object SuroWorldBaker {
     private fun DrawScope.bakeFarHorizon(bp: SuroSongBlueprint) {
         val waterY = BAKE_H * bp.waterYFrac
         val rand = Random(bp.seed xor 0x7741)
-        val farColor = lerp(bp.palette.skyMid, bp.palette.archDeep, 0.52f)
-        val midColor = lerp(bp.palette.skyTop, bp.palette.archDeep, 0.78f)
+        val farColor = lerp(bp.palette.skyMid, bp.palette.waterDeep, 0.52f)
+        val midColor = lerp(bp.palette.skyTop, bp.palette.waterDeep, 0.78f)
 
         when (bp.horizon) {
             SuroFarHorizon.ARAVALLI_RIDGES -> {
@@ -474,7 +474,7 @@ object SuroWorldBaker {
                             lineTo(BAKE_W.toFloat(), BAKE_H.toFloat())
                             close()
                         }
-                    drawPath(dune, lerp(farColor, bp.palette.archDeep, 0.35f + layer * 0.25f))
+                    drawPath(dune, lerp(farColor, bp.palette.waterDeep, 0.35f + layer * 0.25f))
                 }
             }
 
@@ -529,8 +529,8 @@ object SuroWorldBaker {
 
     private fun DrawScope.bakeHeroStructure(bp: SuroSongBlueprint) {
         val waterY = BAKE_H * bp.waterYFrac
-        val deep = bp.palette.archDeep
-        val mid = bp.palette.archMid
+        val deep = bp.palette.waterDeep
+        val mid = bp.palette.cloudShadow
         val rim = bp.palette.cloudRim.copy(alpha = 0.24f)
 
         when (bp.structure) {
