@@ -1,7 +1,6 @@
 package com.metrolist.android.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -21,13 +20,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.auth.FirebaseAuth
-import com.metrolist.android.suro.LocalSuroOverlayController
 import com.metrolist.shared.auth.AuthManager
 import com.metrolist.shared.ui.components.AccountPopupDialog
 import com.metrolist.shared.ui.tv.RequestTvFocus
@@ -46,7 +43,6 @@ fun AccountMenu(
 ) {
     val context = LocalContext.current
     val authManager = remember(context) { AuthManager() }
-    val suroController = LocalSuroOverlayController.current
     val suroUser = remember { FirebaseAuth.getInstance().currentUser }
     val initialFocusRequester = remember { FocusRequester() }
     var logoutAfterClose by remember { mutableStateOf(false) }
@@ -56,14 +52,12 @@ fun AccountMenu(
     val resolvedName =
         authManager.accountName
             .ifBlank { suroUser?.displayName.orEmpty() }
-            .ifBlank { suroController?.userName.orEmpty() }
             .ifBlank { suroUser?.email?.substringBefore("@").orEmpty() }
             .takeIf { it.isNotBlank() }
     val resolvedSubtitle =
         authManager.accountChannelHandle
             .ifBlank { authManager.accountEmail }
             .ifBlank { suroUser?.email.orEmpty() }
-            .ifBlank { suroController?.userEmail.orEmpty() }
             .takeIf { it.isNotBlank() }
     val resolvedImageUrl =
         authManager.accountThumbnail
@@ -79,7 +73,7 @@ fun AccountMenu(
             onClose()
             if (logoutAfterClose) {
                 if (authManager.isLoggedIn) onLogout()
-                suroController?.signOutSuro()
+                if (isSuroSignedIn) FirebaseAuth.getInstance().signOut()
             }
         },
         onSignIn = onNavigateToLogin,
@@ -95,36 +89,6 @@ fun AccountMenu(
         initialFocusRequester = initialFocusRequester,
         focusModifier = { shape -> Modifier.tvFocusHighlight(shape) },
         afterMenuContent = { dismiss ->
-            // Admin Dashboard visible STRICTLY for arlegend887@gmail.com ONLY
-            if (suroController?.isAdmin == true) {
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Color(0x2238BDF8))
-                            .border(1.dp, Color(0x4838BDF8), RoundedCornerShape(16.dp))
-                            .clickable {
-                                dismiss { suroController.openAdmin() }
-                            }.padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "Suro Admin Dashboard",
-                        color = Color(0xFF38BDF8),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = "→",
-                        color = Color(0xFF38BDF8),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
             if (!authManager.isLoggedIn) {
                 Spacer(Modifier.height(6.dp))
                 Row(

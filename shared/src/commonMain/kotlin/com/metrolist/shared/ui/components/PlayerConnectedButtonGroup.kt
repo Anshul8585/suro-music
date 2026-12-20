@@ -125,14 +125,6 @@ fun PlayerConnectedButtonGroup(
                     checked = repeatMode != RepeatMode.OFF,
                 )
             },
-            LocalSuroLivingCanvasOpener.current?.let { openLivingCanvas ->
-                PlayerControlAction(
-                    icon = SuroPlayerIcons.LivingCanvas,
-                    contentDescription = "Living Canvas",
-                    onClick = openLivingCanvas,
-                    checked = false,
-                )
-            },
             onCastClick?.takeIf { !LocalIsTv.current && Settings.shared.isPlayerCastButtonVisible }?.let {
                 PlayerControlAction(
                     icon = MetrolistIcons.Outlined.Cast,

@@ -63,7 +63,6 @@ import com.metrolist.android.playback.playbackAudioQuality
 import com.metrolist.android.playback.prefetchIncomingAudio
 import com.metrolist.android.playback.resolveIncomingPlaybackSong
 import com.metrolist.android.playback.toAndroidContentHints
-import com.metrolist.android.suro.SuroAccessGate
 import com.metrolist.android.ui.IncomingDestination
 import com.metrolist.android.ui.MetrolistApp
 import com.metrolist.android.ui.screens.settings.DiscordLoginFlow
@@ -335,20 +334,18 @@ class MainActivity : ComponentActivity() {
                 var onboardingComplete by remember { mutableStateOf(app.onboardingManager.isComplete) }
                 Box(Modifier.fillMaxSize().onGloballyPositioned { startupPresentation.contentLaidOut = true }) {
                     if (onboardingComplete) {
-                        SuroAccessGate {
-                            MetrolistApp(
-                                navigationSaveKey = navigationRestoration.saveKey,
-                                incomingIntent = incomingIntentState.value,
-                                incomingPlaybackSong = incomingPlaybackSong,
-                                onExitApp = ::exitApp,
-                                onIncomingIntentConsumed = { consumed ->
-                                    if (incomingIntentState.value === consumed) {
-                                        incomingIntentState.value = null
-                                        setIntent(Intent(this@MainActivity, MainActivity::class.java))
-                                    }
-                                },
-                            )
-                        }
+                        MetrolistApp(
+                            navigationSaveKey = navigationRestoration.saveKey,
+                            incomingIntent = incomingIntentState.value,
+                            incomingPlaybackSong = incomingPlaybackSong,
+                            onExitApp = ::exitApp,
+                            onIncomingIntentConsumed = { consumed ->
+                                if (incomingIntentState.value === consumed) {
+                                    incomingIntentState.value = null
+                                    setIntent(Intent(this@MainActivity, MainActivity::class.java))
+                                }
+                            },
+                        )
                     } else {
                         val tvDevice = remember { isAndroidTv() }
                         CompositionLocalProvider(LocalIsTv provides tvDevice) {

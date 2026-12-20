@@ -218,7 +218,6 @@ import com.metrolist.shared.ui.components.ChipShelf
 import com.metrolist.shared.ui.components.DynamicNotificationPill
 import com.metrolist.shared.ui.components.EXPANDED_ANCHOR
 import com.metrolist.shared.ui.components.HomeLoadingPlaceholder
-import com.metrolist.shared.ui.components.LocalSuroLivingCanvasOpener
 import com.metrolist.shared.ui.components.MiniPlayer
 import com.metrolist.shared.ui.components.PlaylistSaveFeedback
 import com.metrolist.shared.ui.components.PlaylistSnackbarHost
@@ -290,7 +289,6 @@ import com.metrolist.shared.ui.settings.applyIosAppLanguage
 import com.metrolist.shared.ui.settings.rememberIosAppIconActions
 import com.metrolist.shared.ui.settings.rememberIosFontActions
 import com.metrolist.shared.ui.settings.rememberIosLogExportAction
-import com.metrolist.shared.ui.suro.SuroLivingCanvasScreen
 import com.metrolist.shared.ui.theme.MdSpacing
 import com.metrolist.shared.ui.theme.MetrolistTheme
 import com.metrolist.shared.ui.theme.rememberArtworkSeedColor
@@ -2190,12 +2188,10 @@ fun MobileApp(
                         lyricsFullscreenVisible = playerUiState.isLyricsVisible && playerUiState.isLyricsExpanded,
                         isPlaying = playerUiState.isPlaying,
                     )
-                    var showSuroLivingCanvas by remember { mutableStateOf(false) }
                     CompositionLocalProvider(
                         LocalContentObscured provides false,
                         LocalPlayerSession provides playerSession,
                         LocalPlayerPlatform provides playerPlatform,
-                        LocalSuroLivingCanvasOpener provides { showSuroLivingCanvas = true },
                     ) {
                         BottomSheet(
                             state = sheetState,
@@ -2334,22 +2330,6 @@ fun MobileApp(
                                         ),
                                     )
                                 },
-                            )
-                        }
-                    }
-                    AnimatedVisibility(
-                        visible = showSuroLivingCanvas,
-                        enter = fadeIn(tween(260)),
-                        exit = fadeOut(tween(220)),
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .zIndex(120f),
-                    ) {
-                        CompositionLocalProvider(LocalPlayerSession provides playerSession) {
-                            SuroLivingCanvasScreen(
-                                playerViewModel = playerViewModel,
-                                onClose = { showSuroLivingCanvas = false },
                             )
                         }
                     }

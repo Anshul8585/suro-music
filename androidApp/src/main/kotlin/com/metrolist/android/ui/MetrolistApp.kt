@@ -182,9 +182,8 @@ import com.metrolist.android.playback.SongDownloadManager
 import com.metrolist.android.playback.isRunnable
 import com.metrolist.android.playback.resolveIncomingPlaybackSong
 import com.metrolist.android.playback.voiceSearchRequest
-import com.metrolist.android.suro.LocalSuroOverlayController
 import com.metrolist.android.suro.SuroBlendManager
-import com.metrolist.android.suro.SuroLivingCanvasScreen
+import com.metrolist.android.suro.SuroBlendScreen
 import com.metrolist.android.suro.SuroTasteSong
 import com.metrolist.android.ui.component.FloatingTopAppBar
 import com.metrolist.android.ui.component.TabTopBarHeight
@@ -324,7 +323,6 @@ import com.metrolist.shared.ui.components.DISMISSED_ANCHOR
 import com.metrolist.shared.ui.components.DynamicNotificationPill
 import com.metrolist.shared.ui.components.EXPANDED_ANCHOR
 import com.metrolist.shared.ui.components.LocalDownloadedSongIds
-import com.metrolist.shared.ui.components.LocalSuroLivingCanvasOpener
 import com.metrolist.shared.ui.components.PlaylistSaveFeedback
 import com.metrolist.shared.ui.components.PlaylistSnackbarHost
 import com.metrolist.shared.ui.components.PopupContent
@@ -762,8 +760,7 @@ fun MetrolistApp(
                 AndroidPlayerPlatform(context.findActivity(), playerConnection, listenTogetherManager)
             }
         val playerViewModel: PlayerViewModel = koinInject()
-        val suroController = LocalSuroOverlayController.current
-        var showSuroLivingCanvas by remember { mutableStateOf(false) }
+        var showSuroBlend by remember { mutableStateOf(false) }
         LaunchedEffect(playerConnection) {
             var lastRecordedId = ""
             playerConnection.currentSong.collect { song ->
@@ -1027,7 +1024,6 @@ fun MetrolistApp(
             LocalContextMenuAnchor provides menuAnchor,
             LocalMouseScrollFactors provides rememberMouseScrollFactors(),
             LocalPlaylistAdder provides addToPlaylist,
-            LocalSuroLivingCanvasOpener provides { showSuroLivingCanvas = true },
         ) {
             val appAccountButton: @Composable (Modifier) -> Unit = { buttonModifier ->
                 val suroUser = remember { FirebaseAuth.getInstance().currentUser }
@@ -1617,7 +1613,7 @@ fun MetrolistApp(
                                                     if (displayedTopBarRoute in setOf(Screen.Home, Screen.Library)) {
                                                         TopBarIconButton(
                                                             floating = useFloatingTopBar,
-                                                            onClick = { suroController?.openBlend() },
+                                                            onClick = { showSuroBlend = true },
                                                             modifier =
                                                                 Modifier.tvFocusHighlight(
                                                                     CircleShape,
@@ -2135,28 +2131,25 @@ fun MetrolistApp(
                     }
 
                     androidx.compose.animation.AnimatedVisibility(
-                        visible = showSuroLivingCanvas,
+                        visible = showSuroBlend,
                         enter =
-                            androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(320)) +
+                            androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(300)) +
                                 androidx.compose.animation.slideInVertically(
                                     animationSpec =
                                         androidx.compose.animation.core.spring(
                                             dampingRatio = 0.86f,
                                             stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow,
                                         ),
-                                    initialOffsetY = { it / 7 },
+                                    initialOffsetY = { it / 6 },
                                 ),
                         exit =
-                            androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(240)) +
+                            androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(220)) +
                                 androidx.compose.animation.slideOutVertically(
-                                    animationSpec = androidx.compose.animation.core.tween(240),
+                                    animationSpec = androidx.compose.animation.core.tween(220),
                                     targetOffsetY = { it / 8 },
                                 ),
                     ) {
-                        SuroLivingCanvasScreen(
-                            playerViewModel = playerViewModel,
-                            onClose = { showSuroLivingCanvas = false },
-                        )
+                        SuroBlendScreen(onDismiss = { showSuroBlend = false })
                     }
                 }
             }
