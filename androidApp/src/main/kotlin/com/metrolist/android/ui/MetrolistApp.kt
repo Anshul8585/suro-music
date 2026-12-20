@@ -186,6 +186,7 @@ import com.metrolist.android.suro.SuroBlendManager
 import com.metrolist.android.suro.SuroBlendScreen
 import com.metrolist.android.suro.SuroTasteSong
 import com.metrolist.android.ui.component.FloatingTopAppBar
+import com.metrolist.shared.ui.components.SuroBrandLockup
 import com.metrolist.android.ui.component.TabTopBarHeight
 import com.metrolist.android.ui.component.TopBarIconButton
 import com.metrolist.android.ui.component.floatingBarCircle
@@ -1543,31 +1544,27 @@ fun MetrolistApp(
                                                 exit = if (navigationMotion.enabled) fadeOut(topBarEffectsSpec) else ExitTransition.None,
                                             ) {
                                                 val topBarTitle: @Composable () -> Unit = {
-                                                    AppTitleWithUpdateWarning(
-                                                        title =
-                                                            when (displayedTopBarRoute) {
-                                                                Screen.Home -> {
-                                                                    stringResource(Res.string.home)
-                                                                }
+                                                    if (displayedTopBarRoute == Screen.Home) {
+                                                        SuroBrandLockup()
+                                                    } else {
+                                                        AppTitleWithUpdateWarning(
+                                                            title =
+                                                                when (displayedTopBarRoute) {
+                                                                    Screen.Library -> {
+                                                                        stringResource(Res.string.filter_library)
+                                                                    }
 
-                                                                Screen.Library -> {
-                                                                    stringResource(Res.string.filter_library)
-                                                                }
+                                                                    Screen.EasterEgg -> {
+                                                                        stringResource(Res.string.mysterious_fourth_tab)
+                                                                    }
 
-                                                                Screen.EasterEgg -> {
-                                                                    stringResource(Res.string.mysterious_fourth_tab)
-                                                                }
-
-                                                                else -> {
-                                                                    ""
-                                                                }
-                                                            },
-                                                        // Offline the update cannot be fetched anyway, and the account badge still shows it.
-                                                        showWarning =
-                                                            hasPendingUpdate &&
-                                                                displayedTopBarRoute == Screen.Home &&
-                                                                playbackNetworkState.connected,
-                                                    )
+                                                                    else -> {
+                                                                        ""
+                                                                    }
+                                                                },
+                                                            showWarning = false,
+                                                        )
+                                                    }
                                                 }
                                                 val topBarSubtitle: @Composable () -> Unit = {
                                                     if (displayedTopBarRoute == Screen.Home &&

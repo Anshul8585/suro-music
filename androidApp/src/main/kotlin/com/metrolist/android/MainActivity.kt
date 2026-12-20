@@ -13,6 +13,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -332,43 +334,56 @@ class MainActivity : ComponentActivity() {
             ) {
                 val app = application as App
                 var onboardingComplete by remember { mutableStateOf(app.onboardingManager.isComplete) }
+                var introDocked by remember { mutableStateOf(false) }
                 Box(Modifier.fillMaxSize().onGloballyPositioned { startupPresentation.contentLaidOut = true }) {
-                    if (onboardingComplete) {
-                        MetrolistApp(
-                            navigationSaveKey = navigationRestoration.saveKey,
-                            incomingIntent = incomingIntentState.value,
-                            incomingPlaybackSong = incomingPlaybackSong,
-                            onExitApp = ::exitApp,
-                            onIncomingIntentConsumed = { consumed ->
-                                if (incomingIntentState.value === consumed) {
-                                    incomingIntentState.value = null
-                                    setIntent(Intent(this@MainActivity, MainActivity::class.java))
+                    Crossfade(
+                        targetState = onboardingComplete,
+                        animationSpec = tween(durationMillis = 520),
+                        label = "suroOnboardingToHome",
+                    ) { isComplete ->
+                        if (isComplete) {
+                            MetrolistApp(
+                                navigationSaveKey = navigationRestoration.saveKey,
+                                incomingIntent = incomingIntentState.value,
+                                incomingPlaybackSong = incomingPlaybackSong,
+                                onExitApp = ::exitApp,
+                                onIncomingIntentConsumed = { consumed ->
+                                    if (incomingIntentState.value === consumed) {
+                                        incomingIntentState.value = null
+                                        setIntent(Intent(this@MainActivity, MainActivity::class.java))
+                                    }
+                                },
+                            )
+                        } else {
+                            val tvDevice = remember { isAndroidTv() }
+                            CompositionLocalProvider(LocalIsTv provides tvDevice) {
+                                MetrolistTheme {
+                                    OnboardingScreen(
+                                        migration = app.legacyInstallMigration,
+                                        hasLegacyInstallationOverride = app.hadLegacyInstallationAtStartup,
+                                        introDocked = introDocked,
+                                        onComplete = { sendCrashReports, destination ->
+                                            app.completeOnboarding(sendCrashReports)
+                                            incomingIntentState.value =
+                                                when (destination) {
+                                                    OnboardingDestination.HOME -> incomingIntentState.value
+                                                    OnboardingDestination.LOGIN -> Intent(ACTION_LOGIN)
+                                                    OnboardingDestination.BACKUP_RESTORE -> Intent(ACTION_BACKUP_RESTORE)
+                                                }
+                                            prepareIncomingPlayback()
+                                            onboardingComplete = true
+                                        },
+                                    )
                                 }
-                            },
-                        )
-                    } else {
-                        val tvDevice = remember { isAndroidTv() }
-                        CompositionLocalProvider(LocalIsTv provides tvDevice) {
-                            MetrolistTheme {
-                                OnboardingScreen(
-                                    migration = app.legacyInstallMigration,
-                                    hasLegacyInstallationOverride = app.hadLegacyInstallationAtStartup,
-                                    onComplete = { sendCrashReports, destination ->
-                                        app.completeOnboarding(sendCrashReports)
-                                        incomingIntentState.value =
-                                            when (destination) {
-                                                OnboardingDestination.HOME -> incomingIntentState.value
-                                                OnboardingDestination.LOGIN -> Intent(ACTION_LOGIN)
-                                                OnboardingDestination.BACKUP_RESTORE -> Intent(ACTION_BACKUP_RESTORE)
-                                            }
-                                        prepareIncomingPlayback()
-                                        onboardingComplete = true
-                                    },
-                                )
                             }
                         }
                     }
-                    com.metrolist.android.ui.SuroIntroOverlay()
+                    MetrolistTheme {
+                        com.metrolist.android.ui.SuroIntroOverlay(
+                            onboardingComplete = onboardingComplete,
+                            onDocked = { introDocked = true },
+                        )
+                    }
                 }
             }
         }

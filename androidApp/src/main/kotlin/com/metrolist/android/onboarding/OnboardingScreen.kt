@@ -7,6 +7,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -74,6 +76,7 @@ internal fun OnboardingScreen(
     migration: LegacyInstallMigration,
     onComplete: (sendCrashReports: Boolean, destination: OnboardingDestination) -> Unit,
     hasLegacyInstallationOverride: Boolean? = null,
+    introDocked: Boolean = true,
 ) {
     val context = LocalContext.current
     val needsNotificationStep =
@@ -102,73 +105,36 @@ internal fun OnboardingScreen(
         step = 0
     }
 
+    val contentReveal by animateFloatAsState(
+        targetValue = if (introDocked) 1f else 0f,
+        animationSpec = SuroMotion.screenSpec(),
+        label = "suroOnbReveal",
+    )
+
     Box(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color(0xFF131D18), SuroColors.Background, Color(0xFF070A08)),
-                    ),
-                ),
+                .background(SuroColors.Background),
     ) {
-        // Subtle ambient botanical radial glow at top
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .height(280.dp)
-                    .background(
-                        Brush.radialGradient(
-                            colors =
-                                listOf(
-                                    SuroColors.Accent.copy(alpha = 0.12f),
-                                    SuroColors.Brass.copy(alpha = 0.05f),
-                                    Color.Transparent,
-                                ),
-                        ),
-                    ),
-        )
-
         Column(
             modifier =
                 Modifier
                     .fillMaxSize()
                     .statusBarsPadding()
                     .navigationBarsPadding()
-                    .padding(horizontal = 22.dp, vertical = 18.dp),
+                    .padding(horizontal = 22.dp, vertical = 18.dp)
+                    .graphicsLayer {
+                        alpha = contentReveal
+                        translationY = (1f - contentReveal) * 44f
+                    },
         ) {
-            // Top Brand + Step Indicator
+            // Top-left slot stays clear for the continuously animating S + 3D rings + SURO lockup
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth().height(36.dp),
+                horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(SuroColors.SurfaceRaised)
-                                .border(1.dp, SuroColors.Brass.copy(alpha = 0.55f), CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = MetrolistIcons.Rounded.MusicNote,
-                            contentDescription = null,
-                            tint = SuroColors.GoldLight,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = "Suro",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = SuroColors.TextPrimary,
-                    )
-                }
-
                 if (needsNotificationStep) {
                     Surface(
                         shape = CircleShape,
