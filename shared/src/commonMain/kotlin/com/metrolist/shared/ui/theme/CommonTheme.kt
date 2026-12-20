@@ -41,7 +41,7 @@ import com.metrolist.shared.utils.artworkColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-val DefaultThemeColor = Color(0xFF38BDF8)
+val DefaultThemeColor = SuroColors.Accent
 
 val LocalPlayerDarkThemeColorScheme = staticCompositionLocalOf<ColorScheme?> { null }
 
@@ -144,12 +144,15 @@ fun themeColorScheme(
     seedFromArtwork: Boolean = false,
 ): ColorScheme {
     val seed = if (seedColor.isOpaqueAndFinite()) seedColor else seedColor.copy(alpha = 1f).takeIf { it.isOpaqueAndFinite() }
+    if (!seedFromArtwork && (seed == null || seed == DefaultThemeColor)) {
+        return if (isDark) SuroDarkColorScheme else SuroLightColorScheme
+    }
     val contrast = contrastLevel.takeIf { it.isFinite() }?.coerceIn(0.0, 1.0) ?: 0.0
     val style = resolvePaletteStyle(paletteStyle, seed ?: DefaultThemeColor, seedFromArtwork)
     val scheme = generatedColorScheme(seed ?: DefaultThemeColor, isDark, style, contrast)
-    if (seed == DefaultThemeColor || scheme.isLegible(isDark)) return scheme
-    Logger.w("Theme", "Generated $paletteStyle palette is illegible; using the default seed")
-    return generatedColorScheme(DefaultThemeColor, isDark, style, contrast)
+    if (scheme.isLegible(isDark)) return scheme
+    Logger.w("Theme", "Generated $paletteStyle palette is illegible; using Suro default scheme")
+    return if (isDark) SuroDarkColorScheme else SuroLightColorScheme
 }
 
 fun resolvePaletteStyle(
@@ -226,17 +229,17 @@ private fun generatedColorScheme(
 
 fun ColorScheme.pureBlack() =
     copy(
-        surface = Color(0xFF03050C),
-        background = Color(0xFF03050C),
-        surfaceDim = Color(0xFF03050C),
-        surfaceBright = Color(0xFF131B32),
-        surfaceContainerLowest = Color(0xFF03050C),
-        surfaceContainerLow = Color(0xFF070B16),
-        surfaceContainer = Color(0xFF0B1020),
-        surfaceContainerHigh = Color(0xFF131B32),
-        surfaceContainerHighest = Color(0xFF1B2644),
-        surfaceVariant = Color(0xFF131B32),
-        outlineVariant = Color(0x1FA5CDFF),
+        surface = Color(0xFF060908),
+        background = Color(0xFF060908),
+        surfaceDim = Color(0xFF060908),
+        surfaceBright = SuroColors.SurfaceRaised,
+        surfaceContainerLowest = Color(0xFF060908),
+        surfaceContainerLow = SuroColors.Background,
+        surfaceContainer = SuroColors.BgSecondary,
+        surfaceContainerHigh = SuroColors.Surface,
+        surfaceContainerHighest = SuroColors.SurfaceRaised,
+        surfaceVariant = SuroColors.Surface,
+        outlineVariant = SuroColors.Divider,
     )
 
 

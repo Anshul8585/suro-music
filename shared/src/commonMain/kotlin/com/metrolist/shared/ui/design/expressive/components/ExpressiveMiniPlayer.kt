@@ -140,8 +140,8 @@ fun ExpressiveMiniPlayer(
     val buttons = settings.expressiveMiniPlayerButtons
     val haptics = rememberMetrolistHaptics()
     val scheme = MaterialTheme.colorScheme
-    val containerColor = scheme.primaryContainer
-    val onContainer = scheme.onPrimaryContainer
+    val containerColor = scheme.surfaceContainerHigh.copy(alpha = 0.95f)
+    val onContainer = scheme.onSurface
     val artworkShape = if (settings.expressiveMiniPlayerCookieArtwork) currentSongArtworkShape() else CircleShape
     val marquee = rememberTrackMarquee(song.id, active, 3_000L)
     val layoutDirection = LocalLayoutDirection.current
@@ -214,8 +214,8 @@ fun ExpressiveMiniPlayer(
         cornerRadius = ExpressiveMiniPlayerCornerRadius,
         expressive = true,
         color = containerColor,
-        elevation = 3.dp,
-        border = BorderStroke(1.dp, scheme.primary.copy(alpha = 0.28f)),
+        elevation = 4.dp,
+        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.78f)),
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 10.dp, end = 12.dp)) {
             val controlsMaxWidth = maxWidth * 0.5f
@@ -285,8 +285,8 @@ fun ExpressiveMiniPlayer(
                         WavyCircularProgressIndicator(
                             progress = progress,
                             modifier = Modifier.requiredSize(ExpressiveMiniPlayerProgressRingSize),
-                            color = onContainer,
-                            trackColor = onContainer.copy(alpha = 0.25f),
+                            color = scheme.primary,
+                            trackColor = scheme.outlineVariant.copy(alpha = 0.5f),
                             animate = active && isPlaying && !isLoading,
                         )
                     }

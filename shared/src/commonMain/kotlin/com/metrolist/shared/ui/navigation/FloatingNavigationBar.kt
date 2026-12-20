@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.components.focusOutline
+import com.metrolist.shared.ui.theme.suroPressScale
 
 val LocalFloatingNavBar = compositionLocalOf { false }
 
@@ -107,10 +108,10 @@ private fun <T> FloatingNavigationBar(
         Surface(
             modifier = Modifier.wrapContentWidth().height(FloatingBarHeight),
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
             contentColor = MaterialTheme.colorScheme.onSurface,
             shadowElevation = FloatingBarShadow,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)),
         ) {
             Row(
                 modifier = Modifier.wrapContentWidth().padding(horizontal = 8.dp),
@@ -173,10 +174,12 @@ private fun <T> FloatingNavigationItem(
         if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
         label = "floatingItemContent",
     )
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier =
             modifier
                 .height(FloatingItemHeight)
+                .suroPressScale(interactionSource)
                 .clip(CircleShape)
                 .background(indicator)
                 .focusOutline(CircleShape)
@@ -184,7 +187,7 @@ private fun <T> FloatingNavigationItem(
                     selected = selected,
                     onClick = onClick,
                     role = Role.Tab,
-                    interactionSource = remember { MutableInteractionSource() },
+                    interactionSource = interactionSource,
                     indication = ripple(),
                 ).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
