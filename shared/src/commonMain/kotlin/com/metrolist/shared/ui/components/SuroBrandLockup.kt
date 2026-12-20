@@ -114,7 +114,7 @@ fun DrawScope.drawSuroMedallion(
                     0.0f to SuroColors.GoldLight,
                     0.38f to SuroColors.Brass,
                     0.75f to SuroColors.Accent,
-                    1.0f to SuroColors.Botanical,
+                    1.0f to SuroColors.Sage,
                 ),
             start = Offset(center.x - 50f * sScale + shimmerShift, center.y - 74f * sScale),
             end = Offset(center.x + 50f * sScale - shimmerShift, center.y + 74f * sScale),
