@@ -1,460 +1,587 @@
 package com.metrolist.android.onboarding
 
 import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import com.metrolist.android.extensions.findActivity
-import com.metrolist.android.locale.AppLocale
-import com.metrolist.android.locale.rememberAppLanguageChoices
-import com.metrolist.shared.generated.resources.Res
-import com.metrolist.shared.generated.resources.back
-import com.metrolist.shared.generated.resources.brand_discord
-import com.metrolist.shared.generated.resources.brand_google
-import com.metrolist.shared.generated.resources.brand_lastfm
-import com.metrolist.shared.generated.resources.continue_action
-import com.metrolist.shared.generated.resources.finish
-import com.metrolist.shared.generated.resources.no
-import com.metrolist.shared.generated.resources.onboarding_begin_setup
-import com.metrolist.shared.generated.resources.onboarding_continue_without_migration
-import com.metrolist.shared.generated.resources.onboarding_crash_reports_description
-import com.metrolist.shared.generated.resources.onboarding_crash_reports_title
-import com.metrolist.shared.generated.resources.onboarding_finish_description
-import com.metrolist.shared.generated.resources.onboarding_finish_title
-import com.metrolist.shared.generated.resources.onboarding_language_lyrics_description
-import com.metrolist.shared.generated.resources.onboarding_library_migrated_description
-import com.metrolist.shared.generated.resources.onboarding_library_migrated_title
-import com.metrolist.shared.generated.resources.onboarding_migrate_library
-import com.metrolist.shared.generated.resources.onboarding_migration_complete_description
-import com.metrolist.shared.generated.resources.onboarding_migration_complete_title
-import com.metrolist.shared.generated.resources.onboarding_migration_description
-import com.metrolist.shared.generated.resources.onboarding_migration_failed
-import com.metrolist.shared.generated.resources.onboarding_migration_recovery_description
-import com.metrolist.shared.generated.resources.onboarding_migration_title
-import com.metrolist.shared.generated.resources.onboarding_notifications_denied
-import com.metrolist.shared.generated.resources.onboarding_notifications_description
-import com.metrolist.shared.generated.resources.onboarding_notifications_title
-import com.metrolist.shared.generated.resources.onboarding_playback_description
-import com.metrolist.shared.generated.resources.onboarding_welcome_description
-import com.metrolist.shared.generated.resources.settings_localization
-import com.metrolist.shared.generated.resources.settings_playback
-import com.metrolist.shared.generated.resources.side_menu_welcome
-import com.metrolist.shared.generated.resources.yes
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.icons.MetrolistIcons
-import com.metrolist.shared.ui.icons.MetrolistIconsBrand
-import com.metrolist.shared.ui.onboarding.OnboardingPage
-import com.metrolist.shared.ui.onboarding.OnboardingPageContent
-import com.metrolist.shared.ui.onboarding.OnboardingPreferences
-import com.metrolist.shared.ui.settings.SettingsHostChoice
-import com.metrolist.shared.ui.settings.SettingsPageId
-import com.metrolist.shared.ui.settings.SettingsPlatform
-import com.metrolist.shared.ui.settings.SharedSettingsHost
-import com.metrolist.shared.utils.isCrashReportingAvailable
-import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.stringResource
+import com.metrolist.shared.ui.theme.SuroColors
+import com.metrolist.shared.ui.theme.SuroMotion
+import com.metrolist.shared.ui.theme.suroPressScale
 
+/**
+ * Redesigned Suro v14.1.7 Onboarding — sleek 2-step flow:
+ * Step 1: Notification permission (background playback & download progress)
+ * Step 2: Optional YouTube Music sign-in / Backup restore / Start Listening
+ */
 @Composable
 internal fun OnboardingScreen(
     migration: LegacyInstallMigration,
     onComplete: (sendCrashReports: Boolean, destination: OnboardingDestination) -> Unit,
     hasLegacyInstallationOverride: Boolean? = null,
 ) {
-    val languages = rememberAppLanguageChoices()
     val context = LocalContext.current
-    val hasLegacyInstallation =
-        rememberSaveable {
-            hasLegacyInstallationOverride ?: migration.hasLegacyInstallation()
+    val needsNotificationStep =
+        remember {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
         }
-    var libraryStartedFresh by rememberSaveable { mutableStateOf(false) }
-    val pages =
-        remember(hasLegacyInstallation, libraryStartedFresh) {
-            buildList {
-                add(OnboardingPage.WELCOME)
-                if (hasLegacyInstallation && !libraryStartedFresh) add(OnboardingPage.MIGRATION)
-                if (hasLegacyInstallation && !libraryStartedFresh) add(OnboardingPage.MIGRATION_COMPLETE)
-                if (isCrashReportingAvailable()) add(OnboardingPage.CRASH_REPORTS)
-                add(OnboardingPage.NOTIFICATIONS)
-                add(OnboardingPage.LANGUAGE_LYRICS)
-                add(OnboardingPage.PLAYBACK)
-                add(OnboardingPage.FINISH)
-            }
-        }
-    var currentPageName by rememberSaveable { mutableStateOf(OnboardingPage.WELCOME.name) }
-    var sendCrashReports by rememberSaveable { mutableStateOf(false) }
-    var startingFresh by rememberSaveable { mutableStateOf(false) }
-    var error by rememberSaveable { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
-    val migrationInProgress by migration.operationInProgress.collectAsState()
-    val migrationResult by migration.operationResult.collectAsState()
-    val working = migrationInProgress
 
-    fun nextPage() {
-        error = null
-        val currentIndex = pages.indexOfFirst { it.name == currentPageName }.coerceAtLeast(0)
-        if (currentIndex < pages.lastIndex) {
-            currentPageName = pages[currentIndex + 1].name
-        } else {
-            onComplete(sendCrashReports, OnboardingDestination.HOME)
-        }
-    }
+    // 0 = Notifications, 1 = Account / Start Listening
+    var step by rememberSaveable { mutableIntStateOf(if (needsNotificationStep) 0 else 1) }
+    var deniedNotice by rememberSaveable { mutableStateOf(false) }
 
-    fun runMigration() {
-        startingFresh = false
-        migration.clearResult()
-        error = null
-        scope.launch { migration.migrate() }
-    }
-
-    val notificationsDenied = stringResource(Res.string.onboarding_notifications_denied)
     val notificationsLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             Settings.shared.updateNotifications = granted
-            if (granted) nextPage() else error = notificationsDenied
+            if (granted) {
+                deniedNotice = false
+                step = 1
+            } else {
+                deniedNotice = true
+            }
         }
-    val safePageIndex = pages.indexOfFirst { it.name == currentPageName }.coerceAtLeast(0)
-    val page = pages[safePageIndex]
 
-    val migrationFailed = stringResource(Res.string.onboarding_migration_failed)
-    LaunchedEffect(page, migrationResult, migrationInProgress) {
-        val result = migrationResult ?: return@LaunchedEffect
-        if (page != OnboardingPage.MIGRATION || migrationInProgress) return@LaunchedEffect
-        migration.clearResult()
-        result
-            .onSuccess {
-                if (startingFresh) {
-                    libraryStartedFresh = true
-                    error = null
-                    currentPageName =
-                        if (isCrashReportingAvailable()) OnboardingPage.CRASH_REPORTS.name else OnboardingPage.NOTIFICATIONS.name
-                } else {
-                    nextPage()
-                }
-            }.onFailure { error = migrationFailed }
+    BackHandler(enabled = step == 1 && needsNotificationStep) {
+        step = 0
     }
-    val accounts = savedAccounts()
-    BackHandler(enabled = working) {}
 
-    @Composable
-    fun pageContent(index: Int): OnboardingPageContent {
-        val page = pages[index]
-        val pageError = error.takeIf { index == safePageIndex }
-        return OnboardingPageContent(
-            page = page,
-            title =
-                if (page == OnboardingPage.MIGRATION_COMPLETE && accounts.isEmpty()) {
-                    stringResource(Res.string.onboarding_library_migrated_title)
-                } else {
-                    page.title()
-                },
-            description =
-                if (page == OnboardingPage.MIGRATION && pageError != null) {
-                    stringResource(Res.string.onboarding_migration_recovery_description)
-                } else if (page == OnboardingPage.MIGRATION_COMPLETE && accounts.isEmpty()) {
-                    stringResource(Res.string.onboarding_library_migrated_description)
-                } else {
-                    page.description()
-                },
-            icon =
-                when (page) {
-                    OnboardingPage.WELCOME -> MetrolistIcons.Outlined.MusicNote
-                    OnboardingPage.MIGRATION -> MetrolistIcons.Outlined.LibraryMusic
-                    OnboardingPage.MIGRATION_COMPLETE -> MetrolistIcons.Filled.Check
-                    OnboardingPage.CRASH_REPORTS -> MetrolistIcons.Outlined.Security
-                    OnboardingPage.NOTIFICATIONS -> MetrolistIcons.Outlined.NotificationsNone
-                    OnboardingPage.LANGUAGE_LYRICS -> MetrolistIcons.Outlined.Language
-                    OnboardingPage.PLAYBACK -> MetrolistIcons.Outlined.PlayArrow
-                    OnboardingPage.FINISH -> MetrolistIcons.Filled.Check
-                },
-            step = index + 1,
-            stepCount = pages.size,
-            primaryLabel =
-                when (page) {
-                    OnboardingPage.WELCOME -> {
-                        stringResource(Res.string.onboarding_begin_setup)
-                    }
-
-                    OnboardingPage.MIGRATION -> {
-                        stringResource(Res.string.onboarding_migrate_library)
-                    }
-
-                    OnboardingPage.MIGRATION_COMPLETE -> {
-                        stringResource(Res.string.continue_action)
-                    }
-
-                    OnboardingPage.CRASH_REPORTS -> {
-                        stringResource(Res.string.yes)
-                    }
-
-                    OnboardingPage.NOTIFICATIONS -> {
-                        stringResource(Res.string.yes)
-                    }
-
-                    OnboardingPage.LANGUAGE_LYRICS, OnboardingPage.PLAYBACK -> {
-                        stringResource(Res.string.continue_action)
-                    }
-
-                    OnboardingPage.FINISH -> {
-                        stringResource(Res.string.finish)
-                    }
-                },
-            secondaryLabel =
-                when (page) {
-                    OnboardingPage.WELCOME -> {
-                        null
-                    }
-
-                    OnboardingPage.MIGRATION -> {
-                        if (pageError != null) stringResource(Res.string.onboarding_continue_without_migration) else null
-                    }
-
-                    OnboardingPage.MIGRATION_COMPLETE -> {
-                        null
-                    }
-
-                    OnboardingPage.CRASH_REPORTS -> {
-                        stringResource(Res.string.no)
-                    }
-
-                    OnboardingPage.NOTIFICATIONS -> {
-                        stringResource(Res.string.no)
-                    }
-
-                    OnboardingPage.LANGUAGE_LYRICS, OnboardingPage.PLAYBACK -> {
-                        null
-                    }
-
-                    OnboardingPage.FINISH -> {
-                        null
-                    }
-                },
-            isWorking = working,
-            error = pageError,
-            backLabel = stringResource(Res.string.back),
-            onPrimary = {
-                when (page) {
-                    OnboardingPage.WELCOME -> {
-                        nextPage()
-                    }
-
-                    OnboardingPage.MIGRATION -> {
-                        runMigration()
-                    }
-
-                    OnboardingPage.MIGRATION_COMPLETE -> {
-                        nextPage()
-                    }
-
-                    OnboardingPage.CRASH_REPORTS -> {
-                        sendCrashReports = true
-                        nextPage()
-                    }
-
-                    OnboardingPage.NOTIFICATIONS -> {
-                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                            Settings.shared.updateNotifications = true
-                            nextPage()
-                        } else {
-                            notificationsLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        }
-                    }
-
-                    OnboardingPage.LANGUAGE_LYRICS, OnboardingPage.PLAYBACK -> {
-                        nextPage()
-                    }
-
-                    OnboardingPage.FINISH -> {
-                        onComplete(sendCrashReports, OnboardingDestination.HOME)
-                    }
-                }
-            },
-            onSecondary =
-                when (page) {
-                    OnboardingPage.WELCOME -> {
-                        null
-                    }
-
-                    OnboardingPage.MIGRATION -> {
-                        if (error != null) {
-                            {
-                                startingFresh = true
-                                error = null
-                                migration.clearResult()
-                                scope.launch { migration.startFresh() }
-                            }
-                        } else {
-                            null
-                        }
-                    }
-
-                    OnboardingPage.MIGRATION_COMPLETE -> {
-                        null
-                    }
-
-                    OnboardingPage.CRASH_REPORTS -> {
-                        (
-                            {
-                                sendCrashReports = false
-                                nextPage()
-                            }
-                        )
-                    }
-
-                    OnboardingPage.NOTIFICATIONS -> {
-                        (
-                            {
-                                Settings.shared.updateNotifications = false
-                                nextPage()
-                            }
-                        )
-                    }
-
-                    OnboardingPage.LANGUAGE_LYRICS, OnboardingPage.PLAYBACK -> {
-                        null
-                    }
-
-                    OnboardingPage.FINISH -> {
-                        null
-                    }
-                },
-            onBack =
-                when {
-                    index > 0 -> (
-                        {
-                            error = null
-                            currentPageName = pages[index - 1].name
-                        }
-                    )
-
-                    else -> null
-                },
-        )
-    }
-    val content = pageContent(safePageIndex)
-    val previousContent = if (safePageIndex > 0) pageContent(safePageIndex - 1) else null
-
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        OnboardingContent(
-            content = content,
-            previousContent = previousContent,
-            preferences = { targetPage ->
-                OnboardingPreferences(
-                    page = targetPage,
-                    host =
-                        SharedSettingsHost(
-                            platform = SettingsPlatform.ANDROID,
-                            onClose = {},
-                            availablePages = setOf(SettingsPageId.LYRICS_AI_TRANSLATION, SettingsPageId.LYRICS_ROMANIZATION),
-                            hostChoices = mapOf(SettingsHostChoice.APP_LANGUAGE to languages),
-                            onHostChoiceSelected = { _, selected ->
-                                Settings.shared.appLanguage = selected
-                                AppLocale.applySelection(context, selected)
-                                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) context.findActivity()?.recreate()
-                            },
+    Box(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(Color(0xFF131D18), SuroColors.Background, Color(0xFF070A08)),
+                    ),
+                ),
+    ) {
+        // Subtle ambient botanical radial glow at top
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(280.dp)
+                    .background(
+                        Brush.radialGradient(
+                            colors =
+                                listOf(
+                                    SuroColors.Accent.copy(alpha = 0.12f),
+                                    SuroColors.Brass.copy(alpha = 0.05f),
+                                    Color.Transparent,
+                                ),
                         ),
-                )
-            },
-            accounts =
-                if (page == OnboardingPage.MIGRATION || page == OnboardingPage.MIGRATION_COMPLETE) {
-                    accounts
-                } else {
-                    emptyList()
+                    ),
+        )
+
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 22.dp, vertical = 18.dp),
+        ) {
+            // Top Brand + Step Indicator
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(SuroColors.SurfaceRaised)
+                                .border(1.dp, SuroColors.Brass.copy(alpha = 0.55f), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = MetrolistIcons.Rounded.MusicNote,
+                            contentDescription = null,
+                            tint = SuroColors.GoldLight,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = "Suro",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = SuroColors.TextPrimary,
+                    )
+                }
+
+                if (needsNotificationStep) {
+                    Surface(
+                        shape = CircleShape,
+                        color = SuroColors.Surface,
+                        border = BorderStroke(1.dp, SuroColors.Divider.copy(alpha = 0.75f)),
+                    ) {
+                        Text(
+                            text = "Step ${step + 1} of 2",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = SuroColors.GoldLight,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(32.dp))
+
+            AnimatedContent(
+                targetState = step,
+                modifier = Modifier.weight(1f),
+                transitionSpec = {
+                    val forward = targetState >= initialState
+                    (
+                        fadeIn(SuroMotion.screenSpec()) +
+                            slideInHorizontally(SuroMotion.screenSpec()) { if (forward) it / 5 else -it / 5 }
+                    ) togetherWith (
+                        fadeOut(SuroMotion.microSpec()) +
+                            slideOutHorizontally(SuroMotion.microSpec()) { if (forward) -it / 6 else it / 6 }
+                    )
                 },
-            onLogin = { onComplete(sendCrashReports, OnboardingDestination.LOGIN) },
-            onRestore = { onComplete(sendCrashReports, OnboardingDestination.BACKUP_RESTORE) },
+                label = "suroOnboardingStep",
+            ) { currentStep ->
+                if (currentStep == 0) {
+                    NotificationsStepBody(deniedNotice = deniedNotice)
+                } else {
+                    AccountReadyStepBody(
+                        onSignIn = { onComplete(false, OnboardingDestination.LOGIN) },
+                        onRestoreBackup = { onComplete(false, OnboardingDestination.BACKUP_RESTORE) },
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            // Bottom Action Bar
+            if (step == 0) {
+                val allowInteraction = remember { MutableInteractionSource() }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(
+                        onClick = {
+                            Settings.shared.updateNotifications = false
+                            step = 1
+                        },
+                        modifier = Modifier.height(54.dp),
+                    ) {
+                        Text(
+                            text = "Not now",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = SuroColors.TextSecondary,
+                        )
+                    }
+
+                    Button(
+                        onClick = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                notificationsLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                Settings.shared.updateNotifications = true
+                                step = 1
+                            }
+                        },
+                        interactionSource = allowInteraction,
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .height(54.dp)
+                                .suroPressScale(allowInteraction),
+                        shape = CircleShape,
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = SuroColors.Accent,
+                                contentColor = SuroColors.Background,
+                            ),
+                    ) {
+                        Text(
+                            text = "Allow Notifications",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        )
+                    }
+                }
+            } else {
+                val startInteraction = remember { MutableInteractionSource() }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (needsNotificationStep) {
+                        IconButton(
+                            onClick = { step = 0 },
+                            modifier =
+                                Modifier
+                                    .size(54.dp)
+                                    .clip(CircleShape)
+                                    .background(SuroColors.Surface)
+                                    .border(1.dp, SuroColors.Divider.copy(alpha = 0.75f), CircleShape),
+                        ) {
+                            Icon(
+                                imageVector = MetrolistIcons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = SuroColors.TextPrimary,
+                            )
+                        }
+                    }
+
+                    Button(
+                        onClick = { onComplete(false, OnboardingDestination.HOME) },
+                        interactionSource = startInteraction,
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .height(54.dp)
+                                .suroPressScale(startInteraction),
+                        shape = CircleShape,
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = SuroColors.Accent,
+                                contentColor = SuroColors.Background,
+                            ),
+                    ) {
+                        Text(
+                            text = "Start Listening",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Icon(
+                            imageVector = MetrolistIcons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NotificationsStepBody(deniedNotice: Boolean) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier =
+                Modifier
+                    .size(58.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(SuroColors.SurfaceRaised)
+                    .border(1.dp, SuroColors.Brass.copy(alpha = 0.55f), RoundedCornerShape(18.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = MetrolistIcons.Outlined.NotificationsNone,
+                contentDescription = null,
+                tint = SuroColors.Brass,
+                modifier = Modifier.size(28.dp),
+            )
+        }
+
+        Spacer(Modifier.height(22.dp))
+
+        Text(
+            text = "Stay in the rhythm",
+            style = MaterialTheme.typography.headlineLarge,
+            color = SuroColors.TextPrimary,
+        )
+
+        Spacer(Modifier.height(10.dp))
+
+        Text(
+            text = "Allow notifications so music keeps playing smoothly in the background and downloads stay visible.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = SuroColors.TextSecondary,
+        )
+
+        Spacer(Modifier.height(28.dp))
+
+        OnboardingInfoCard(
+            icon = MetrolistIcons.Rounded.PlayArrow,
+            iconTint = SuroColors.Accent,
+            title = "Reliable background playback",
+            subtitle = "Instant lock-screen & shade controls while your screen is off.",
+        )
+
+        Spacer(Modifier.height(12.dp))
+
+        OnboardingInfoCard(
+            icon = MetrolistIcons.Outlined.Download,
+            iconTint = SuroColors.Brass,
+            title = "Live download progress",
+            subtitle = "Track offline albums and playlists without keeping Suro open.",
+        )
+
+        if (deniedNotice) {
+            Spacer(Modifier.height(18.dp))
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = Color(0x22D49A5B),
+                border = BorderStroke(1.dp, SuroColors.Brass.copy(alpha = 0.45f)),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = "Notifications are currently off. You can enable them anytime in Android settings, or tap Not now to continue.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SuroColors.GoldLight,
+                    modifier = Modifier.padding(14.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccountReadyStepBody(
+    onSignIn: () -> Unit,
+    onRestoreBackup: () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier =
+                Modifier
+                    .size(58.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(SuroColors.SurfaceRaised)
+                    .border(1.dp, SuroColors.Accent.copy(alpha = 0.5f), RoundedCornerShape(18.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = MetrolistIcons.Rounded.MusicNote,
+                contentDescription = null,
+                tint = SuroColors.Accent,
+                modifier = Modifier.size(28.dp),
+            )
+        }
+
+        Spacer(Modifier.height(22.dp))
+
+        Text(
+            text = "Your music, your way",
+            style = MaterialTheme.typography.headlineLarge,
+            color = SuroColors.TextPrimary,
+        )
+
+        Spacer(Modifier.height(10.dp))
+
+        Text(
+            text = "Sign in to sync your YouTube Music playlists and liked songs, or jump straight in — Suro is completely open and free.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = SuroColors.TextSecondary,
+        )
+
+        Spacer(Modifier.height(28.dp))
+
+        OnboardingActionCard(
+            icon = MetrolistIcons.AutoMirrored.Outlined.Login,
+            accent = SuroColors.Accent,
+            title = "Sign in with YouTube Music",
+            subtitle = "Sync playlists, history & recommendations",
+            highlighted = true,
+            onClick = onSignIn,
+        )
+
+        Spacer(Modifier.height(12.dp))
+
+        OnboardingActionCard(
+            icon = MetrolistIcons.Outlined.History,
+            accent = SuroColors.Brass,
+            title = "Restore from backup",
+            subtitle = "Import your saved library & settings",
+            highlighted = false,
+            onClick = onRestoreBackup,
+        )
+
+        Spacer(Modifier.height(18.dp))
+
+        Text(
+            text = "You can always sign in or switch accounts later from the profile icon.",
+            style = MaterialTheme.typography.bodySmall,
+            color = SuroColors.TextSecondary.copy(alpha = 0.85f),
         )
     }
 }
 
 @Composable
-private fun OnboardingPage.title(): String =
-    stringResource(
-        when (this) {
-            OnboardingPage.WELCOME -> Res.string.side_menu_welcome
-            OnboardingPage.MIGRATION -> Res.string.onboarding_migration_title
-            OnboardingPage.MIGRATION_COMPLETE -> Res.string.onboarding_migration_complete_title
-            OnboardingPage.CRASH_REPORTS -> Res.string.onboarding_crash_reports_title
-            OnboardingPage.NOTIFICATIONS -> Res.string.onboarding_notifications_title
-            OnboardingPage.LANGUAGE_LYRICS -> Res.string.settings_localization
-            OnboardingPage.PLAYBACK -> Res.string.settings_playback
-            OnboardingPage.FINISH -> Res.string.onboarding_finish_title
-        },
-    )
+private fun OnboardingInfoCard(
+    icon: ImageVector,
+    iconTint: Color,
+    title: String,
+    subtitle: String,
+) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = SuroColors.Surface,
+        border = BorderStroke(1.dp, SuroColors.Divider.copy(alpha = 0.72f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(SuroColors.SurfaceRaised),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = SuroColors.TextPrimary,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SuroColors.TextSecondary,
+                )
+            }
+        }
+    }
+}
 
 @Composable
-private fun OnboardingPage.description(): String =
-    stringResource(
-        when (this) {
-            OnboardingPage.WELCOME -> Res.string.onboarding_welcome_description
-            OnboardingPage.MIGRATION -> Res.string.onboarding_migration_description
-            OnboardingPage.MIGRATION_COMPLETE -> Res.string.onboarding_migration_complete_description
-            OnboardingPage.CRASH_REPORTS -> Res.string.onboarding_crash_reports_description
-            OnboardingPage.NOTIFICATIONS -> Res.string.onboarding_notifications_description
-            OnboardingPage.LANGUAGE_LYRICS -> Res.string.onboarding_language_lyrics_description
-            OnboardingPage.PLAYBACK -> Res.string.onboarding_playback_description
-            OnboardingPage.FINISH -> Res.string.onboarding_finish_description
-        },
-    )
-
-@Composable
-private fun savedAccounts(): List<OnboardingAccount> {
-    val google = stringResource(Res.string.brand_google)
-    val lastFm = stringResource(Res.string.brand_lastfm)
-    val discord = stringResource(Res.string.brand_discord)
-    return buildList {
-        if (
-            Settings.shared.accountName.isNotBlank() ||
-            Settings.shared.accountEmail.isNotBlank() ||
-            Settings.shared.accountThumbnail.isNotBlank()
+private fun OnboardingActionCard(
+    icon: ImageVector,
+    accent: Color,
+    title: String,
+    subtitle: String,
+    highlighted: Boolean,
+    onClick: () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = if (highlighted) SuroColors.SurfaceRaised else SuroColors.Surface,
+        border =
+            BorderStroke(
+                1.dp,
+                if (highlighted) accent.copy(alpha = 0.55f) else SuroColors.Divider.copy(alpha = 0.75f),
+            ),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .suroPressScale(interactionSource)
+                .clip(RoundedCornerShape(22.dp))
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onClick,
+                ),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            add(
-                OnboardingAccount(
-                    service = google,
-                    displayName = Settings.shared.accountName.ifBlank { Settings.shared.accountEmail },
-                    imageUrl = Settings.shared.accountThumbnail.ifBlank { null },
-                    fallbackIcon = MetrolistIcons.Outlined.AccountCircle,
-                    fetchGoogleImage = true,
-                ),
-            )
-        }
-        if (Settings.shared.lastFmUsername.isNotBlank() || Settings.shared.lastFmSession.isNotBlank()) {
-            add(
-                OnboardingAccount(
-                    service = lastFm,
-                    displayName = Settings.shared.lastFmUsername.ifBlank { lastFm },
-                    imageUrl = null,
-                    fallbackIcon = MetrolistIconsBrand.LastFm,
-                    fetchLastFmImage = true,
-                ),
-            )
-        }
-        if (
-            Settings.shared.discordName.isNotBlank() ||
-            Settings.shared.discordUsername.isNotBlank() ||
-            Settings.shared.discordAvatar.isNotBlank()
-        ) {
-            add(
-                OnboardingAccount(
-                    service = discord,
-                    displayName = Settings.shared.discordName.ifBlank { Settings.shared.discordUsername },
-                    imageUrl = Settings.shared.discordAvatar.ifBlank { null },
-                    fallbackIcon = MetrolistIconsBrand.Discord,
-                ),
+            Box(
+                modifier =
+                    Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(accent.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(21.dp),
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
+                    color = SuroColors.TextPrimary,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SuroColors.TextSecondary,
+                )
+            }
+            Icon(
+                imageVector = MetrolistIcons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(18.dp),
             )
         }
     }
