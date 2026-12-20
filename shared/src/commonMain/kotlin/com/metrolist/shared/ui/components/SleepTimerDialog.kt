@@ -27,7 +27,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
@@ -137,15 +139,16 @@ fun SleepTimerDialog(
     SleepTimerDialogWindow(onDismiss) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = AlertDialogDefaults.shape,
-            color = AlertDialogDefaults.containerColor,
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.78f)),
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Icon(MetrolistIcons.Outlined.Bedtime, contentDescription = null, tint = AlertDialogDefaults.iconContentColor)
+                Icon(MetrolistIcons.Outlined.Bedtime, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
                 Text(
                     stringResource(Res.string.sleep_timer),
                     style = MaterialTheme.typography.headlineSmall,

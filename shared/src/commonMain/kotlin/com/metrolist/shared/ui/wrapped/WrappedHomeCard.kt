@@ -42,6 +42,7 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.rememberArtworkShapeRotation
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.LocalPlaybackController
+import com.metrolist.shared.ui.theme.SuroColors
 import com.metrolist.shared.ui.utils.toPolygonShape
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -97,10 +98,10 @@ private fun WrappedHomeCardContent(
 ) {
     val c = MaterialTheme.colorScheme
     val dark = c.surface.luminance() < 0.5f
-    val container = if (dark) c.primaryContainer else c.primaryFixed
-    val content = if (dark) c.onPrimaryContainer else c.onPrimaryFixed
-    val badge = if (dark) c.tertiary else c.tertiaryFixedDim
-    val onBadge = if (dark) c.onTertiary else c.onTertiaryFixed
+    val container = if (dark) SuroColors.SurfaceRaised else c.primaryFixed
+    val content = if (dark) SuroColors.TextPrimary else c.onPrimaryFixed
+    val badge = if (dark) SuroColors.Brass else c.tertiaryFixedDim
+    val onBadge = if (dark) SuroColors.Background else c.onTertiaryFixed
     val playback = LocalPlaybackController.current
     val isPlaying by remember(playback) { playback.state.map { it.isPlaying }.distinctUntilChanged() }
         .collectAsState(playback.state.value.isPlaying)
@@ -112,7 +113,7 @@ private fun WrappedHomeCardContent(
         shape = RoundedCornerShape(28.dp),
         color = container,
         contentColor = content,
-        border = BorderStroke(1.dp, c.primary.copy(alpha = 0.35f)),
+        border = BorderStroke(1.dp, if (dark) SuroColors.Brass.copy(alpha = 0.48f) else c.primary.copy(alpha = 0.35f)),
     ) {
         Row(
             Modifier.padding(16.dp),

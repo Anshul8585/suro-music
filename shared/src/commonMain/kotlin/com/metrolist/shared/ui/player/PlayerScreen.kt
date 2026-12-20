@@ -34,6 +34,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
@@ -962,6 +963,7 @@ fun PlayerScreen(
     val queueItems = uiState.queueItems
     val currentQueueIndex = uiState.currentQueueIndex
     val isLiked = currentSong?.isLiked == true
+    var suroPlayerMode by rememberSaveable { mutableStateOf(SuroPlayerMode.MODERN) }
     // While the previous track stays on screen during an artwork load, song actions would target the next track.
     val displaysPlayingSong = currentSong?.id == uiState.currentSong?.id
     val toggleDisplayedLike = { if (displaysPlayingSong) viewModel.toggleLike() }
@@ -2540,6 +2542,23 @@ fun PlayerScreen(
 
                                                 if (activeLyricsAboveArtwork) placeActiveLyrics()
 
+                                                if (
+                                                    !uiState.isLyricsVisible &&
+                                                    !showVideoSurface &&
+                                                    !usesFullscreenThumbnail &&
+                                                    !usesCanvasThumbnail &&
+                                                    !artworkBesideTitle
+                                                ) {
+                                                    SuroPlayerModePill(
+                                                        mode = suroPlayerMode,
+                                                        onSelect = { suroPlayerMode = it },
+                                                        modifier =
+                                                            Modifier
+                                                                .align(Alignment.CenterHorizontally)
+                                                                .padding(bottom = 10.dp),
+                                                    )
+                                                }
+
                                                 ArtworkSwipeBox(
                                                     enabled = artworkSwipeEnabled,
                                                     sensitivity = Settings.shared.swipeSensitivity,
@@ -2637,31 +2656,93 @@ fun PlayerScreen(
                                                                 bottomSheetState.isCollapsed
                                                         )
                                                     ) {
-                                                        with(sharedTransitionScope) {
-                                                            Box(
-                                                                modifier =
-                                                                    Modifier
-                                                                        .sharedElement(
-                                                                            sharedContentState =
-                                                                                rememberSharedContentState(
-                                                                                    ALBUM_ART_SHARED_KEY,
+                                                        when (suroPlayerMode) {
+                                                            SuroPlayerMode.VINTAGE -> {
+                                                                SuroVinylStage(
+                                                                    isPlaying = uiState.isPlaying,
+                                                                    modifier = Modifier.fillMaxWidth(),
+                                                                ) {
+                                                                    CrossfadeArtwork(
+                                                                        animate = LocalPlayerContentActive.current,
+                                                                        currentUrl = currentSong.displayThumbnail,
+                                                                        nextUrl = crossfadeNextArtworkUrl,
+                                                                        progress = artworkCrossfadeProgress,
+                                                                        contentDescription = stringResource(Res.string.album_art),
+                                                                        modifier = Modifier.fillMaxSize(),
+                                                                        contentScale = ContentScale.Crop,
+                                                                    )
+                                                                }
+                                                            }
+
+                                                            SuroPlayerMode.CLASSIC -> {
+                                                                val classicShape = RoundedCornerShape(16.dp)
+                                                                with(sharedTransitionScope) {
+                                                                    Box(
+                                                                        modifier =
+                                                                            Modifier
+                                                                                .sharedElement(
+                                                                                    sharedContentState =
+                                                                                        rememberSharedContentState(
+                                                                                            ALBUM_ART_SHARED_KEY,
+                                                                                        ),
+                                                                                    animatedVisibilityScope = this@AnimatedContent,
+                                                                                    boundsTransform = albumArtBoundsTransform,
+                                                                                    clipInOverlayDuringTransition = OverlayClip(classicShape),
+                                                                                ).aspectRatio(1f)
+                                                                                .clip(classicShape)
+                                                                                .border(
+                                                                                    1.dp,
+                                                                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f),
+                                                                                    classicShape,
                                                                                 ),
-                                                                            animatedVisibilityScope = this@AnimatedContent,
-                                                                            boundsTransform = albumArtBoundsTransform,
-                                                                            clipInOverlayDuringTransition = OverlayClip(albumArtShape),
-                                                                        ).aspectRatio(1f)
-                                                                        .clip(albumArtShape),
-                                                            ) {
-                                                                CrossfadeArtwork(
-                                                                    animate = LocalPlayerContentActive.current,
-                                                                    currentUrl = currentSong.displayThumbnail,
-                                                                    nextUrl = crossfadeNextArtworkUrl,
-                                                                    progress = artworkCrossfadeProgress,
-                                                                    contentDescription = stringResource(Res.string.album_art),
-                                                                    modifier = Modifier.fillMaxSize(),
-                                                                    contentScale = ContentScale.Crop,
-                                                                )
-                                                                if (!uiState.isLyricsVisible) artworkOverlay(Modifier.fillMaxSize())
+                                                                    ) {
+                                                                        CrossfadeArtwork(
+                                                                            animate = LocalPlayerContentActive.current,
+                                                                            currentUrl = currentSong.displayThumbnail,
+                                                                            nextUrl = crossfadeNextArtworkUrl,
+                                                                            progress = artworkCrossfadeProgress,
+                                                                            contentDescription = stringResource(Res.string.album_art),
+                                                                            modifier = Modifier.fillMaxSize(),
+                                                                            contentScale = ContentScale.Crop,
+                                                                        )
+                                                                        if (!uiState.isLyricsVisible) artworkOverlay(Modifier.fillMaxSize())
+                                                                    }
+                                                                }
+                                                            }
+
+                                                            SuroPlayerMode.MODERN -> {
+                                                                with(sharedTransitionScope) {
+                                                                    Box(
+                                                                        modifier =
+                                                                            Modifier
+                                                                                .sharedElement(
+                                                                                    sharedContentState =
+                                                                                        rememberSharedContentState(
+                                                                                            ALBUM_ART_SHARED_KEY,
+                                                                                        ),
+                                                                                    animatedVisibilityScope = this@AnimatedContent,
+                                                                                    boundsTransform = albumArtBoundsTransform,
+                                                                                    clipInOverlayDuringTransition = OverlayClip(albumArtShape),
+                                                                                ).aspectRatio(1f)
+                                                                                .clip(albumArtShape)
+                                                                                .border(
+                                                                                    1.dp,
+                                                                                    Color(0x28EFE1BC),
+                                                                                    albumArtShape,
+                                                                                ),
+                                                                    ) {
+                                                                        CrossfadeArtwork(
+                                                                            animate = LocalPlayerContentActive.current,
+                                                                            currentUrl = currentSong.displayThumbnail,
+                                                                            nextUrl = crossfadeNextArtworkUrl,
+                                                                            progress = artworkCrossfadeProgress,
+                                                                            contentDescription = stringResource(Res.string.album_art),
+                                                                            modifier = Modifier.fillMaxSize(),
+                                                                            contentScale = ContentScale.Crop,
+                                                                        )
+                                                                        if (!uiState.isLyricsVisible) artworkOverlay(Modifier.fillMaxSize())
+                                                                    }
+                                                                }
                                                             }
                                                         }
                                                     }
