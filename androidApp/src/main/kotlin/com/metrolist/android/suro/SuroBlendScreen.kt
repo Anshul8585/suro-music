@@ -75,15 +75,15 @@ import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val BlendVoid = Color(0xFF040712)
-private val BlendSurface = Color(0xFF0C1226)
-private val BlendGlass = Color(0x16FFFFFF)
-private val BlendBorder = Color(0x2A38BDF8)
-private val BlendCyan = Color(0xFF38BDF8)
-private val BlendViolet = Color(0xFFA78BFA)
-private val BlendRose = Color(0xFFF472B6)
-private val BlendText = Color(0xFFF8FAFC)
-private val BlendMuted = Color(0xFF94A3B8)
+private val BlendVoid = Color(0xFF0B100E)
+private val BlendSurface = Color(0xFF19231E)
+private val BlendGlass = Color(0xCC20372F)
+private val BlendBorder = Color(0xFF394A40)
+private val BlendCyan = Color(0xFFB0D5C6)
+private val BlendViolet = Color(0xFFA4C79E)
+private val BlendRose = Color(0xFFD49A5B)
+private val BlendText = Color(0xFFF2E9DA)
+private val BlendMuted = Color(0xFFB6B6A8)
 
 @Composable
 fun SuroBlendScreen(onDismiss: () -> Unit) {
@@ -105,7 +105,7 @@ fun SuroBlendScreen(onDismiss: () -> Unit) {
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0xFF0B132B), BlendVoid, Color(0xFF03050C)),
+                        listOf(Color(0xFF19231E), BlendVoid, Color(0xFF070A08)),
                     ),
                 ),
     ) {
@@ -320,7 +320,7 @@ fun SuroBlendScreen(onDismiss: () -> Unit) {
                                                 }
                                             context.startActivity(Intent.createChooser(share, "Share Suro Blend"))
                                         },
-                                        containerColor = Color(0x2238BDF8),
+                                        containerColor = Color(0x2EB0D5C6),
                                         borderColor = BlendBorder,
                                         modifier = Modifier.weight(1f),
                                     ) {

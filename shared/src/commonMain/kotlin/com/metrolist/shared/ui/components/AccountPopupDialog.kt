@@ -1,5 +1,6 @@
 package com.metrolist.shared.ui.components
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
@@ -104,9 +105,14 @@ fun AccountPopupDialog(
                                 Modifier
                                     .padding(16.dp)
                                     .widthIn(max = AccountPopupMaxWidth)
-                                    .fillMaxWidth(),
+                                    .fillMaxWidth()
+                                    .border(
+                                        1.dp,
+                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.78f),
+                                        RoundedCornerShape(28.dp),
+                                    ),
                             shape = RoundedCornerShape(28.dp),
-                            color = MaterialTheme.colorScheme.surface,
+                            color = MaterialTheme.colorScheme.surfaceContainer,
                         ) {
                             AccountMenuContent(
                                 isSignedIn = isSignedIn,
