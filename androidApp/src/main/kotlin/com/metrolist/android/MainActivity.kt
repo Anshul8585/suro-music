@@ -178,6 +178,9 @@ class MainActivity : ComponentActivity() {
             recovery.capture(error)
         }
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) {
+            com.metrolist.android.ui.SuroIntroSession.completed = false
+        }
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 app.infrastructureReady &&

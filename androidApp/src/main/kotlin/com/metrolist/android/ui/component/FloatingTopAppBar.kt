@@ -107,30 +107,40 @@ fun FloatingTopAppBar(
             modifier
                 .fillMaxWidth()
                 .graphicsLayer {
-                    translationY = -collapseFraction * 72.dp.toPx()
-                    alpha = (1f - collapseFraction * 1.15f).coerceIn(0f, 1f)
+                    val shiftY = -collapseFraction * 72.dp.toPx()
+                    val barAlpha = (1f - collapseFraction * 1.15f).coerceIn(0f, 1f)
+                    translationY = shiftY
+                    alpha = barAlpha
+                    if (com.metrolist.android.ui.SuroIntroHandoffState.isIntroOverlayActive.value) {
+                        com.metrolist.android.ui.SuroIntroHandoffState.topBarTranslationYPx = shiftY
+                        com.metrolist.android.ui.SuroIntroHandoffState.topBarAlpha = barAlpha
+                    }
                 }
                 .windowInsetsPadding(TopAppBarDefaults.windowInsets.exclude(WindowInsets.captionBar))
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Surface(
-            modifier = Modifier.weight(1f).height(FloatingBarElementSize),
-            shape = CircleShape,
-            color = com.metrolist.shared.ui.theme.SuroColors.SurfaceGlass,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            shadowElevation = FloatingBarElementShadow,
-            border = BorderStroke(1.dp, com.metrolist.shared.ui.theme.SuroColors.GoldLight.copy(alpha = 0.16f)),
+        androidx.compose.foundation.layout.Box(
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.CenterStart,
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Surface(
+                modifier = Modifier.height(FloatingBarElementSize),
+                shape = CircleShape,
+                color = com.metrolist.shared.ui.theme.SuroColors.SurfaceGlass,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                shadowElevation = FloatingBarElementShadow,
+                border = BorderStroke(1.dp, com.metrolist.shared.ui.theme.SuroColors.GoldLight.copy(alpha = 0.16f)),
             ) {
-                title()
-                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
-                    // The pill has a fixed height, so the subtitle takes only the space left after the title.
-                    Row(modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp)) { subtitle() }
+                Row(
+                    modifier = Modifier.padding(start = 9.dp, end = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    title()
+                    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+                        Row(modifier = Modifier.padding(start = 6.dp)) { subtitle() }
+                    }
                 }
             }
         }

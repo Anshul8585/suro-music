@@ -46,7 +46,7 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.random.Random
 
-private object SuroIntroSession {
+internal object SuroIntroSession {
     var completed: Boolean = false
 }
 
@@ -181,6 +181,8 @@ private fun DrawScope.draw3DRingHalf(
  */
 object SuroIntroHandoffState {
     val isIntroOverlayActive = kotlinx.coroutines.flow.MutableStateFlow(false)
+    @Volatile var topBarTranslationYPx: Float = 0f
+    @Volatile var topBarAlpha: Float = 1f
 }
 
 @Composable
@@ -188,7 +190,8 @@ fun SuroIntroOverlay(
     onboardingComplete: Boolean = true,
     onDocked: () -> Unit = {},
 ) {
-    if (SuroIntroSession.completed) {
+    val shouldSkip = remember { SuroIntroSession.completed }
+    if (shouldSkip) {
         LaunchedEffect(Unit) { onDocked() }
         return
     }
@@ -201,7 +204,7 @@ fun SuroIntroOverlay(
     var finished by remember { mutableStateOf(false) }
     var stageSize by remember { mutableStateOf(IntSize.Zero) }
 
-    val latestOnboardingComplete = remember(onboardingComplete) { onboardingComplete }
+    val morphDone = morphT >= 0.98f
 
     val warpStars =
         remember {
@@ -268,9 +271,10 @@ fun SuroIntroOverlay(
         }
     }
 
-    // Separate lightweight observer for Home handoff once onboardingComplete is true
-    LaunchedEffect(latestOnboardingComplete, morphT >= 0.98f) {
-        if (latestOnboardingComplete && morphT >= 0.98f && !finished) {
+    // Wait 10 seconds on Home while 3D rings keep orbiting in Top-Left pill, then smoothly fade rings out
+    LaunchedEffect(onboardingComplete, morphDone) {
+        if (onboardingComplete && morphDone && !finished) {
+            kotlinx.coroutines.delay(10_000L)
             var lastNanos = 0L
             while (ringsAlpha > 0.004f) {
                 withFrameNanos { frameNanos ->
@@ -281,7 +285,7 @@ fun SuroIntroOverlay(
                             ((frameNanos - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.05f)
                         }
                     lastNanos = frameNanos
-                    ringsAlpha = max(0f, ringsAlpha - dt * 1.35f)
+                    ringsAlpha = max(0f, ringsAlpha - dt * 1.15f)
                 }
             }
             SuroIntroSession.completed = true
@@ -294,14 +298,22 @@ fun SuroIntroOverlay(
     val density = LocalDensity.current
     val statusTopPx = with(density) { WindowInsets.statusBars.asPaddingValues().calculateTopPadding().toPx() }
     androidx.compose.runtime.DisposableEffect(Unit) {
+        SuroIntroHandoffState.topBarTranslationYPx = 0f
+        SuroIntroHandoffState.topBarAlpha = 1f
         SuroIntroHandoffState.isIntroOverlayActive.value = true
         onDispose {
             SuroIntroHandoffState.isIntroOverlayActive.value = false
+            SuroIntroHandoffState.topBarTranslationYPx = 0f
+            SuroIntroHandoffState.topBarAlpha = 1f
         }
     }
-    val dockLogoXPx = with(density) { 41.dp.toPx() }
-    val dockLogoYPx = statusTopPx + with(density) { 28.dp.toPx() }
-    val dockWordStartPx = with(density) { 63.dp.toPx() }
+    val homeDocked = onboardingComplete && morphDone
+    val homeShiftY = if (homeDocked) SuroIntroHandoffState.topBarTranslationYPx else 0f
+    val homeAlpha = if (homeDocked) SuroIntroHandoffState.topBarAlpha.coerceIn(0f, 1f) else 1f
+    val dockLogoXPx = with(density) { 40.dp.toPx() }
+    val dockLogoYPx = statusTopPx + with(density) { 28.dp.toPx() } + homeShiftY
+    val dockWordStartPx = with(density) { 62.dp.toPx() }
+    val dockLogoRadiusPx = with(density) { 14.4.dp.toPx() }
 
     val p = clampF(tIntro / 3.05f)
     val m = easeInOutCubic(morphT)
@@ -339,7 +351,8 @@ fun SuroIntroOverlay(
 
             val curLogoX = lerpF(heroX, dockLogoXPx, m)
             val curLogoY = lerpF(heroY, dockLogoYPx, m)
-            val curLogoScale = lerpF(1.0f, 0.255f, m)
+            val targetLogoScale = (dockLogoRadiusPx / (66f * unit)).coerceIn(0.16f, 0.45f)
+            val curLogoScale = lerpF(1.0f, targetLogoScale, m)
 
             // ==================== UNWARRANTED BG ELEMENTS (dissolve via clutter) ====================
             if (clutter > 0.004f) {
@@ -530,7 +543,7 @@ fun SuroIntroOverlay(
 
             // ==================== LIVING HERO ELEMENTS (NEVER STOP ANIMATING!) ====================
             val ringEnter = springSnap(invLerpF(0.15f, 0.50f, p))
-            val baseRingAlpha = easeOutQuint(invLerpF(0.15f, 0.34f, p)) * ringsFade
+            val baseRingAlpha = easeOutQuint(invLerpF(0.15f, 0.34f, p)) * ringsFade * homeAlpha
             val r1Rx = lerpF(1.35f, 0.44f, ringEnter) + sin(tIntro * 1.05f) * 0.10f
             val r1Ry = lerpF(-1.2f, 0.28f, ringEnter) + tIntro * 0.58f
             val r2Rx = lerpF(-1.4f, -0.36f, ringEnter) + cos(tIntro * 0.92f) * 0.09f
@@ -554,7 +567,7 @@ fun SuroIntroOverlay(
             val discP = springSnap(invLerpF(0.38f, 0.60f, p))
             val discAlpha = easeOutQuint(invLerpF(0.36f, 0.48f, p))
             val forge = easeOutExpo(invLerpF(0.38f, 0.68f, p))
-            val breathe = 1f + sin(tIntro * 2.2f) * 0.018f
+            val breathe = lerpF(1f + sin(tIntro * 2.2f) * 0.018f, 1f, m)
             val rDisc = 66f * unit * discP * curLogoScale * breathe
             val shimmerShift = sin(tIntro * 1.4f) * (rDisc * 0.14f)
             drawSuroMedallion(
@@ -562,7 +575,7 @@ fun SuroIntroOverlay(
                 radius = rDisc,
                 forgeProgress = forge,
                 shimmerShift = shimmerShift,
-                alpha = discAlpha,
+                alpha = discAlpha * homeAlpha,
             )
 
             // Front half of 3D rings (over medallion — fades out smoothly when Home opens!)
@@ -588,7 +601,7 @@ fun SuroIntroOverlay(
 
             val curCenterX = lerpF(heroWordCenterX, targetCenterX, m)
             val curCenterY = lerpF(heroWordCenterY, targetCenterY, m)
-            val wordScale = lerpF(1.72f, 1.0f, m)
+            val wordScale = lerpF(1.95f, 1.0f, m)
             val ySlide = lerpF(22f * unit, 0f, easeOutQuint(invLerpF(0.58f, 0.84f, p))) * (1f - m)
 
             Text(
@@ -597,8 +610,8 @@ fun SuroIntroOverlay(
                 style =
                     MaterialTheme.typography.titleLarge.copy(
                         fontWeight = FontWeight.Bold,
-                        fontSize = 19.5.sp,
-                        letterSpacing = lerpF(6.5f, 2.2f, m).sp,
+                        fontSize = 17.sp,
+                        letterSpacing = lerpF(6.0f, 1.4f, m).sp,
                         brush =
                             Brush.verticalGradient(
                                 colorStops =
@@ -617,7 +630,7 @@ fun SuroIntroOverlay(
                             translationY = curCenterY - wordSize.height * 0.5f + ySlide
                             scaleX = wordScale
                             scaleY = wordScale
-                            alpha = wordAlpha
+                            alpha = wordAlpha * homeAlpha
                         },
             )
         }

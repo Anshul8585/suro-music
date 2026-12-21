@@ -59,18 +59,14 @@ object SuroBuddyPrefs {
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     fun isEnabled(context: Context): Boolean =
-        SURO_BUDDY_ENABLED &&
-            com.metrolist.shared.config.SuroRemoteConfigState.current.features.suroBuddyEnabled &&
-            prefs(context).getBoolean(KEY_ENABLED, true)
+        SURO_BUDDY_ENABLED && prefs(context).getBoolean(KEY_ENABLED, true)
 
     fun setEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_ENABLED, enabled).apply()
     }
 
-    fun getDailyCap(context: Context): Int {
-        val remoteDefault = com.metrolist.shared.config.SuroRemoteConfigState.current.buddy.dailyCap.coerceIn(1, 8)
-        return prefs(context).getInt(KEY_DAILY_CAP, remoteDefault).coerceIn(1, 8)
-    }
+    fun getDailyCap(context: Context): Int =
+        prefs(context).getInt(KEY_DAILY_CAP, 3).coerceIn(1, 8)
 
     fun setDailyCap(context: Context, cap: Int) {
         prefs(context).edit().putInt(KEY_DAILY_CAP, cap.coerceIn(1, 8)).apply()
@@ -158,13 +154,10 @@ object SuroBuddyPrefs {
 }
 
 object SuroBuddyEngine {
-    /** Quiet Hours (default 11:00 PM – 7:00 AM, live-tunable via Layer 1 Remote Config). */
+    /** Quiet Hours: 11:00 PM – 7:00 AM complete silence. */
     fun isQuietHours(cal: Calendar = Calendar.getInstance()): Boolean {
-        val cfg = com.metrolist.shared.config.SuroRemoteConfigState.current.buddy
-        val start = cfg.quietStartHour.coerceIn(0, 23)
-        val end = cfg.quietEndHour.coerceIn(0, 23)
         val hour = cal.get(Calendar.HOUR_OF_DAY)
-        return if (start > end) hour >= start || hour < end else hour in start until end
+        return hour >= 23 || hour < 7
     }
 
     /** Computes next human-jittered delay in minutes (never lands on :00 or :30). */
@@ -209,16 +202,9 @@ object SuroBuddyEngine {
         val dayCode = dayOfWeekCode(now.get(Calendar.DAY_OF_WEEK))
         val isWeekend = dayCode == "SAT" || dayCode == "SUN"
 
-        // 1. Merge built-in hand-crafted pack with any Layer 1 live remote messages (festivals, custom pings)
-        val remoteExtra =
-            com.metrolist.shared.config.SuroRemoteConfigState.current.buddy.extraMessages.mapNotNull { m ->
-                val b = runCatching { NotificationBucket.valueOf(m.bucket.uppercase()) }.getOrNull() ?: NotificationBucket.ANYTIME
-                if (m.id.isBlank() || m.title.isBlank() || m.body.isBlank()) null
-                else SuroNotification(m.id, m.title, m.body, b, m.dayMask, m.featureFlag, m.minInactiveDays)
-            }
-        val combinedPack = if (remoteExtra.isEmpty()) HANDCRAFTED_PACK else (remoteExtra + HANDCRAFTED_PACK)
+        // 1. Prefer hand-crafted core pack (~55% weight) or modular natural engine (~45% weight)
         val eligibleHandcrafted =
-            combinedPack.filter { n ->
+            HANDCRAFTED_PACK.filter { n ->
                 n.id !in recentIds &&
                     matchesDayMask(n.dayMask, dayCode, isWeekend) &&
                     matchesBucket(n, currentSlot, inactiveDays, lastSong, lastArtist)
