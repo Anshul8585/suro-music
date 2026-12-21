@@ -179,11 +179,11 @@ private fun DrawScope.draw3DRingHalf(
  *    off seamlessly to `SuroBrandLockup()` inside `FloatingTopAppBar` (which hides on scroll-down),
  *    then unmounts completely.
  */
-@Composable
 object SuroIntroHandoffState {
     val isIntroOverlayActive = kotlinx.coroutines.flow.MutableStateFlow(false)
 }
 
+@Composable
 fun SuroIntroOverlay(
     onboardingComplete: Boolean = true,
     onDocked: () -> Unit = {},
