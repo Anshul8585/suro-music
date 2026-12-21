@@ -100,10 +100,10 @@ class InvalidEqualizerProfileException : IllegalArgumentException()
 data class EqualizerConfiguration(
     val profile: EqualizerProfile?,
     val preampDb: Double,
-    val spatialMode: Suro4DMode = Suro4DMode.OFF,
+    val suro4DMode: Suro4DMode = Suro4DMode.OFF,
 ) {
     val isIdentity: Boolean
-        get() = !spatialMode.isEnabled && preampDb == 0.0 && (profile == null || (profile.preamp == 0.0 && profile.bands.all { it.isIdentity() }))
+        get() = !suro4DMode.isEnabled && !Suro4DAudioState.isActive && preampDb == 0.0 && (profile == null || (profile.preamp == 0.0 && profile.bands.all { it.isIdentity() }))
 }
 
 enum class EqualizerPreset(
@@ -146,21 +146,23 @@ object EqualizerProfiles {
 
     val selectedConfiguration: EqualizerConfiguration
         get() {
-            workingProfile?.let { return EqualizerConfiguration(it, it.outputGainDb ?: Settings.shared.audioBoostDb.toDouble()) }
+            val mode4D = Suro4DAudioState.snapshotMode
+            workingProfile?.let { return EqualizerConfiguration(it, it.outputGainDb ?: Settings.shared.audioBoostDb.toDouble(), mode4D) }
             val id = Settings.shared.equalizerActiveProfileId
             val profile = profiles.firstOrNull { it.id == id }
-            return EqualizerConfiguration(profile, profile?.outputGainDb ?: Settings.shared.audioBoostDb.toDouble())
+            return EqualizerConfiguration(profile, profile?.outputGainDb ?: Settings.shared.audioBoostDb.toDouble(), mode4D)
         }
 
-    private val disabledConfiguration = EqualizerConfiguration(null, 0.0)
+    private val disabledConfiguration = EqualizerConfiguration(null, 0.0, Suro4DMode.OFF)
 
-    // The audio thread reads this for every PCM chunk, so skip profile lookup while both EQ and 4D/16D are off.
+    // The audio thread reads this for every PCM chunk, so skip profile lookup while the equalizer is off.
+    // Reads Suro4DAudioState.snapshotMode so ExoPlayer snapshotFlow exits hardware offload immediately when 4D/16D is enabled.
     val configuration: EqualizerConfiguration
         get() {
-            val spatial = Suro4DAudioState.currentMode
+            val mode4D = Suro4DAudioState.snapshotMode
             return when {
-                Settings.shared.equalizerEnabled -> selectedConfiguration.copy(spatialMode = spatial)
-                spatial.isEnabled -> EqualizerConfiguration(null, 0.0, spatial)
+                Settings.shared.equalizerEnabled -> selectedConfiguration
+                mode4D.isEnabled -> EqualizerConfiguration(null, 0.0, mode4D)
                 else -> disabledConfiguration
             }
         }
