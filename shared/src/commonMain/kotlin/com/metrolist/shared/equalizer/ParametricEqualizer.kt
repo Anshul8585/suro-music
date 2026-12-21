@@ -141,7 +141,7 @@ class ParametricEqualizer(
     ) {
         if (canBypassPcm16(outputGainDb)) return
         val outputGain = 10.0.pow(outputGainDb.coerceIn(MIN_AUDIO_PREAMP_DB, MAX_AUDIO_BOOST_DB) / 20.0)
-        val identityConfig = activeFilters.isEmpty() && preampGain == 1.0 && outputGain == 1.0
+        val identityConfig = !Suro4DAudioState.isActive && activeFilters.isEmpty() && preampGain == 1.0 && outputGain == 1.0
         if (processingBuffer.size < count) processingBuffer = DoubleArray(count)
         for (i in 0 until count) processingBuffer[i] = samples[i] / 32768.0
         filterBuffer(count)
@@ -174,7 +174,7 @@ class ParametricEqualizer(
             }
         }
         val outputGain = 10.0.pow(outputGainDb.coerceIn(MIN_AUDIO_PREAMP_DB, MAX_AUDIO_BOOST_DB) / 20.0)
-        val identityConfig = activeFilters.isEmpty() && preampGain == 1.0 && outputGain == 1.0
+        val identityConfig = !Suro4DAudioState.isActive && activeFilters.isEmpty() && preampGain == 1.0 && outputGain == 1.0
         if (processingBuffer.size < count) processingBuffer = DoubleArray(count)
         for (i in 0 until count) processingBuffer[i] = samples[i].toDouble()
         filterBuffer(count)

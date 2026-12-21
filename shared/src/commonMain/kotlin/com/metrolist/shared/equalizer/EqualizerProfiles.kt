@@ -100,9 +100,10 @@ class InvalidEqualizerProfileException : IllegalArgumentException()
 data class EqualizerConfiguration(
     val profile: EqualizerProfile?,
     val preampDb: Double,
+    val spatialMode: Suro4DMode = Suro4DMode.OFF,
 ) {
     val isIdentity: Boolean
-        get() = !Suro4DAudioState.isActive && preampDb == 0.0 && (profile == null || (profile.preamp == 0.0 && profile.bands.all { it.isIdentity() }))
+        get() = !spatialMode.isEnabled && preampDb == 0.0 && (profile == null || (profile.preamp == 0.0 && profile.bands.all { it.isIdentity() }))
 }
 
 enum class EqualizerPreset(
@@ -153,9 +154,16 @@ object EqualizerProfiles {
 
     private val disabledConfiguration = EqualizerConfiguration(null, 0.0)
 
-    // The audio thread reads this for every PCM chunk, so skip profile lookup while the equalizer is off.
+    // The audio thread reads this for every PCM chunk, so skip profile lookup while both EQ and 4D/16D are off.
     val configuration: EqualizerConfiguration
-        get() = if (Settings.shared.equalizerEnabled) selectedConfiguration else disabledConfiguration
+        get() {
+            val spatial = Suro4DAudioState.currentMode
+            return when {
+                Settings.shared.equalizerEnabled -> selectedConfiguration.copy(spatialMode = spatial)
+                spatial.isEnabled -> EqualizerConfiguration(null, 0.0, spatial)
+                else -> disabledConfiguration
+            }
+        }
 
     val isEnabled: Boolean
         get() = Settings.shared.equalizerEnabled && (activeProfile != null || selectedConfiguration.preampDb != 0.0)

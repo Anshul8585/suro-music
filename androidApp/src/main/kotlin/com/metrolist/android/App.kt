@@ -212,6 +212,7 @@ class App :
                         }
                         if (onboardingManager.isComplete) startDatabaseDependentServices()
                         runCatching {
+                            com.metrolist.android.config.SuroRemoteConfigManager.initialize(this@App)
                             com.metrolist.android.buddy.SuroBuddyPrefs.recordAppOpened(this@App)
                             com.metrolist.android.buddy.SuroBuddyWorker.scheduleNext(this@App)
                         }
