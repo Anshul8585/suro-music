@@ -47,6 +47,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.scale
+import com.metrolist.shared.ui.theme.SuroColors
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.State
@@ -944,10 +949,21 @@ fun PlayerLikeShareButtons(
                                     color = if (isLiked) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.primary,
                                 ).semantics { contentDescription = likeDesc },
                     ) {
+                        val heartScale = remember { Animatable(1f) }
+                        LaunchedEffect(isLiked) {
+                            if (isLiked) {
+                                heartScale.snapTo(0.86f)
+                                heartScale.animateTo(1.24f, spring(dampingRatio = 0.42f, stiffness = Spring.StiffnessMedium))
+                                heartScale.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow))
+                            } else {
+                                heartScale.animateTo(1f)
+                            }
+                        }
                         Icon(
                             if (isLiked) MetrolistIcons.Default.Favorite else MetrolistIcons.Outlined.FavoriteBorder,
                             contentDescription = null,
-                            modifier = Modifier.size(iconSize),
+                            tint = if (isLiked) SuroColors.GoldLight else androidx.compose.material3.LocalContentColor.current,
+                            modifier = Modifier.size(iconSize).scale(heartScale.value),
                         )
                     }
                 },

@@ -481,7 +481,7 @@ private fun HomeFloatingActions(
         visible = visibleState.value,
         enter = fadeIn() + slideInVertically { it / 2 },
         exit = fadeOut() + slideOutVertically { it / 2 },
-        modifier = modifier.padding(bottom = bottomInsetState.value),
+        modifier = modifier.padding(bottom = bottomInsetState.value + 16.dp),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),

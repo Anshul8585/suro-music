@@ -42,6 +42,13 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.ui.graphics.drawscope.rotate
+import com.metrolist.shared.ui.theme.SuroColors
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -193,6 +200,13 @@ fun MiniPlayer(
     val sensitivityFactor = (173f - Settings.shared.swipeSensitivity.coerceIn(0f, 100f)) / 100f
     val swipeThreshold = with(LocalDensity.current) { 80.dp.toPx() } * sensitivityFactor
     val progress = { if (durationMs > 0L) (positionMs().toFloat() / durationMs).coerceIn(0f, 1f) else 0f }
+    val borderTransition = rememberInfiniteTransition(label = "suroMiniPlayerBorder")
+    val borderAngle by borderTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Restart),
+        label = "suroMiniPlayerAngle",
+    )
 
     PlayerSheetSurface(
         modifier =
@@ -250,10 +264,36 @@ fun MiniPlayer(
         border =
             BorderStroke(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                color = if (isPlaying) Color.Transparent else SuroColors.Divider.copy(alpha = 0.55f),
             ),
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .drawWithContent {
+                        drawContent()
+                        if (isPlaying) {
+                            val strokePx = 1.2.dp.toPx()
+                            val cr = cornerRadius.toPx()
+                            rotate(degrees = borderAngle, pivot = center) {
+                                drawRoundRect(
+                                    brush =
+                                        Brush.sweepGradient(
+                                            0.0f to SuroColors.Divider.copy(alpha = 0.28f),
+                                            0.25f to SuroColors.Accent.copy(alpha = 0.36f),
+                                            0.50f to SuroColors.GoldLight.copy(alpha = 0.42f),
+                                            0.75f to SuroColors.Brass.copy(alpha = 0.38f),
+                                            1.0f to SuroColors.Divider.copy(alpha = 0.28f),
+                                            center = center,
+                                        ),
+                                    cornerRadius = CornerRadius(cr, cr),
+                                    style = Stroke(width = strokePx),
+                                )
+                            }
+                        }
+                    },
+        ) {
             if (useBlur) {
                 if (!supportsNativeBlur()) {
                     BlurredArtworkBackground(

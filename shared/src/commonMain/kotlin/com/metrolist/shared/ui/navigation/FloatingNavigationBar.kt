@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -96,12 +97,26 @@ private fun <T> FloatingNavigationBar(
     val pillItems = items.filter { it.key != separateKey }
     val separateItem = items.firstOrNull { it.key == separateKey }
 
-    Row(
+    Box(
         modifier =
             modifier
+                .fillMaxWidth()
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        0.0f to androidx.compose.ui.graphics.Color.Transparent,
+                        0.32f to androidx.compose.ui.graphics.Color(0x52050807),
+                        0.68f to androidx.compose.ui.graphics.Color(0xAD050807),
+                        1.0f to androidx.compose.ui.graphics.Color(0xDB050807),
+                    ),
+                ),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+    Row(
+        modifier =
+            Modifier
                 .wrapContentWidth()
                 .windowInsetsPadding(ShortNavigationBarDefaults.windowInsets)
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -156,6 +171,7 @@ private fun <T> FloatingNavigationBar(
                 }
             }
         }
+    }
     }
 }
 

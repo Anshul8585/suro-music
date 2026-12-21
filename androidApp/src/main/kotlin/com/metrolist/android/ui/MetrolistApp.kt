@@ -1545,7 +1545,13 @@ fun MetrolistApp(
                                             ) {
                                                 val topBarTitle: @Composable () -> Unit = {
                                                     if (displayedTopBarRoute == Screen.Home) {
-                                                        SuroBrandLockup()
+                                                        val introOverlayActive by SuroIntroHandoffState.isIntroOverlayActive.collectAsState()
+                                                        val brandAlpha by androidx.compose.animation.core.animateFloatAsState(
+                                                            targetValue = if (introOverlayActive) 0f else 1f,
+                                                            animationSpec = androidx.compose.animation.core.tween(220),
+                                                            label = "suroBrandHandoffAlpha",
+                                                        )
+                                                        SuroBrandLockup(modifier = Modifier.graphicsLayer { alpha = brandAlpha })
                                                     } else {
                                                         AppTitleWithUpdateWarning(
                                                             title =
@@ -1679,11 +1685,25 @@ fun MetrolistApp(
                                                     }
                                                 }
                                                 if (useFloatingTopBar) {
-                                                    FloatingTopAppBar(
-                                                        title = topBarTitle,
-                                                        subtitle = topBarSubtitle,
-                                                        actions = topBarActions,
-                                                    )
+                                                    Box(modifier = Modifier.fillMaxWidth()) {
+                                                        Box(
+                                                            modifier =
+                                                                Modifier
+                                                                    .fillMaxWidth()
+                                                                    .height(72.dp)
+                                                                    .background(
+                                                                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                                                                            colors = listOf(Color(0xC7050807), Color.Transparent),
+                                                                        ),
+                                                                    ),
+                                                        )
+                                                        FloatingTopAppBar(
+                                                            title = topBarTitle,
+                                                            subtitle = topBarSubtitle,
+                                                            scrollBehavior = topAppBarScrollBehavior,
+                                                            actions = topBarActions,
+                                                        )
+                                                    }
                                                 } else {
                                                     TopAppBar(
                                                         expandedHeight = TabTopBarHeight,

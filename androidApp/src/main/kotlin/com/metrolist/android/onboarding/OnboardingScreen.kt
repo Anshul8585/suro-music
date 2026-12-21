@@ -115,7 +115,14 @@ internal fun OnboardingScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(SuroColors.Background),
+                .background(SuroColors.Background)
+                .background(
+                    Brush.radialGradient(
+                        0.0f to SuroColors.Brass.copy(alpha = 0.09f),
+                        0.45f to SuroColors.Accent.copy(alpha = 0.07f),
+                        1.0f to Color.Transparent,
+                    ),
+                ),
     ) {
         Column(
             modifier =

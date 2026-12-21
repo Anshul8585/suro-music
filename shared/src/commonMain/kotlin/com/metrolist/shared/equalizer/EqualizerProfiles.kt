@@ -102,7 +102,7 @@ data class EqualizerConfiguration(
     val preampDb: Double,
 ) {
     val isIdentity: Boolean
-        get() = preampDb == 0.0 && (profile == null || (profile.preamp == 0.0 && profile.bands.all { it.isIdentity() }))
+        get() = !Suro4DAudioState.isActive && preampDb == 0.0 && (profile == null || (profile.preamp == 0.0 && profile.bands.all { it.isIdentity() }))
 }
 
 enum class EqualizerPreset(

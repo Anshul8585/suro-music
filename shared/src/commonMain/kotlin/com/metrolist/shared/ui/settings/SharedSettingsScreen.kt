@@ -619,6 +619,11 @@ private fun SettingsHomeList(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(if (query.isBlank()) 16.dp else 4.dp),
     ) {
+        if (query.isBlank()) {
+            item("suro_studio_header") {
+                SuroSettingsStudioHeaderCard(modifier = Modifier.padding(horizontal = 16.dp))
+            }
+        }
         item("search") {
             SettingsSearchField(
                 query = query,
@@ -645,6 +650,56 @@ private fun SettingsHomeList(
                     query = query,
                     onResultSelected = onSearchResultSelected,
                     modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SuroSettingsStudioHeaderCard(modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = com.metrolist.shared.ui.theme.SuroColors.SurfaceGlass,
+        border = androidx.compose.foundation.BorderStroke(1.dp, com.metrolist.shared.ui.theme.SuroColors.Divider.copy(alpha = 0.72f)),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "SURO STUDIO",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = com.metrolist.shared.ui.theme.SuroColors.GoldLight,
+                )
+                Text(
+                    text = "Suro Music • v14.1.8",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = com.metrolist.shared.ui.theme.SuroColors.TextPrimary,
+                )
+                Text(
+                    text = "Obsidian Olive • 16D Audio • Suro Buddy",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = com.metrolist.shared.ui.theme.SuroColors.TextSecondary,
+                )
+            }
+            Box(
+                modifier =
+                    Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(com.metrolist.shared.ui.theme.SuroColors.SurfaceRaised)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    text = "HI-RES",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = com.metrolist.shared.ui.theme.SuroColors.Accent,
                 )
             }
         }

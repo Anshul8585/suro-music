@@ -159,9 +159,9 @@ private fun EqualizerProfileDialog(
     ) {
         Surface(
             shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            color = com.metrolist.shared.ui.theme.SuroColors.SurfaceGlass,
             tonalElevation = 2.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.78f)),
+            border = BorderStroke(1.dp, com.metrolist.shared.ui.theme.SuroColors.Divider.copy(alpha = 0.75f)),
             modifier = Modifier.heightIn(max = 600.dp),
         ) {
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {

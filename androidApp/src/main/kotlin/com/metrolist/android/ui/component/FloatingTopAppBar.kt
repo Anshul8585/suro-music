@@ -31,6 +31,8 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -38,7 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
 
-private val FloatingBarElementSize = 48.dp
+private val FloatingBarElementSize = 40.dp
 private val FloatingBarElementShadow = 4.dp
 
 /** Modifier that makes any 48dp action (such as the account button) look like a floating circle. */
@@ -96,27 +98,33 @@ fun FloatingTopAppBar(
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: @Composable () -> Unit = {},
+    scrollBehavior: TopAppBarScrollBehavior? = null,
     actions: @Composable RowScope.() -> Unit,
 ) {
+    val collapseFraction = scrollBehavior?.state?.collapsedFraction?.coerceIn(0f, 1f) ?: 0f
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
+                .graphicsLayer {
+                    translationY = -collapseFraction * 72.dp.toPx()
+                    alpha = (1f - collapseFraction * 1.15f).coerceIn(0f, 1f)
+                }
                 .windowInsetsPadding(TopAppBarDefaults.windowInsets.exclude(WindowInsets.captionBar))
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
             modifier = Modifier.weight(1f).height(FloatingBarElementSize),
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.90f),
+            color = com.metrolist.shared.ui.theme.SuroColors.SurfaceGlass,
             contentColor = MaterialTheme.colorScheme.onSurface,
             shadowElevation = FloatingBarElementShadow,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
+            border = BorderStroke(1.dp, com.metrolist.shared.ui.theme.SuroColors.GoldLight.copy(alpha = 0.16f)),
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 20.dp),
+                modifier = Modifier.padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 title()

@@ -528,8 +528,8 @@ fun SpeedDialGridItem(
                         val gradientEnd = (size.height - if (multilineSongTitle) captionHeightPx else 0).coerceAtLeast(1f)
                         val scrim =
                             Brush.verticalGradient(
-                                colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f)),
-                                startY = if (multilineSongTitle) 0f else size.height / 2f,
+                                colors = listOf(Color.Transparent, Color(0xE60B100E)),
+                                startY = if (multilineSongTitle) size.height * 0.35f else size.height * 0.55f,
                                 endY = gradientEnd,
                             )
                         onDrawBehind { drawRect(scrim) }

@@ -140,8 +140,8 @@ fun SleepTimerDialog(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.78f)),
+            color = com.metrolist.shared.ui.theme.SuroColors.SurfaceGlass,
+            border = BorderStroke(1.dp, com.metrolist.shared.ui.theme.SuroColors.Divider.copy(alpha = 0.75f)),
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),

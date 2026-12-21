@@ -164,7 +164,7 @@ fun SuroEmblemIcon(
 @Composable
 fun SuroBrandLockup(
     modifier: Modifier = Modifier,
-    emblemSize: Dp = 34.dp,
+    emblemSize: Dp = 30.dp,
 ) {
     Row(
         modifier = modifier,
@@ -172,15 +172,16 @@ fun SuroBrandLockup(
         horizontalArrangement = Arrangement.Start,
     ) {
         SuroEmblemIcon(size = emblemSize)
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(7.dp))
         Text(
             text = "SURO",
             maxLines = 1,
+            softWrap = false,
             style =
                 MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.Bold,
-                    fontSize = 19.5.sp,
-                    letterSpacing = 2.2.sp,
+                    fontSize = 17.sp,
+                    letterSpacing = 1.4.sp,
                     brush =
                         Brush.verticalGradient(
                             colorStops =

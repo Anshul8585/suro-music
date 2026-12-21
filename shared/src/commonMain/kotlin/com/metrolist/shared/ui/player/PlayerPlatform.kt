@@ -100,6 +100,9 @@ interface PlayerPlatform {
     fun lyricsShareAction(viewModel: PlayerViewModel): ((String) -> Unit)? = null
 
     @Composable
+    fun rememberStoryImageSharer(): (suspend (ImageBitmap, String) -> Unit)? = null
+
+    @Composable
     fun LyricsMenu(
         viewModel: PlayerViewModel,
         onDismiss: () -> Unit,

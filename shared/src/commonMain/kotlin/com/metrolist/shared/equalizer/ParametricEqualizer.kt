@@ -50,6 +50,7 @@ class ParametricEqualizer(
     var gainReductionDb = 0.0
         private set
     private var processingBuffer = DoubleArray((initialBufferFrames * channelCount).coerceAtLeast(1))
+    private val suro4DEngine = Suro4DAudioEngine()
 
     fun update(profile: EqualizerProfile?): Boolean {
         if (profile !== this.profile) {
@@ -127,7 +128,7 @@ class ParametricEqualizer(
 
     /** PCM16 cannot overshoot full scale, but an existing limiter hold or release must finish. */
     fun canBypassPcm16(outputGainDb: Double = 0.0): Boolean =
-        activeFilters.isEmpty() && preampGain == 1.0 && outputGainDb == 0.0 &&
+        !Suro4DAudioState.isActive && activeFilters.isEmpty() && preampGain == 1.0 && outputGainDb == 0.0 &&
             peakEnvelope <= LIMITER_CEILING && sustainedOverloadRatio == 0.0
 
     /** Unity float PCM can bypass DSP when the limiter is idle and every sample stays within full scale. */
@@ -144,6 +145,9 @@ class ParametricEqualizer(
         if (processingBuffer.size < count) processingBuffer = DoubleArray(count)
         for (i in 0 until count) processingBuffer[i] = samples[i] / 32768.0
         filterBuffer(count)
+        if (channelCount >= 2) {
+            suro4DEngine.processInterleaved(processingBuffer, count / channelCount, channelCount, sampleRate)
+        }
         limitFrames(count, outputGain, identityConfig)
         for (i in 0 until count) {
             val y = processingBuffer[i] * 32768.0
@@ -174,6 +178,9 @@ class ParametricEqualizer(
         if (processingBuffer.size < count) processingBuffer = DoubleArray(count)
         for (i in 0 until count) processingBuffer[i] = samples[i].toDouble()
         filterBuffer(count)
+        if (channelCount >= 2) {
+            suro4DEngine.processInterleaved(processingBuffer, count / channelCount, channelCount, sampleRate)
+        }
         limitFrames(count, outputGain, identityConfig)
         for (i in 0 until count) {
             val y = processingBuffer[i]
@@ -296,6 +303,7 @@ class ParametricEqualizer(
     }
 
     fun reset() {
+        suro4DEngine.reset()
         state.forEach { it.fill(0.0) }
         peakEnvelope = 0.0
         peakHoldFrames = 0

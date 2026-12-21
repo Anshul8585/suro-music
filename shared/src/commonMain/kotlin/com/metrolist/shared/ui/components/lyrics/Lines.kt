@@ -904,7 +904,9 @@ internal fun InlineLyricsLine(
     val staggerDurationMs = (750 + staggerDelayMs).toInt()
     val scaleStaggerDurationMs = (800 + staggerDelayMs * 2).toInt()
     val targetScale =
-        if (isActive || !isAutoScrollEnabled || isSelectionMode) {
+        if (isActive) {
+            1.03f
+        } else if (!isAutoScrollEnabled || isSelectionMode) {
             1.0f
         } else if (isLrcSynced) {
             when (distance) {

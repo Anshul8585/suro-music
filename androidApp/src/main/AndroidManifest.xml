@@ -832,5 +832,13 @@
                 <action android:name="android.intent.action.MEDIA_BUTTON" />
             </intent-filter>
         </receiver>
+        <receiver
+            android:name="com.metrolist.android.buddy.SuroBuddyReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="app.suro.music.action.SURO_BUDDY_DISMISSED" />
+                <action android:name="app.suro.music.action.SURO_BUDDY_OPENED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

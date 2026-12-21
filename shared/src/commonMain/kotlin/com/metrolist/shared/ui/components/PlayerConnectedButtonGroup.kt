@@ -78,6 +78,9 @@ fun PlayerConnectedButtonGroup(
     isCasting: Boolean = false,
     onDeviceConnectClick: (() -> Unit)? = null,
     isDeviceConnectActive: Boolean = false,
+    onSuro4DClick: (() -> Unit)? = null,
+    isSuro4DActive: Boolean = false,
+    suro4DBadge: String? = null,
     touchTarget: Dp = 40.dp,
     sectioned: Boolean = false,
 ) {
@@ -115,6 +118,15 @@ fun PlayerConnectedButtonGroup(
                     contentDescription = stringResource(Res.string.lyrics),
                     onClick = it,
                     checked = isLyricsActive,
+                )
+            },
+            onSuro4DClick?.let {
+                PlayerControlAction(
+                    icon = MetrolistIcons.Outlined.Headphones,
+                    contentDescription = "16D Ultra Audio",
+                    onClick = it,
+                    checked = isSuro4DActive,
+                    text = suro4DBadge?.takeIf { isSuro4DActive },
                 )
             },
             onRepeatClick?.let {

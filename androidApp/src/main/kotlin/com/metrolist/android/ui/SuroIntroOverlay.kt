@@ -180,6 +180,10 @@ private fun DrawScope.draw3DRingHalf(
  *    then unmounts completely.
  */
 @Composable
+object SuroIntroHandoffState {
+    val isIntroOverlayActive = kotlinx.coroutines.flow.MutableStateFlow(false)
+}
+
 fun SuroIntroOverlay(
     onboardingComplete: Boolean = true,
     onDocked: () -> Unit = {},
@@ -289,9 +293,15 @@ fun SuroIntroOverlay(
 
     val density = LocalDensity.current
     val statusTopPx = with(density) { WindowInsets.statusBars.asPaddingValues().calculateTopPadding().toPx() }
-    val dockLogoXPx = with(density) { 33.dp.toPx() }
-    val dockLogoYPx = statusTopPx + with(density) { 34.dp.toPx() }
-    val dockWordStartPx = with(density) { 60.dp.toPx() }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        SuroIntroHandoffState.isIntroOverlayActive.value = true
+        onDispose {
+            SuroIntroHandoffState.isIntroOverlayActive.value = false
+        }
+    }
+    val dockLogoXPx = with(density) { 41.dp.toPx() }
+    val dockLogoYPx = statusTopPx + with(density) { 28.dp.toPx() }
+    val dockWordStartPx = with(density) { 63.dp.toPx() }
 
     val p = clampF(tIntro / 3.05f)
     val m = easeInOutCubic(morphT)

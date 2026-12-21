@@ -108,6 +108,9 @@ internal fun PlayerBottomControls(
     onVideoClick: (() -> Unit)? = null,
     isVideoActive: Boolean = false,
     isVideoEnabled: Boolean = true,
+    onSuro4DClick: (() -> Unit)? = null,
+    isSuro4DActive: Boolean = false,
+    suro4DBadge: String? = null,
     onCollapse: (() -> Unit)? = null,
     showSleepTimerButton: Boolean = true,
     // Drops the space kept for a drag handle that only TV draws.
@@ -258,6 +261,9 @@ internal fun PlayerBottomControls(
                     onVideoClick = onVideoClick,
                     isVideoActive = isVideoActive,
                     isVideoEnabled = isVideoEnabled,
+                    onSuro4DClick = onSuro4DClick,
+                    isSuro4DActive = isSuro4DActive,
+                    suro4DBadge = suro4DBadge,
                     touchTarget = touchTarget,
                 )
             }

@@ -7,6 +7,11 @@
 
 package com.metrolist.shared.ui.player
 
+import com.metrolist.shared.equalizer.SURO_4D_FEATURE_ENABLED
+import com.metrolist.shared.equalizer.Suro4DAudioState
+import com.metrolist.shared.ui.theme.SuroColors
+import com.metrolist.shared.ui.theme.SuroMotion
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.BoundsTransform
@@ -963,11 +968,14 @@ fun PlayerScreen(
     val queueItems = uiState.queueItems
     val currentQueueIndex = uiState.currentQueueIndex
     val isLiked = currentSong?.isLiked == true
-    var suroPlayerMode by rememberSaveable { mutableStateOf(SuroPlayerMode.MODERN) }
+    val suroPlayerMode by SuroPlayerModeStore.mode.collectAsState()
+    val suro4DMode by Suro4DAudioState.mode.collectAsState()
+    var showSuro4DSheet by remember { mutableStateOf(false) }
+    var showSuroShareSheet by remember { mutableStateOf(false) }
     // While the previous track stays on screen during an artwork load, song actions would target the next track.
     val displaysPlayingSong = currentSong?.id == uiState.currentSong?.id
     val toggleDisplayedLike = { if (displaysPlayingSong) viewModel.toggleLike() }
-    val shareDisplayedSong = { if (displaysPlayingSong) viewModel.shareSong() }
+    val shareDisplayedSong = { if (displaysPlayingSong) showSuroShareSheet = true }
     val copyDisplayedSongLink: (() -> Unit) -> Unit = { onCopied ->
         if (displaysPlayingSong && viewModel.copySongLink() != null) onCopied()
     }
@@ -2374,6 +2382,7 @@ fun PlayerScreen(
                                                     FilledIconButton(
                                                         onClick = {
                                                             hapticManager.perform(HapticEvent.PRESS)
+                                                            bottomSheetState.collapseSoft()
                                                             onClose()
                                                         },
                                                         shapes = IconButtonDefaults.shapes(shape = CircleShape),
@@ -2385,7 +2394,8 @@ fun PlayerScreen(
                                                         modifier =
                                                             Modifier
                                                                 .align(Alignment.CenterStart)
-                                                                .size(36.dp)
+                                                                .zIndex(2f)
+                                                                .size(48.dp)
                                                                 .then(
                                                                     if (useLightClassicActionColors) {
                                                                         Modifier
@@ -2402,7 +2412,7 @@ fun PlayerScreen(
                                                     }
 
                                                     Row(
-                                                        modifier = Modifier.align(Alignment.CenterEnd),
+                                                        modifier = Modifier.align(Alignment.CenterEnd).zIndex(2f),
                                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                                         verticalAlignment = Alignment.CenterVertically,
                                                     ) {
@@ -2551,7 +2561,7 @@ fun PlayerScreen(
                                                 ) {
                                                     SuroPlayerModePill(
                                                         mode = suroPlayerMode,
-                                                        onSelect = { suroPlayerMode = it },
+                                                        onSelect = { SuroPlayerModeStore.setMode(it) },
                                                         modifier =
                                                             Modifier
                                                                 .align(Alignment.CenterHorizontally)
@@ -2656,7 +2666,36 @@ fun PlayerScreen(
                                                                 bottomSheetState.isCollapsed
                                                         )
                                                     ) {
-                                                        when (suroPlayerMode) {
+                                                        Box(
+                                                            modifier =
+                                                                Modifier
+                                                                    .fillMaxWidth()
+                                                                    .background(
+                                                                        Brush.radialGradient(
+                                                                            colors =
+                                                                                listOf(
+                                                                                    SuroColors.Brass.copy(alpha = 0.14f),
+                                                                                    SuroColors.Accent.copy(alpha = 0.08f),
+                                                                                    Color.Transparent,
+                                                                                ),
+                                                                        ),
+                                                                        shape = RoundedCornerShape(32.dp),
+                                                                    ),
+                                                            contentAlignment = Alignment.Center,
+                                                        ) {
+                                                        AnimatedContent(
+                                                            targetState = suroPlayerMode,
+                                                            transitionSpec = {
+                                                                (fadeIn(tween(SuroMotion.ComponentMs, easing = SuroMotion.EaseOutExpo)) +
+                                                                    scaleIn(
+                                                                        initialScale = 0.96f,
+                                                                        animationSpec = tween(SuroMotion.ComponentMs, easing = SuroMotion.EaseOutExpo),
+                                                                    )) togetherWith
+                                                                    fadeOut(tween(SuroMotion.MicroMs, easing = SuroMotion.EaseOutExpo))
+                                                            },
+                                                            label = "suroStageMorph",
+                                                        ) { activeStageMode ->
+                                                        when (activeStageMode) {
                                                             SuroPlayerMode.VINTAGE -> {
                                                                 SuroVinylStage(
                                                                     isPlaying = uiState.isPlaying,
@@ -2674,39 +2713,20 @@ fun PlayerScreen(
                                                                 }
                                                             }
 
-                                                            SuroPlayerMode.CLASSIC -> {
-                                                                val classicShape = RoundedCornerShape(16.dp)
-                                                                with(sharedTransitionScope) {
-                                                                    Box(
-                                                                        modifier =
-                                                                            Modifier
-                                                                                .sharedElement(
-                                                                                    sharedContentState =
-                                                                                        rememberSharedContentState(
-                                                                                            ALBUM_ART_SHARED_KEY,
-                                                                                        ),
-                                                                                    animatedVisibilityScope = this@AnimatedContent,
-                                                                                    boundsTransform = albumArtBoundsTransform,
-                                                                                    clipInOverlayDuringTransition = OverlayClip(classicShape),
-                                                                                ).aspectRatio(1f)
-                                                                                .clip(classicShape)
-                                                                                .border(
-                                                                                    1.dp,
-                                                                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f),
-                                                                                    classicShape,
-                                                                                ),
-                                                                    ) {
-                                                                        CrossfadeArtwork(
-                                                                            animate = LocalPlayerContentActive.current,
-                                                                            currentUrl = currentSong.displayThumbnail,
-                                                                            nextUrl = crossfadeNextArtworkUrl,
-                                                                            progress = artworkCrossfadeProgress,
-                                                                            contentDescription = stringResource(Res.string.album_art),
-                                                                            modifier = Modifier.fillMaxSize(),
-                                                                            contentScale = ContentScale.Crop,
-                                                                        )
-                                                                        if (!uiState.isLyricsVisible) artworkOverlay(Modifier.fillMaxSize())
-                                                                    }
+                                                            SuroPlayerMode.CASSETTE -> {
+                                                                SuroCassetteStage(
+                                                                    isPlaying = uiState.isPlaying,
+                                                                    modifier = Modifier.fillMaxWidth(),
+                                                                ) {
+                                                                    CrossfadeArtwork(
+                                                                        animate = LocalPlayerContentActive.current,
+                                                                        currentUrl = currentSong.displayThumbnail,
+                                                                        nextUrl = crossfadeNextArtworkUrl,
+                                                                        progress = artworkCrossfadeProgress,
+                                                                        contentDescription = stringResource(Res.string.album_art),
+                                                                        modifier = Modifier.fillMaxSize(),
+                                                                        contentScale = ContentScale.Crop,
+                                                                    )
                                                                 }
                                                             }
 
@@ -2744,6 +2764,8 @@ fun PlayerScreen(
                                                                     }
                                                                 }
                                                             }
+                                                        }
+                                                        }
                                                         }
                                                     }
                                                     if (showVideoSurface || prepareVideoSurface) {
@@ -3383,6 +3405,17 @@ fun PlayerScreen(
                                                     },
                                                 isVideoActive = isVideoModeActive,
                                                 isVideoEnabled = !isVideoModeResolving,
+                                                onSuro4DClick =
+                                                    if (SURO_4D_FEATURE_ENABLED && !isListenTogetherGuest) {
+                                                        {
+                                                            hapticManager.perform(HapticEvent.PRESS)
+                                                            showSuro4DSheet = true
+                                                        }
+                                                    } else {
+                                                        null
+                                                    },
+                                                isSuro4DActive = suro4DMode.isEnabled,
+                                                suro4DBadge = suro4DMode.badge,
                                                 onCollapse = onClose.takeIf { playerActionsAtBottom },
                                                 // The player menu also opens the sleep timer.
                                                 showSleepTimerButton = !playerActionsAtBottom,
@@ -3467,6 +3500,37 @@ fun PlayerScreen(
                         )
                     ) {
                         LoadingScreen()
+                    }
+
+                    if (showSuro4DSheet) {
+                        platform.ModalSheet(
+                            onDismissRequest = { showSuro4DSheet = false },
+                        ) {
+                            Suro4DAudioSheetContent(
+                                onDismiss = { showSuro4DSheet = false },
+                            )
+                        }
+                    }
+
+                    if (showSuroShareSheet && currentSong != null) {
+                        val storySharer = platform.rememberStoryImageSharer()
+                        val artistDisplay = currentSong.artists.joinToString(", ") { it.name }.ifBlank { "Suro Music" }
+                        platform.ModalSheet(
+                            onDismissRequest = { showSuroShareSheet = false },
+                        ) {
+                            SuroShareSheetContent(
+                                songTitle = currentSong.title,
+                                artistName = artistDisplay,
+                                artworkUrl = currentSong.displayThumbnail,
+                                onShareRichLink = { viewModel.shareSong() },
+                                onCopyLink = { onCopied -> copyDisplayedSongLink(onCopied) },
+                                onShareStoryImage =
+                                    storySharer?.let { sharer ->
+                                        { bitmap -> sharer(bitmap, currentSong.title) }
+                                    },
+                                onDismiss = { showSuroShareSheet = false },
+                            )
+                        }
                     }
 
                     if (showDeviceConnectSheet) {
