@@ -33,26 +33,45 @@ class SuroBuddyWorker(
     override suspend fun doWork(): Result {
         val ctx = applicationContext
         try {
-            if (!SuroBuddyPrefs.isEnabled(ctx)) return Result.success()
+            com.metrolist.android.config.SuroRemoteConfigFetcher.loadCached(ctx)
+            if (!SuroBuddyPrefs.isEnabled(ctx) || !com.metrolist.shared.config.SuroRemoteConfig.isBuddyAllowed) {
+                return Result.success()
+            }
 
             val now = Calendar.getInstance()
+            val remoteBuddy = com.metrolist.shared.config.SuroRemoteConfig.current.buddy
+            val effectiveDailyCap =
+                (remoteBuddy.dailyCapOverride ?: SuroBuddyPrefs.getDailyCap(ctx)).coerceIn(0, 10)
             val shouldSkip =
                 SuroBuddyEngine.isQuietHours(now) ||
                     SuroBuddyPrefs.isInSmartBackoff(ctx, now.timeInMillis) ||
                     SuroBuddyPrefs.isAppInForeground ||
                     isAudioCurrentlyPlaying(ctx) ||
-                    SuroBuddyPrefs.getSentTodayCount(ctx, now) >= SuroBuddyPrefs.getDailyCap(ctx)
+                    SuroBuddyPrefs.getSentTodayCount(ctx, now) >= effectiveDailyCap
 
             if (!shouldSkip && hasNotificationPermission(ctx)) {
-                val notification = SuroBuddyEngine.pickNotification(ctx, now)
+                val liveCandidate =
+                    remoteBuddy.liveMessages
+                        .filter { it.id.isNotBlank() && it.title.isNotBlank() && it.body.isNotBlank() }
+                        .takeIf { it.isNotEmpty() && kotlin.random.Random.nextFloat() < 0.35f }
+                        ?.random()
+                        ?.let { msg ->
+                            SuroNotification(
+                                id = "live_${msg.id}",
+                                title = msg.title,
+                                body = msg.body,
+                                bucket = NotificationBucket.entries.first(),
+                            )
+                        }
+                val notification = liveCandidate ?: SuroBuddyEngine.pickNotification(ctx, now)
                 if (notification != null) {
                     postBuddyNotification(ctx, notification)
                     SuroBuddyPrefs.recordSent(ctx, notification.id, now)
                 }
             }
         } finally {
-            if (SuroBuddyPrefs.isEnabled(ctx)) {
-                scheduleNext(ctx)
+            if (SuroBuddyPrefs.isEnabled(ctx) && com.metrolist.shared.config.SuroRemoteConfig.isBuddyAllowed) {
+                scheduleNext(ctx, fromWorker = true)
             }
         }
         return Result.success()
@@ -142,17 +161,33 @@ class SuroBuddyWorker(
             }
         }
 
-        fun scheduleNext(context: Context) {
+        fun scheduleNext(
+            context: Context,
+            fromWorker: Boolean = false,
+        ) {
             if (!SuroBuddyPrefs.isEnabled(context)) return
             ensureChannel(context)
-            val delayMinutes = SuroBuddyEngine.computeNextDelayMinutes()
+            val isFirstEverPing = SuroBuddyPrefs.getRecentSentIds(context).isEmpty()
+            val delayMinutes =
+                if (isFirstEverPing && !fromWorker) {
+                    kotlin.random.Random.nextLong(20L, 36L)
+                } else {
+                    SuroBuddyEngine.computeNextDelayMinutes()
+                }
             val request =
                 OneTimeWorkRequestBuilder<SuroBuddyWorker>()
                     .setInitialDelay(delayMinutes, TimeUnit.MINUTES)
                     .build()
+            // CRITICAL: When rescheduling from inside a running worker, KEEP would drop the new work!
+            val policy =
+                if (fromWorker) {
+                    ExistingWorkPolicy.APPEND_OR_REPLACE
+                } else {
+                    ExistingWorkPolicy.KEEP
+                }
             WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
                 WORK_NAME,
-                ExistingWorkPolicy.KEEP,
+                policy,
                 request,
             )
         }

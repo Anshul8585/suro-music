@@ -178,6 +178,21 @@ class MainActivity : ComponentActivity() {
             recovery.capture(error)
         }
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            app.onboardingManager.isComplete &&
+            androidx.core.content.ContextCompat.checkSelfPermission(
+                this,
+                android.Manifest.permission.POST_NOTIFICATIONS,
+            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            runCatching {
+                androidx.core.app.ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+                    1419,
+                )
+            }
+        }
         lifecycleScope.launch {
             recovery.report.collect { id -> if (id != null) showStartupRecovery() }
         }
@@ -322,7 +337,9 @@ class MainActivity : ComponentActivity() {
             val windowFocused = LocalWindowInfo.current.isWindowFocused
             val visualWorkActive = remember { MutableStateFlow(lifecycleState.isAtLeast(Lifecycle.State.STARTED)) }
             SideEffect {
-                visualWorkActive.value = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
+                val started = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
+                visualWorkActive.value = started
+                com.metrolist.android.buddy.SuroBuddyPrefs.isAppInForeground = started
             }
             CompositionLocalProvider(
                 LocalStartupPresentation provides startupPresentation,

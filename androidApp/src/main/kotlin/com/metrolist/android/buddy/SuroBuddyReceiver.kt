@@ -1,5 +1,5 @@
 /*
- * Suro Music — Suro Buddy v4 Dismiss / Smart Backoff Receiver
+ * Suro Music — Suro Buddy v4 Dismiss / Smart Backoff & Boot Reschedule Receiver
  */
 
 package com.metrolist.android.buddy
@@ -13,6 +13,13 @@ class SuroBuddyReceiver : BroadcastReceiver() {
         when (intent?.action) {
             ACTION_DISMISSED -> SuroBuddyPrefs.recordDismissed(context)
             ACTION_OPENED -> SuroBuddyPrefs.recordAppOpened(context)
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            -> {
+                if (SuroBuddyPrefs.isEnabled(context)) {
+                    SuroBuddyWorker.scheduleNext(context, fromWorker = false)
+                }
+            }
         }
     }
 
