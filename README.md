@@ -1,63 +1,63 @@
-&lt;div style=&quot;display: flex; gap: 1rem; align-items: center;&quot;&gt;
-  &lt;img src=&quot;fastlane/metadata/android/en-US/images/icon.png&quot; alt=&quot;Suro Music app icon&quot; width=&quot;180&quot; height=&quot;180&quot; /&gt;
-  &lt;div&gt;
-    &lt;h1&gt;Suro Music&lt;/h1&gt;
-    &lt;h3&gt;An ad-free, spatial-audio YouTube Music client with Material 3 design — for Android, iOS, and Desktop&lt;/h3&gt;
-    &lt;div style=&quot;display: flex; gap: 0.75rem; flex-wrap: wrap;&quot;&gt;
-      &lt;a href=&quot;https://github.com/Anshul8585/suro-releases/releases/latest&quot;&gt;
-        &lt;img src=&quot;https://img.shields.io/github/v/release/Anshul8585/suro-releases?style=for-the-badge&amp;labelColor=0B100E&amp;color=B0D5C6&quot; alt=&quot;Latest release&quot; /&gt;
-      &lt;/a&gt;
-      &lt;a href=&quot;LICENSE&quot;&gt;
-        &lt;img src=&quot;https://img.shields.io/badge/License-GPL--3.0-B97535?style=for-the-badge&amp;labelColor=0B100E&quot; alt=&quot;License: GPL-3.0&quot; /&gt;
-      &lt;/a&gt;
-      &lt;a href=&quot;https://github.com/Anshul8585/suro-releases/releases&quot;&gt;
-        &lt;img src=&quot;https://img.shields.io/github/downloads/Anshul8585/suro-releases/total?style=for-the-badge&amp;labelColor=0B100E&amp;color=D49A5B&quot; alt=&quot;Total downloads&quot; /&gt;
-      &lt;/a&gt;
-    &lt;/div&gt;
-  &lt;/div&gt;
-&lt;/div&gt;
+<div style="display: flex; gap: 1rem; align-items: center;">
+  <img src="fastlane/metadata/android/en-US/images/icon.png" alt="Suro Music app icon" width="180" height="180" />
+  <div>
+    <h1>Suro Music</h1>
+    <h3>An ad-free, spatial-audio YouTube Music client with Material 3 design — for Android, iOS, and Desktop</h3>
+    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+      <a href="https://github.com/Anshul8585/suro-releases/releases/latest">
+        <img src="https://img.shields.io/github/v/release/Anshul8585/suro-releases?style=for-the-badge&labelColor=0B100E&color=B0D5C6" alt="Latest release" />
+      </a>
+      <a href="LICENSE">
+        <img src="https://img.shields.io/badge/License-GPL--3.0-B97535?style=for-the-badge&labelColor=0B100E" alt="License: GPL-3.0" />
+      </a>
+      <a href="https://github.com/Anshul8585/suro-releases/releases">
+        <img src="https://img.shields.io/github/downloads/Anshul8585/suro-releases/total?style=for-the-badge&labelColor=0B100E&color=D49A5B" alt="Total downloads" />
+      </a>
+    </div>
+  </div>
+</div>
 
 <br>
 
 > [!WARNING]
-> &lt;details&gt;
->   &lt;summary&gt;The use of Suro Music to access YouTube Music may violate YouTube&#39;s Terms of Service.&lt;/summary&gt;
->   &lt;p&gt;You use Suro Music at your own risk. You are solely responsible for any consequences. Suro Music and its contributors are not liable for damages, claims, or actions against your account. While there are no known reports of account bans, this does not guarantee your account&#39;s safety.&lt;/p&gt;
-> &lt;/details&gt;
+> <details>
+>   <summary>The use of Suro Music to access YouTube Music may violate YouTube's Terms of Service.</summary>
+>   <p>You use Suro Music at your own risk. You are solely responsible for any consequences. Suro Music and its contributors are not liable for damages, claims, or actions against your account. While there are no known reports of account bans, this does not guarantee your account's safety.</p>
+> </details>
 >
 > YouTube Music is region-restricted. If the service is unavailable in your region, you will need a [VPN or proxy in a supported region](https://one.one.one.one/) to use the app. [Changing your DNS](https://developers.cloudflare.com/1.1.1.1/setup/) can also bypass certain blocks.
 
-&lt;div align=&quot;center&quot;&gt;
+<div align="center">
 
 ## Screenshots
 
-&lt;!-- Replace the PNGs in fastlane/metadata/android/en-US/images/ with your latest Suro Music captures --&gt;
+<!-- Replace the PNGs in fastlane/metadata/android/en-US/images/ with your latest Suro Music captures -->
 
-&lt;h3&gt;Android&lt;/h3&gt;
+<h3>Android</h3>
 
-&lt;img src=&quot;fastlane/metadata/android/en-US/images/phoneScreenshots/android-1.png&quot; alt=&quot;Suro Music Android - Home screen&quot; width=&quot;30%&quot; /&gt;
-&lt;img src=&quot;fastlane/metadata/android/en-US/images/phoneScreenshots/android-2.png&quot; alt=&quot;Suro Music Android - Library screen&quot; width=&quot;30%&quot; /&gt;
-&lt;img src=&quot;fastlane/metadata/android/en-US/images/phoneScreenshots/android-3.png&quot; alt=&quot;Suro Music Android - Recognize music screen&quot; width=&quot;30%&quot; /&gt;
-&lt;img src=&quot;fastlane/metadata/android/en-US/images/phoneScreenshots/android-4.png&quot; alt=&quot;Suro Music Android - Listen together screen&quot; width=&quot;30%&quot; /&gt;
-&lt;img src=&quot;fastlane/metadata/android/en-US/images/phoneScreenshots/android-5.png&quot; alt=&quot;Suro Music Android - Player screen&quot; width=&quot;30%&quot; /&gt;
-&lt;img src=&quot;fastlane/metadata/android/en-US/images/phoneScreenshots/android-6.png&quot; alt=&quot;Suro Music Android - Lyrics screen&quot; width=&quot;30%&quot; /&gt;
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/android-1.png" alt="Suro Music Android - Home screen" width="30%" />
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/android-2.png" alt="Suro Music Android - Library screen" width="30%" />
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/android-3.png" alt="Suro Music Android - Recognize music screen" width="30%" />
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/android-4.png" alt="Suro Music Android - Listen together screen" width="30%" />
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/android-5.png" alt="Suro Music Android - Player screen" width="30%" />
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/android-6.png" alt="Suro Music Android - Lyrics screen" width="30%" />
 
-&lt;h3&gt;iOS&lt;/h3&gt;
+<h3>iOS</h3>
 
-&lt;img src=&quot;fastlane/metadata/android/en-US/images/phoneScreenshots/ios/ios-1.png&quot; alt=&quot;Suro Music iOS - Home screen&quot; width=&quot;30%&quot; /&gt;
-&lt;img src=&quot;fastlane/metadata/android/en-US/images/phoneScreenshots/ios/ios-2.png&quot; alt=&quot;Suro Music iOS - Library screen&quot; width=&quot;30%&quot; /&gt;
-&lt;img src=&quot;fastlane/metadata/android/en-US/images/phoneScreenshots/ios/ios-3.png&quot; alt=&quot;Suro Music iOS - Listen together screen&quot; width=&quot;30%&quot; /&gt;
-&lt;img src=&quot;fastlane/metadata/android/en-US/images/phoneScreenshots/ios/ios-4.png&quot; alt=&quot;Suro Music iOS - Player screen&quot; width=&quot;30%&quot; /&gt;
-&lt;img src=&quot;fastlane/metadata/android/en-US/images/phoneScreenshots/ios/ios-5.png&quot; alt=&quot;Suro Music iOS - Artist screen&quot; width=&quot;30%&quot; /&gt;
-&lt;img src=&quot;fastlane/metadata/android/en-US/images/phoneScreenshots/ios/ios-6.png&quot; alt=&quot;Suro Music iOS - Account menu&quot; width=&quot;30%&quot; /&gt;
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/ios/ios-1.png" alt="Suro Music iOS - Home screen" width="30%" />
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/ios/ios-2.png" alt="Suro Music iOS - Library screen" width="30%" />
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/ios/ios-3.png" alt="Suro Music iOS - Listen together screen" width="30%" />
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/ios/ios-4.png" alt="Suro Music iOS - Player screen" width="30%" />
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/ios/ios-5.png" alt="Suro Music iOS - Artist screen" width="30%" />
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/ios/ios-6.png" alt="Suro Music iOS - Account menu" width="30%" />
 
-&lt;h3&gt;Desktop&lt;/h3&gt;
+<h3>Desktop</h3>
 
-&lt;img src=&quot;fastlane/metadata/android/en-US/images/Screenshots/desktop-1.png&quot; alt=&quot;Suro Music Desktop - Home screen&quot; width=&quot;30%&quot; /&gt;
-&lt;img src=&quot;fastlane/metadata/android/en-US/images/Screenshots/desktop-2.png&quot; alt=&quot;Suro Music Desktop - Library screen&quot; width=&quot;30%&quot; /&gt;
-&lt;img src=&quot;fastlane/metadata/android/en-US/images/Screenshots/desktop-3.png&quot; alt=&quot;Suro Music Desktop - Player screen&quot; width=&quot;30%&quot; /&gt;
+<img src="fastlane/metadata/android/en-US/images/Screenshots/desktop-1.png" alt="Suro Music Desktop - Home screen" width="30%" />
+<img src="fastlane/metadata/android/en-US/images/Screenshots/desktop-2.png" alt="Suro Music Desktop - Library screen" width="30%" />
+<img src="fastlane/metadata/android/en-US/images/Screenshots/desktop-3.png" alt="Suro Music Desktop - Player screen" width="30%" />
 
-&lt;/div&gt;
+</div>
 
 ## Features
 
@@ -79,33 +79,33 @@
 - **Canvas & Visual Customization** — looping canvas from Apple Music, Spotify, and YouTube Music, plus custom player, miniplayer, thumbnail, and background styles
 - **Content Filters** — filters for AI-generated tracks, explicit-only, and SFW-only playback
 
-&lt;div align=&quot;center&quot;&gt;
+<div align="center">
 
 ## Download Now
 
-&lt;h3&gt;Android&lt;/h3&gt;
-&lt;p&gt;&lt;sub&gt;Android 7+ · Signed APK via GitHub Releases&lt;/sub&gt;&lt;/p&gt;
-&lt;p&gt;
-  &lt;a href=&quot;https://github.com/Anshul8585/suro-releases/releases/latest&quot;&gt;
-    &lt;img alt=&quot;Download the latest Suro Music Android APK&quot; src=&quot;assets/badges/platform/android-stable.svg&quot;&gt;
-  &lt;/a&gt;
-  &lt;a href=&quot;https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Anshul8585/suro-releases/&quot;&gt;
-    &lt;img alt=&quot;Add Suro Music to Obtainium&quot; src=&quot;assets/badges/platform/store-obtainium.svg&quot;&gt;
-  &lt;/a&gt;
-&lt;/p&gt;
+<h3>Android</h3>
+<p><sub>Android 7+ · Signed APK via GitHub Releases</sub></p>
+<p>
+  <a href="https://github.com/Anshul8585/suro-releases/releases/latest">
+    <img alt="Download the latest Suro Music Android APK" src="assets/badges/platform/android-stable.svg">
+  </a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Anshul8585/suro-releases/">
+    <img alt="Add Suro Music to Obtainium" src="assets/badges/platform/store-obtainium.svg">
+  </a>
+</p>
 
-&lt;h3&gt;iOS&lt;/h3&gt;
-&lt;p&gt;&lt;sub&gt;iPhone &amp; iPad · iOS 15+ · Sideload with AltStore, SideStore, TrollStore, or Sideloadly&lt;/sub&gt;&lt;/p&gt;
-&lt;p&gt;
-  &lt;a href=&quot;https://github.com/Anshul8585/suro-releases/releases/latest&quot;&gt;
-    &lt;img alt=&quot;Download the Suro Music iOS IPA&quot; src=&quot;assets/badges/platform/ios-ipa.svg&quot;&gt;
-  &lt;/a&gt;
-&lt;/p&gt;
+<h3>iOS</h3>
+<p><sub>iPhone & iPad · iOS 15+ · Sideload with AltStore, SideStore, TrollStore, or Sideloadly</sub></p>
+<p>
+  <a href="https://github.com/Anshul8585/suro-releases/releases/latest">
+    <img alt="Download the Suro Music iOS IPA" src="assets/badges/platform/ios-ipa.svg">
+  </a>
+</p>
 
-&lt;h3&gt;Desktop (Windows · macOS · Linux)&lt;/h3&gt;
-&lt;p&gt;&lt;sub&gt;Check the &lt;a href=&quot;https://github.com/Anshul8585/suro-releases/releases&quot;&gt;Releases page&lt;/a&gt; for available desktop builds, or build directly from source with Gradle.&lt;/sub&gt;&lt;/p&gt;
+<h3>Desktop (Windows · macOS · Linux)</h3>
+<p><sub>Check the <a href="https://github.com/Anshul8585/suro-releases/releases">Releases page</a> for available desktop builds, or build directly from source with Gradle.</sub></p>
 
-&lt;/div&gt;
+</div>
 
 ## Special Thanks & Attribution
 
@@ -113,7 +113,7 @@ Suro Music is built on top of open-source foundations and community projects.
 
 | Project | Contribution |
 | :--- | :--- |
-| [Metrolist](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2FMetrolistGroup%2FMetrolist) | Upstream open-source Kotlin Multiplatform foundation (GPL-3.0) |
+| [Metrolist](https://github.com/MetrolistGroup/Metrolist) | Upstream open-source Kotlin Multiplatform foundation (GPL-3.0) |
 | [InnerTubeX](https://github.com/MetrolistGroup/innertubex) | YouTube Music streaming engine |
 | [MusicRecognizer](https://github.com/aleksey-saenko/MusicRecognizer) | Music recognition through the Shazam API |
 | Lyprio & LRCLIB | Time-synced lyrics providers |
@@ -124,9 +124,9 @@ Suro Music is built on top of open-source foundations and community projects.
 >
 > Suro Music is an independent open-source project and is not affiliated with, funded, authorized, or endorsed by YouTube, Google LLC, or any third-party music service. All trademarks, service marks, and intellectual property rights belong to their respective owners.
 
-&lt;div align=&quot;center&quot;&gt;
+<div align="center">
 
-**Crafted by [Anshul Raj](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2FAnshul8585)**  
-Built with Kotlin Multiplatform & Compose Multiplatform · Licensed under [GPL-3.0](https://www.google.com/search?q=LICENSE)
+**Crafted by [Anshul Raj](https://github.com/Anshul8585)**  
+Built with Kotlin Multiplatform & Compose Multiplatform · Licensed under [GPL-3.0](LICENSE)
 
-&lt;/div&gt;
+</div>
