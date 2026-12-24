@@ -119,6 +119,7 @@ data class SuroPassSnapshot(
     val cooldownUntilMs: Long = 0L,
     val config: SuroPassConfig = SuroPassConfig(),
     val isAdmin: Boolean = false,
+    val isLifetimePass: Boolean = false,
     val memberNumber: Int = 0,
     val streakMonths: Int = 0,
     val isFromCache: Boolean = false,
@@ -126,7 +127,7 @@ data class SuroPassSnapshot(
 ) {
     val isSignedIn: Boolean get() = !uid.isNullOrBlank()
     val hasPassAccess: Boolean
-        get() = isAdmin || tier == SuroPassTier.TRIAL || tier == SuroPassTier.ACTIVE_PASS
+        get() = isAdmin || isLifetimePass || tier == SuroPassTier.TRIAL || tier == SuroPassTier.ACTIVE_PASS
     val ogBadgeText: String?
         get() {
             if (memberNumber <= 0) return null

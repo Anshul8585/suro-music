@@ -104,13 +104,15 @@ fun AccountMenu(
             Spacer(Modifier.height(8.dp))
             val passSubtitle =
                 when {
-                    passSnapshot.isAdmin -> "Owner Access • Unlimited"
+                    passSnapshot.isAdmin -> "Owner Access • Permanent ✦"
+                    passSnapshot.isLifetimePass -> "Lifetime Pass • Permanent ✦"
                     passSnapshot.tier == SuroPassTier.ACTIVE_PASS -> "Active Pass • ${passSnapshot.daysLeft}d left"
                     passSnapshot.tier == SuroPassTier.TRIAL -> "Free Trial • ${passSnapshot.daysLeft}d left"
                     else -> "Free Core • Upgrade for Themes, 16D & Studio"
                 }
             val isExpiringSoon =
                 !passSnapshot.isAdmin &&
+                    !passSnapshot.isLifetimePass &&
                     (passSnapshot.tier == SuroPassTier.ACTIVE_PASS || passSnapshot.tier == SuroPassTier.TRIAL) &&
                     passSnapshot.daysLeft in 1..3
             val badgeLabel =

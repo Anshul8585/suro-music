@@ -92,6 +92,16 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+    // Permanent Lifetime Pass grants keyed by lowercase email: user can check own email, Admin full control.
+    match /lifetime_grants/{emailId} {
+      allow get: if isAdmin() || (
+        isSignedIn()
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() == emailId
+      );
+      allow list, write: if isAdmin();
+    }
+
     // Single-use Pass Keys: authenticated single-doc get + atomic redemption, Admin full control.
     match /pass_keys/{code} {
       allow get: if isSignedIn();

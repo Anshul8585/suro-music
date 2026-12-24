@@ -87,6 +87,8 @@ fun SuroAdminDashboardSheet(
     var userResults by remember { mutableStateOf<List<SuroOrderRepository.AdminUserRecord>>(emptyList()) }
     var passKeys by remember { mutableStateOf<List<SuroOrderRepository.AdminPassKeyRecord>>(emptyList()) }
     var keyDurationDays by remember { mutableStateOf("30") }
+    var lifetimeEmailInput by remember { mutableStateOf("") }
+    var lifetimeGrants by remember { mutableStateOf<List<SuroOrderRepository.AdminLifetimeGrantRecord>>(emptyList()) }
 
     // Tab 3 state
     var upiId by remember(passSnapshot.config) { mutableStateOf(passSnapshot.config.upiId) }
@@ -117,6 +119,10 @@ fun SuroAdminDashboardSheet(
             SuroOrderRepository
                 .fetchPassKeysAsAdmin(context)
                 .onSuccess { passKeys = it }
+                .onFailure { feedbackMessage = it.message }
+            SuroOrderRepository
+                .fetchLifetimeGrantsAsAdmin(context)
+                .onSuccess { lifetimeGrants = it }
                 .onFailure { feedbackMessage = it.message }
             isBusy = false
         }
@@ -320,6 +326,108 @@ fun SuroAdminDashboardSheet(
                 }
 
                 AdminTab.USERS_KEYS -> {
+                    Text(
+                        text = "PERMANENT LIFETIME PASS (BY GMAIL)",
+                        color = SuroColors.GoldLight,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.8.sp,
+                    )
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        color = SuroColors.SurfaceRaised,
+                        border = BorderStroke(1.dp, SuroColors.Brass.copy(alpha = 0.55f)),
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "arlegend887@gmail.com",
+                                    color = SuroColors.GoldLight,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                SuroPassBrassBadge(text = "OWNER • PERMANENT ✦")
+                            }
+                            SuroPassTextField(
+                                value = lifetimeEmailInput,
+                                onValueChange = { lifetimeEmailInput = it },
+                                label = "Add VIP Gmail (works even before first sign-in)",
+                                placeholder = "friend@gmail.com",
+                            )
+                            SuroPassPrimaryButton(
+                                text = "Grant Permanent Pass ✦",
+                                enabled = !isBusy && lifetimeEmailInput.isNotBlank(),
+                                onClick = {
+                                    scope.launch {
+                                        isBusy = true
+                                        SuroOrderRepository
+                                            .grantLifetimePassByEmailAsAdmin(context, lifetimeEmailInput)
+                                            .onSuccess { grantedEmail ->
+                                                feedbackMessage = "Permanent Lifetime Pass granted to $grantedEmail ✦"
+                                                lifetimeEmailInput = ""
+                                                reloadUsersAndKeys()
+                                            }.onFailure {
+                                                feedbackMessage = it.message ?: "Could not grant permanent pass."
+                                                isBusy = false
+                                            }
+                                    }
+                                },
+                            )
+                            lifetimeGrants.forEach { grant ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = grant.email,
+                                            color = SuroColors.TextPrimary,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Medium,
+                                        )
+                                        Text(
+                                            text = "Permanent VIP • Active",
+                                            color = SuroColors.Sage,
+                                            fontSize = 10.sp,
+                                        )
+                                    }
+                                    Text(
+                                        text = "Revoke",
+                                        color = SuroColors.Brass,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier =
+                                            Modifier.clickable(enabled = !isBusy) {
+                                                scope.launch {
+                                                    isBusy = true
+                                                    SuroOrderRepository
+                                                        .revokeLifetimePassByEmailAsAdmin(context, grant.email)
+                                                        .onSuccess {
+                                                            feedbackMessage = "Revoked permanent pass for ${grant.email}."
+                                                            reloadUsersAndKeys()
+                                                        }.onFailure {
+                                                            feedbackMessage = it.message
+                                                            isBusy = false
+                                                        }
+                                                }
+                                            },
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    SuroPassSectionDivider()
+
                     Text(
                         text = "SEARCH USER PASS STATUS",
                         color = SuroColors.TextSecondary,

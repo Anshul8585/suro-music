@@ -106,6 +106,7 @@ object SuroPassManager {
 
                     val email = user.email?.trim()?.lowercase()
                     val isAdmin = isSuroAdminEmail(email)
+                    val isLifetimePass = isAdmin || SuroOrderRepository.isEmailLifetimeGranted(firestore, email)
                     val passExpiresAtMs = userSnap.getLong("passExpiresAtMs") ?: 0L
                     val trialExpiresAtMs = userSnap.getLong("trialExpiresAtMs") ?: 0L
                     val trialClaimed = (userSnap.getBoolean("trialClaimed") ?: false) || cache.isLocalTrialClaimed(deviceHash)
@@ -116,13 +117,13 @@ object SuroPassManager {
                     val (tier, expiryMs) =
                         SuroTierResolver.resolveTierAndExpiry(
                             isSignedIn = true,
-                            isAdmin = isAdmin,
+                            isAdmin = isAdmin || isLifetimePass,
                             passExpiresAtMs = passExpiresAtMs,
                             trialExpiresAtMs = trialExpiresAtMs,
                             trialClaimed = trialClaimed,
                             nowMs = nowMs,
                         )
-                    val maxDevices = SuroDeviceSyncPolicy.maxDevicesForTier(tier, isAdmin, remoteConfig)
+                    val maxDevices = SuroDeviceSyncPolicy.maxDevicesForTier(tier, isAdmin || isLifetimePass, remoteConfig)
                     val devices = syncCurrentDevice(firestore, user.uid, deviceHash, maxDevices, nowMs)
 
                     val orders = SuroOrderRepository.fetchOrdersForUserInternal(firestore, user.uid)
@@ -160,6 +161,7 @@ object SuroPassManager {
                             cooldownUntilMs = maxOf(userCooldownMs, orderCooldownMs),
                             config = remoteConfig,
                             isAdmin = isAdmin,
+                            isLifetimePass = isLifetimePass,
                             memberNumber = memberNumber,
                             streakMonths = streakMonths,
                             isFromCache = false,
@@ -181,6 +183,7 @@ object SuroPassManager {
                                 if (isSuroAdminEmail(user.email)) remoteConfig.passMaxDevices else remoteConfig.freeMaxDevices,
                             config = remoteConfig,
                             isAdmin = isSuroAdminEmail(user.email),
+                            isLifetimePass = isSuroAdminEmail(user.email),
                             isFromCache = true,
                         )
                     mutablePassState.value = fallback
@@ -410,10 +413,11 @@ object SuroPassManager {
         val nowMs = System.currentTimeMillis()
         val passExpiry = if (cached.tier == SuroPassTier.ACTIVE_PASS) cached.expiryTimestampMs else 0L
         val trialExpiry = if (cached.tier == SuroPassTier.TRIAL) cached.expiryTimestampMs else 0L
+        val permanent = cached.isAdmin || cached.isLifetimePass
         val (tier, expiryMs) =
             SuroTierResolver.resolveTierAndExpiry(
                 isSignedIn = true,
-                isAdmin = cached.isAdmin,
+                isAdmin = permanent,
                 passExpiresAtMs = passExpiry,
                 trialExpiresAtMs = trialExpiry,
                 trialClaimed = cached.trialClaimed,
@@ -423,7 +427,7 @@ object SuroPassManager {
             tier = tier,
             expiryTimestampMs = expiryMs,
             daysLeft = SuroTierResolver.computeDaysLeft(expiryMs, nowMs),
-            maxDevices = SuroDeviceSyncPolicy.maxDevicesForTier(tier, cached.isAdmin, cached.config),
+            maxDevices = SuroDeviceSyncPolicy.maxDevicesForTier(tier, permanent, cached.config),
             isFromCache = true,
         )
     }

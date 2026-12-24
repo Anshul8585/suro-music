@@ -14,6 +14,7 @@ object SuroOrderRepository {
     private const val COLLECTION_ORDERS = "orders"
     private const val COLLECTION_USERS = "users"
     private const val COLLECTION_PASS_KEYS = "pass_keys"
+    private const val COLLECTION_LIFETIME_GRANTS = "lifetime_grants"
     private const val COLLECTION_CONFIG = "suro_config"
     private const val DOC_PASS_CONFIG = "pass"
 
@@ -374,6 +375,13 @@ object SuroOrderRepository {
         val createdAtMs: Long,
     )
 
+    data class AdminLifetimeGrantRecord(
+        val email: String,
+        val grantedBy: String,
+        val grantedAtMs: Long,
+        val active: Boolean,
+    )
+
     suspend fun denyOrderAsAdmin(
         context: Context,
         orderId: String,
@@ -550,6 +558,110 @@ object SuroOrderRepository {
                 Unit
             }
         }
+    }
+
+    suspend fun fetchLifetimeGrantsAsAdmin(context: Context): Result<List<AdminLifetimeGrantRecord>> {
+        val admin = SuroAuthManager.currentUserOrNull(context)
+        if (!isSuroAdminEmail(admin?.email)) {
+            return Result.failure(SecurityException("Admin access denied."))
+        }
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                FirebaseFirestore
+                    .getInstance()
+                    .collection(COLLECTION_LIFETIME_GRANTS)
+                    .limit(100)
+                    .get()
+                    .await()
+                    .documents
+                    .mapNotNull { doc ->
+                        val active = doc.getBoolean("active") ?: true
+                        if (!active) return@mapNotNull null
+                        AdminLifetimeGrantRecord(
+                            email = doc.getString("email")?.trim()?.lowercase()?.ifBlank { doc.id } ?: doc.id,
+                            grantedBy = doc.getString("grantedBy").orEmpty(),
+                            grantedAtMs = doc.getLong("grantedAtMs") ?: 0L,
+                            active = true,
+                        )
+                    }.sortedByDescending { it.grantedAtMs }
+            }
+        }
+    }
+
+    suspend fun grantLifetimePassByEmailAsAdmin(
+        context: Context,
+        rawEmail: String,
+    ): Result<String> {
+        val admin = SuroAuthManager.currentUserOrNull(context)
+        if (!isSuroAdminEmail(admin?.email)) {
+            return Result.failure(SecurityException("Admin access denied."))
+        }
+        val normalized = rawEmail.trim().lowercase()
+        if (!normalized.contains("@") || !normalized.substringAfter("@").contains(".") || normalized.length < 6) {
+            return Result.failure(IllegalArgumentException("Enter a valid Gmail address."))
+        }
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                FirebaseFirestore
+                    .getInstance()
+                    .collection(COLLECTION_LIFETIME_GRANTS)
+                    .document(normalized)
+                    .set(
+                        mapOf(
+                            "email" to normalized,
+                            "active" to true,
+                            "grantedBy" to admin?.email.orEmpty().trim().lowercase(),
+                            "grantedAtMs" to System.currentTimeMillis(),
+                            "grantedAt" to FieldValue.serverTimestamp(),
+                        ),
+                        SetOptions.merge(),
+                    ).await()
+                normalized
+            }
+        }
+    }
+
+    suspend fun revokeLifetimePassByEmailAsAdmin(
+        context: Context,
+        rawEmail: String,
+    ): Result<Unit> {
+        val admin = SuroAuthManager.currentUserOrNull(context)
+        if (!isSuroAdminEmail(admin?.email)) {
+            return Result.failure(SecurityException("Admin access denied."))
+        }
+        val normalized = rawEmail.trim().lowercase()
+        if (isSuroAdminEmail(normalized)) {
+            return Result.failure(IllegalArgumentException("Owner account is permanently active."))
+        }
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                FirebaseFirestore
+                    .getInstance()
+                    .collection(COLLECTION_LIFETIME_GRANTS)
+                    .document(normalized)
+                    .delete()
+                    .await()
+                Unit
+            }
+        }
+    }
+
+    internal suspend fun isEmailLifetimeGranted(
+        firestore: FirebaseFirestore,
+        email: String?,
+    ): Boolean {
+        val normalized = email?.trim()?.lowercase().orEmpty()
+        if (normalized.isBlank()) return false
+        if (isSuroAdminEmail(normalized)) return true
+        return runCatching {
+            val snap =
+                firestore
+                    .collection(COLLECTION_LIFETIME_GRANTS)
+                    .document(normalized)
+                    .get()
+                    .await()
+            snap.exists() && (snap.getBoolean("active") ?: true)
+        }.getOrDefault(false)
     }
 
     internal suspend fun fetchOrdersForUserInternal(
