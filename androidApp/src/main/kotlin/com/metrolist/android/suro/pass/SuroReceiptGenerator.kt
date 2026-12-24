@@ -310,7 +310,7 @@ object SuroReceiptGenerator {
                 textAlign = Paint.Align.CENTER
                 letterSpacing = 0.14f
             }
-        canvas.drawText("SURO MUSIC • v14.2.0", centerX, height - 96f, footerPaint)
+        canvas.drawText("SURO MUSIC • SURO PASS", centerX, height - 96f, footerPaint)
         return bitmap
     }
 

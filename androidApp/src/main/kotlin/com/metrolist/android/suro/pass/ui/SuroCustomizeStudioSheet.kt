@@ -626,23 +626,48 @@ fun SuroCustomizeStudioSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                SuroPassSecondaryButton(
-                    text = "Reset Default",
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        SuroCustomizationStore.resetToDefault(context)
-                        previewTheme = SuroPaidThemes.ObsidianOlive
-                        previewFont = SuroPassFontId.MANROPE_DEFAULT
-                        previewIntro = SuroPassIntroId.OBSIDIAN_ORBIT
-                        previewIcon = SuroPassIconId.DEFAULT
-                        previewBadge = SuroProfileBadgeId.NONE
-                        previewRing = false
-                        previewHaptic = SuroHapticStyle.OFF
-                        previewPresetId = null
-                        editingSlotIndex = null
-                        statusNotice = "Restored Obsidian Olive defaults."
-                    },
-                )
+                if (previewTheme.isPassOnly && !hasPassAccess) {
+                    val smoothDismiss = LocalSuroSheetDismiss.current ?: onDismiss
+                    SuroPassSecondaryButton(
+                        text = "Try 60s Live ✦",
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            val chosenTheme = previewTheme
+                            val started =
+                                com.metrolist.shared.suro.SuroPassGate.startLiveTaste(
+                                    feature = SuroGatedFeature.PAID_THEMES,
+                                    label = chosenTheme.displayName,
+                                    onApply = { SuroCustomizationState.activeTheme = chosenTheme },
+                                    onRevert = {
+                                        if (!com.metrolist.shared.suro.SuroPassGate.hasPassAccess.value) {
+                                            SuroCustomizationState.activeTheme = SuroPaidThemes.ObsidianOlive
+                                        }
+                                    },
+                                )
+                            if (started) {
+                                smoothDismiss()
+                            }
+                        },
+                    )
+                } else {
+                    SuroPassSecondaryButton(
+                        text = "Reset Default",
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            SuroCustomizationStore.resetToDefault(context)
+                            previewTheme = SuroPaidThemes.ObsidianOlive
+                            previewFont = SuroPassFontId.MANROPE_DEFAULT
+                            previewIntro = SuroPassIntroId.OBSIDIAN_ORBIT
+                            previewIcon = SuroPassIconId.DEFAULT
+                            previewBadge = SuroProfileBadgeId.NONE
+                            previewRing = false
+                            previewHaptic = SuroHapticStyle.OFF
+                            previewPresetId = null
+                            editingSlotIndex = null
+                            statusNotice = "Restored Obsidian Olive defaults."
+                        },
+                    )
+                }
                 SuroPassPrimaryButton(
                     text = if (previewUsesPass && !hasPassAccess) "Unlock & Apply ✦" else "Apply Changes",
                     modifier = Modifier.weight(1.35f),

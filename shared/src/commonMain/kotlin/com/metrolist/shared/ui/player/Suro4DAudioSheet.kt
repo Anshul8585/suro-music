@@ -63,6 +63,7 @@ internal fun Suro4DAudioSheetContent(
 ) {
     val activeMode by Suro4DAudioState.mode.collectAsState()
     val hasPassAccess by SuroPassGate.hasPassAccess.collectAsState()
+    val activeTaste by SuroPassGate.activeTaste.collectAsState()
     val haptics = rememberMetrolistHaptics()
 
     Column(
@@ -183,8 +184,22 @@ internal fun Suro4DAudioSheetContent(
                                     Suro4DMode.THEATRE -> SuroGatedFeature.AUDIO_16D
                                     Suro4DMode.LIVE -> SuroGatedFeature.AUDIO_LIVE
                                 }
-                            if (gatedFeature == null || SuroPassGate.requireAccess(gatedFeature)) {
+                            if (gatedFeature == null || hasPassAccess) {
                                 Suro4DAudioState.setMode(mode)
+                            } else {
+                                val previousMode = Suro4DAudioState.currentMode.let { prev ->
+                                    if (prev == Suro4DMode.THEATRE || prev == Suro4DMode.LIVE) Suro4DMode.STUDIO else prev
+                                }
+                                SuroPassGate.startLiveTaste(
+                                    feature = gatedFeature,
+                                    label = mode.badge,
+                                    onApply = { Suro4DAudioState.setMode(mode) },
+                                    onRevert = {
+                                        if (!SuroPassGate.hasPassAccess.value) {
+                                            Suro4DAudioState.setMode(previousMode)
+                                        }
+                                    },
+                                )
                             }
                         },
                 shape = RoundedCornerShape(18.dp),

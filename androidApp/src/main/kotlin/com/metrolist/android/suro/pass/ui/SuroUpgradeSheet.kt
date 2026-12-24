@@ -156,9 +156,14 @@ fun SuroUpgradeSheet(
 
             // Two 18dp elevated plan selector cards
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val monthlyPerDay = config.monthlyPriceInr.toDouble() / config.monthlyDays.coerceAtLeast(1)
+                val quarterlyPerDay = config.quarterlyPriceInr.toDouble() / config.quarterlyDays.coerceAtLeast(1)
+                val quarterlySavings = ((config.monthlyPriceInr * 3) - config.quarterlyPriceInr).coerceAtLeast(0)
+                val quarterlyPerDayText = String.format(java.util.Locale.US, "%.2f", kotlin.math.floor(quarterlyPerDay * 100.0) / 100.0)
+                val monthlyPerDayText = String.format(java.util.Locale.US, "%.2f", monthlyPerDay)
                 SuroPlanCard(
                     title = "Monthly Pass",
-                    subtitle = "${config.monthlyDays} days · All studio themes, audio & 3 phones",
+                    subtitle = "${config.monthlyDays} days · ₹$monthlyPerDayText/day · All themes, 16D & 3 phones",
                     priceLabel = "₹${config.monthlyPriceInr}",
                     badge = null,
                     selected = selectedPlan == SuroPassPlan.MONTHLY,
@@ -166,11 +171,32 @@ fun SuroUpgradeSheet(
                 )
                 SuroPlanCard(
                     title = "Quarterly Pass",
-                    subtitle = "${config.quarterlyDays} days · Best value for daily listeners",
+                    subtitle =
+                        if (quarterlySavings > 0) {
+                            "${config.quarterlyDays} days · Only ₹$quarterlyPerDayText/day • Save ₹$quarterlySavings"
+                        } else {
+                            "${config.quarterlyDays} days · Only ₹$quarterlyPerDayText/day • Best value"
+                        },
                     priceLabel = "₹${config.quarterlyPriceInr}",
-                    badge = "BEST VALUE",
+                    badge = "MOST POPULAR",
                     selected = selectedPlan == SuroPassPlan.QUARTERLY,
                     onClick = { selectedPlan = SuroPassPlan.QUARTERLY },
+                )
+            }
+
+            // OG Founder Scarcity Strip
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = SuroColors.Brass.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, SuroColors.Brass.copy(alpha = 0.45f)),
+            ) {
+                Text(
+                    text = "✦ Early supporters lock a permanent OG Member #001–#100 badge on their profile & receipts",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = SuroColors.GoldLight,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
                 )
             }
 

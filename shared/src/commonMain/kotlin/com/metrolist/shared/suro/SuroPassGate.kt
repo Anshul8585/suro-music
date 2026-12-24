@@ -1,8 +1,14 @@
 package com.metrolist.shared.suro
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 /**
  * Suro Pass exclusive features gated across shared player UI and Android screens.
@@ -115,15 +121,76 @@ enum class SuroGatedFeature(
 /**
  * Single KMP-safe entitlement bridge synced from Android's SuroPassManager.
  */
+data class SuroLiveTasteSession(
+    val feature: SuroGatedFeature,
+    val label: String,
+    val remainingSeconds: Int,
+)
+
 object SuroPassGate {
+    private val tasteScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val usedTasteFeatures = mutableSetOf<SuroGatedFeature>()
+    private var tasteJob: Job? = null
+
     private val _hasPassAccess = MutableStateFlow(false)
     val hasPassAccess: StateFlow<Boolean> = _hasPassAccess.asStateFlow()
 
     private val _pendingUnlockFeature = MutableStateFlow<SuroGatedFeature?>(null)
     val pendingUnlockFeature: StateFlow<SuroGatedFeature?> = _pendingUnlockFeature.asStateFlow()
 
+    private val _activeTaste = MutableStateFlow<SuroLiveTasteSession?>(null)
+    val activeTaste: StateFlow<SuroLiveTasteSession?> = _activeTaste.asStateFlow()
+
     fun updateAccess(hasAccess: Boolean) {
         _hasPassAccess.value = hasAccess
+        if (hasAccess) {
+            tasteJob?.cancel()
+            tasteJob = null
+            _activeTaste.value = null
+        }
+    }
+
+    /**
+     * Grants a one-time-per-session 60-second live taste of a Pass feature (e.g., 16D Audio or Paid Theme),
+     * then smoothly reverts and opens the contextual unlock sheet unless Pass was activated in the meantime.
+     */
+    fun startLiveTaste(
+        feature: SuroGatedFeature,
+        label: String,
+        durationSeconds: Int = 60,
+        onApply: () -> Unit,
+        onRevert: () -> Unit,
+    ): Boolean {
+        if (_hasPassAccess.value) {
+            onApply()
+            return true
+        }
+        if (feature in usedTasteFeatures) {
+            _pendingUnlockFeature.value = feature
+            return false
+        }
+        usedTasteFeatures.add(feature)
+        tasteJob?.cancel()
+        onApply()
+        val total = durationSeconds.coerceAtLeast(10)
+        _activeTaste.value = SuroLiveTasteSession(feature = feature, label = label, remainingSeconds = total)
+        tasteJob =
+            tasteScope.launch {
+                for (sec in total downTo 1) {
+                    if (_hasPassAccess.value) {
+                        _activeTaste.value = null
+                        return@launch
+                    }
+                    _activeTaste.value = SuroLiveTasteSession(feature = feature, label = label, remainingSeconds = sec)
+                    delay(1000L)
+                }
+                _activeTaste.value = null
+                if (!_hasPassAccess.value) {
+                    onRevert()
+                    _pendingUnlockFeature.value = feature
+                }
+            }
+        return true
     }
 
     /**
