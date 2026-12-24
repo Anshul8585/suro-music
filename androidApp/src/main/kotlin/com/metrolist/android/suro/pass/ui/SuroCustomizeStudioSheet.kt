@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,9 +44,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.android.R
 import com.metrolist.android.suro.pass.SuroCustomizationStore
+import com.metrolist.android.suro.pass.SuroPassHaptics
 import com.metrolist.shared.suro.SuroGatedFeature
 import com.metrolist.shared.ui.theme.SuroColors
+import com.metrolist.shared.ui.theme.SuroCustomVibeSlot
 import com.metrolist.shared.ui.theme.SuroCustomizationState
+import com.metrolist.shared.ui.theme.SuroDayNightSchedule
+import com.metrolist.shared.ui.theme.SuroHapticStyle
 import com.metrolist.shared.ui.theme.SuroPaidThemes
 import com.metrolist.shared.ui.theme.SuroPassFontId
 import com.metrolist.shared.ui.theme.SuroPassIconId
@@ -69,10 +74,12 @@ private enum class StudioTab(val label: String) {
 fun SuroCustomizeStudioSheet(
     hasPassAccess: Boolean,
     userDisplayName: String,
+    ogBadgeText: String? = null,
     onRequestUnlock: (SuroGatedFeature) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val view = LocalView.current
     var activeTab by remember { mutableStateOf(StudioTab.VIBES) }
     var previewTheme by remember { mutableStateOf(SuroCustomizationState.activeTheme) }
     var previewFont by remember { mutableStateOf(SuroCustomizationState.activeFont) }
@@ -80,8 +87,14 @@ fun SuroCustomizeStudioSheet(
     var previewIcon by remember { mutableStateOf(SuroCustomizationState.activeIcon) }
     var previewBadge by remember { mutableStateOf(SuroCustomizationState.activeBadge) }
     var previewRing by remember { mutableStateOf(SuroCustomizationState.brassProfileRingEnabled) }
+    var previewHaptic by remember { mutableStateOf(SuroCustomizationState.activeHapticStyle) }
     var previewPresetId by remember { mutableStateOf<String?>(null) }
+    var editingSlotIndex by remember { mutableStateOf<Int?>(null) }
+    var slotNameDraft by remember { mutableStateOf("") }
     var statusNotice by remember { mutableStateOf<String?>(null) }
+
+    val schedule = SuroCustomizationState.dayNightSchedule
+    val customSlots = SuroCustomizationState.customVibeSlots
 
     val previewUsesPass =
         previewTheme.isPassOnly ||
@@ -89,7 +102,8 @@ fun SuroCustomizeStudioSheet(
             previewIntro.isPassOnly ||
             previewIcon.isPassOnly ||
             previewBadge.isPassOnly ||
-            previewRing
+            previewRing ||
+            previewHaptic.isPassOnly
 
     SuroPassSheetContainer(onDismiss = onDismiss) {
         Column(
@@ -115,6 +129,7 @@ fun SuroCustomizeStudioSheet(
                 badge = previewBadge,
                 brassRing = previewRing,
                 userDisplayName = userDisplayName.ifBlank { "Suro Listener" },
+                ogBadgeText = ogBadgeText,
             )
 
             // 5 Clean Tabs
@@ -144,6 +159,7 @@ fun SuroCustomizeStudioSheet(
                                 .suroPressScale(interaction)
                                 .clip(RoundedCornerShape(999.dp))
                                 .clickable(interactionSource = interaction, indication = null) {
+                                    SuroPassHaptics.performControlTick(view)
                                     activeTab = tab
                                     statusNotice = null
                                 },
@@ -166,6 +182,123 @@ fun SuroCustomizeStudioSheet(
             when (activeTab) {
                 StudioTab.VIBES -> {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        AutoDayNightShiftCard(
+                            schedule = schedule,
+                            hasPassAccess = hasPassAccess,
+                            onToggle = {
+                                SuroPassHaptics.performControlTick(view)
+                                if (!hasPassAccess) {
+                                    onRequestUnlock(SuroGatedFeature.AUTO_DAY_NIGHT_VIBE)
+                                } else {
+                                    val next = schedule.copy(enabled = !schedule.enabled)
+                                    SuroCustomizationStore.updateDayNightSchedule(context, next, hasPassAccess = true)
+                                    previewTheme = SuroCustomizationState.activeTheme
+                                    previewFont = SuroCustomizationState.activeFont
+                                    previewIntro = SuroCustomizationState.activeIntro
+                                    statusNotice =
+                                        if (next.enabled) {
+                                            "Auto Day / Night Shift enabled (6 AM & 8 PM)."
+                                        } else {
+                                            "Auto Day / Night Shift paused."
+                                        }
+                                }
+                            },
+                            onCycleDayPreset = {
+                                SuroPassHaptics.performControlTick(view)
+                                if (!hasPassAccess) {
+                                    onRequestUnlock(SuroGatedFeature.AUTO_DAY_NIGHT_VIBE)
+                                } else {
+                                    val presets = SuroVibePresets.all
+                                    val cur = presets.indexOfFirst { it.presetId == schedule.dayPresetId }.coerceAtLeast(0)
+                                    val nextPreset = presets[(cur + 1) % presets.size]
+                                    SuroCustomizationStore.updateDayNightSchedule(
+                                        context,
+                                        schedule.copy(dayPresetId = nextPreset.presetId),
+                                        hasPassAccess = true,
+                                    )
+                                    statusNotice = "Day Vibe set to ${nextPreset.name}."
+                                }
+                            },
+                            onCycleNightPreset = {
+                                SuroPassHaptics.performControlTick(view)
+                                if (!hasPassAccess) {
+                                    onRequestUnlock(SuroGatedFeature.AUTO_DAY_NIGHT_VIBE)
+                                } else {
+                                    val presets = SuroVibePresets.all
+                                    val cur = presets.indexOfFirst { it.presetId == schedule.nightPresetId }.coerceAtLeast(0)
+                                    val nextPreset = presets[(cur + 1) % presets.size]
+                                    SuroCustomizationStore.updateDayNightSchedule(
+                                        context,
+                                        schedule.copy(nightPresetId = nextPreset.presetId),
+                                        hasPassAccess = true,
+                                    )
+                                    statusNotice = "Night Vibe set to ${nextPreset.name}."
+                                }
+                            },
+                        )
+
+                        SuroPassSectionDivider()
+
+                        Text(
+                            text = "MY CUSTOM VIBES (3 PERSONAL SLOTS)",
+                            color = SuroColors.TextSecondary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 0.9.sp,
+                        )
+                        customSlots.forEach { slot ->
+                            CustomVibeSlotCard(
+                                slot = slot,
+                                hasPassAccess = hasPassAccess,
+                                isEditingName = editingSlotIndex == slot.slotIndex,
+                                nameDraft = slotNameDraft,
+                                onNameDraftChange = { slotNameDraft = it },
+                                onStartSave = {
+                                    SuroPassHaptics.performControlTick(view)
+                                    if (!hasPassAccess) {
+                                        onRequestUnlock(SuroGatedFeature.CUSTOM_VIBE_SLOTS)
+                                    } else {
+                                        editingSlotIndex = slot.slotIndex
+                                        slotNameDraft = slot.name
+                                    }
+                                },
+                                onConfirmSave = {
+                                    SuroPassHaptics.performPrimaryPulse(view)
+                                    SuroCustomizationStore.saveCustomVibeSlot(context, slot.slotIndex, slotNameDraft)
+                                    statusNotice = "Saved current vibe to "${slotNameDraft.trim().ifBlank { slot.name }}"."
+                                    editingSlotIndex = null
+                                },
+                                onCancelSave = { editingSlotIndex = null },
+                                onApplySlot = {
+                                    SuroPassHaptics.performPrimaryPulse(view)
+                                    if (!hasPassAccess) {
+                                        onRequestUnlock(SuroGatedFeature.CUSTOM_VIBE_SLOTS)
+                                    } else {
+                                        val applied = SuroCustomizationStore.applyCustomVibeSlot(context, slot.slotIndex)
+                                        if (applied != null) {
+                                            previewPresetId = null
+                                            previewTheme = SuroCustomizationState.activeTheme
+                                            previewFont = SuroCustomizationState.activeFont
+                                            previewIntro = SuroCustomizationState.activeIntro
+                                            previewIcon = SuroCustomizationState.activeIcon
+                                            previewBadge = SuroCustomizationState.activeBadge
+                                            previewRing = SuroCustomizationState.brassProfileRingEnabled
+                                            statusNotice = "Switched to "${applied.name}"!"
+                                        }
+                                    }
+                                },
+                            )
+                        }
+
+                        SuroPassSectionDivider()
+
+                        Text(
+                            text = "CURATED 1-TAP VIBE PRESETS",
+                            color = SuroColors.TextSecondary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 0.9.sp,
+                        )
                         SuroVibePresets.all.forEach { preset ->
                             val presetTheme = SuroPaidThemes.byId(preset.themeId)
                             val isSelected = previewPresetId == preset.presetId
@@ -383,8 +516,42 @@ fun SuroCustomizeStudioSheet(
                                     )
                                 },
                                 onClick = {
+                                    SuroPassHaptics.performControlTick(view)
                                     previewPresetId = null
                                     previewBadge = badge
+                                },
+                            )
+                        }
+
+                        SuroPassSectionDivider()
+
+                        Text(
+                            text = "TACTILE STUDIO (CUSTOM HAPTICS)",
+                            color = SuroColors.TextSecondary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 0.9.sp,
+                        )
+                        SuroHapticStyle.entries.forEach { style ->
+                            StudioOptionRow(
+                                title = style.displayName,
+                                subtitle = style.tagline,
+                                selected = previewHaptic == style,
+                                locked = style.isPassOnly && !hasPassAccess,
+                                leading = {
+                                    SuroPassBrassBadge(
+                                        text =
+                                            when (style) {
+                                                SuroHapticStyle.OFF -> "OFF"
+                                                SuroHapticStyle.VINYL_CLICK -> "CLICK"
+                                                SuroHapticStyle.SOFT_PULSE -> "PULSE"
+                                            },
+                                    )
+                                },
+                                onClick = {
+                                    SuroPassHaptics.performControlTick(view, overrideStyle = style)
+                                    previewPresetId = null
+                                    previewHaptic = style
                                 },
                             )
                         }
@@ -418,7 +585,9 @@ fun SuroCustomizeStudioSheet(
                         previewIcon = SuroPassIconId.DEFAULT
                         previewBadge = SuroProfileBadgeId.NONE
                         previewRing = false
+                        previewHaptic = SuroHapticStyle.OFF
                         previewPresetId = null
+                        editingSlotIndex = null
                         statusNotice = "Restored Obsidian Olive defaults."
                     },
                 )
@@ -434,7 +603,8 @@ fun SuroCustomizeStudioSheet(
                                     StudioTab.ICONS ->
                                         if (previewIntro.isPassOnly) SuroGatedFeature.CLIMATIC_INTROS else SuroGatedFeature.CUSTOM_ICONS
                                     StudioTab.FONTS -> SuroGatedFeature.CUSTOM_FONTS
-                                    StudioTab.FLEX -> SuroGatedFeature.PROFILE_FLEX
+                                    StudioTab.FLEX ->
+                                        if (previewHaptic.isPassOnly) SuroGatedFeature.TACTILE_HAPTICS else SuroGatedFeature.PROFILE_FLEX
                                 }
                             onRequestUnlock(gated)
                             return@SuroPassPrimaryButton
@@ -449,6 +619,8 @@ fun SuroCustomizeStudioSheet(
                             SuroCustomizationStore.applyIntro(context, previewIntro)
                             SuroCustomizationStore.applyIcon(context, previewIcon)
                             SuroCustomizationStore.applyProfileFlex(context, previewBadge, previewRing)
+                            SuroCustomizationStore.applyHapticStyle(context, previewHaptic)
+                            SuroPassHaptics.performPrimaryPulse(view, overrideStyle = previewHaptic)
                             statusNotice = "Saved your Suro Studio look."
                         }
                     },
@@ -467,6 +639,7 @@ private fun StudioLivePreviewCard(
     badge: SuroProfileBadgeId,
     brassRing: Boolean,
     userDisplayName: String,
+    ogBadgeText: String? = null,
 ) {
     val displayFont = suroDisplayFontFamily(font)
     val uiFont = suroUiFontFamily(font)
@@ -550,6 +723,15 @@ private fun StudioLivePreviewCard(
                             fontSize = 11.sp,
                             color = theme.textSecondary,
                         )
+                        if (!ogBadgeText.isNullOrBlank()) {
+                            Text(
+                                text = ogBadgeText,
+                                fontFamily = uiFont,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = theme.accentPrimary,
+                            )
+                        }
                     }
                 }
             }
@@ -687,3 +869,273 @@ private fun passIconDrawableRes(icon: SuroPassIconId): Int =
         SuroPassIconId.STUDIO_HARDWARE -> R.drawable.ic_pass_studio_hardware
         SuroPassIconId.ZENITH_PRISM -> R.drawable.ic_pass_zenith_prism
     }
+
+
+@Composable
+private fun AutoDayNightShiftCard(
+    schedule: SuroDayNightSchedule,
+    hasPassAccess: Boolean,
+    onToggle: () -> Unit,
+    onCycleDayPreset: () -> Unit,
+    onCycleNightPreset: () -> Unit,
+) {
+    val dayName = SuroVibePresets.all.firstOrNull { it.presetId == schedule.dayPresetId }?.name ?: "Analog Vinyl Cafe"
+    val nightName = SuroVibePresets.all.firstOrNull { it.presetId == schedule.nightPresetId }?.name ?: "Late-Night Velvet"
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = if (schedule.enabled && hasPassAccess) SuroColors.SurfaceHighest else SuroColors.Surface,
+        border =
+            BorderStroke(
+                1.dp,
+                if (schedule.enabled && hasPassAccess) SuroColors.Brass else SuroColors.Divider.copy(alpha = 0.65f),
+            ),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = "Auto Day / Night Shift",
+                            color = SuroColors.GoldLight,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        if (!hasPassAccess) {
+                            SuroPassBrassBadge(text = "PASS ✦")
+                        }
+                    }
+                    Text(
+                        text = "Shifts vibe automatically at 6 AM & 8 PM without restarting",
+                        color = SuroColors.TextSecondary,
+                        fontSize = 11.sp,
+                    )
+                }
+                Surface(
+                    modifier =
+                        Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable(onClick = onToggle),
+                    shape = RoundedCornerShape(999.dp),
+                    color = if (schedule.enabled && hasPassAccess) SuroColors.Brass else SuroColors.SurfaceRaised,
+                    border = BorderStroke(1.dp, if (schedule.enabled && hasPassAccess) SuroColors.GoldLight else SuroColors.Divider),
+                ) {
+                    Text(
+                        text = if (schedule.enabled && hasPassAccess) "ON" else "OFF",
+                        color = if (schedule.enabled && hasPassAccess) SuroColors.Bg else SuroColors.TextSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Surface(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = onCycleDayPreset),
+                    shape = RoundedCornerShape(12.dp),
+                    color = SuroColors.SurfaceRaised,
+                    border = BorderStroke(1.dp, SuroColors.Divider.copy(alpha = 0.7f)),
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                        Text(
+                            text = "DAY (6 AM–8 PM)",
+                            color = SuroColors.TextSecondary,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = dayName,
+                            color = SuroColors.TextPrimary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Surface(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = onCycleNightPreset),
+                    shape = RoundedCornerShape(12.dp),
+                    color = SuroColors.SurfaceRaised,
+                    border = BorderStroke(1.dp, SuroColors.Divider.copy(alpha = 0.7f)),
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                        Text(
+                            text = "NIGHT (8 PM–6 AM)",
+                            color = SuroColors.TextSecondary,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = nightName,
+                            color = SuroColors.GoldLight,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CustomVibeSlotCard(
+    slot: SuroCustomVibeSlot,
+    hasPassAccess: Boolean,
+    isEditingName: Boolean,
+    nameDraft: String,
+    onNameDraftChange: (String) -> Unit,
+    onStartSave: () -> Unit,
+    onConfirmSave: () -> Unit,
+    onCancelSave: () -> Unit,
+    onApplySlot: () -> Unit,
+) {
+    val slotTheme = SuroPaidThemes.byId(slot.themeId)
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = SuroColors.Surface,
+        border = BorderStroke(1.dp, if (slot.isSaved) SuroColors.Brass.copy(alpha = 0.55f) else SuroColors.Divider.copy(alpha = 0.55f)),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(32.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(
+                                if (slot.isSaved) {
+                                    Brush.linearGradient(listOf(slotTheme.bg, slotTheme.accentPrimary))
+                                } else {
+                                    Brush.linearGradient(listOf(SuroColors.SurfaceRaised, SuroColors.SurfaceHighest))
+                                },
+                            ).border(1.dp, SuroColors.Divider, RoundedCornerShape(10.dp)),
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = slot.name,
+                            color = SuroColors.TextPrimary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (!hasPassAccess) {
+                            SuroPassBrassBadge(text = "PASS ✦")
+                        }
+                    }
+                    Text(
+                        text =
+                            if (slot.isSaved) {
+                                "${slotTheme.displayName} • ${slot.stageName.lowercase().replaceFirstChar { it.uppercase() }} • ${slot.audioModeName}"
+                            } else {
+                                "Empty slot • Save your active setup for 1-tap switch"
+                            },
+                        color = SuroColors.TextSecondary,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (slot.isSaved) {
+                    Surface(
+                        modifier =
+                            Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable(onClick = onApplySlot),
+                        shape = RoundedCornerShape(999.dp),
+                        color = SuroColors.Brass,
+                    ) {
+                        Text(
+                            text = "Apply",
+                            color = SuroColors.Bg,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        )
+                    }
+                }
+                Surface(
+                    modifier =
+                        Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable(onClick = onStartSave),
+                    shape = RoundedCornerShape(999.dp),
+                    color = SuroColors.SurfaceRaised,
+                    border = BorderStroke(1.dp, SuroColors.Divider),
+                ) {
+                    Text(
+                        text = if (slot.isSaved) "Update" else "Save",
+                        color = SuroColors.GoldLight,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    )
+                }
+            }
+
+            if (isEditingName) {
+                SuroPassTextField(
+                    value = nameDraft,
+                    onValueChange = onNameDraftChange,
+                    label = "Slot Name (e.g. Late Night Drive, Gym)",
+                    placeholder = "Enter vibe name",
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SuroPassSecondaryButton(
+                        text = "Cancel",
+                        modifier = Modifier.weight(1f),
+                        onClick = onCancelSave,
+                    )
+                    SuroPassPrimaryButton(
+                        text = "Save Current Look",
+                        modifier = Modifier.weight(1.4f),
+                        onClick = onConfirmSave,
+                    )
+                }
+            }
+        }
+    }
+}

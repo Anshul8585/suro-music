@@ -85,6 +85,21 @@ enum class SuroGatedFeature(
         subtitle = "Stay signed in and synced across up to 3 active Android devices simultaneously.",
         badge = "DEVICE SYNC",
     ),
+    AUTO_DAY_NIGHT_VIBE(
+        title = "Auto Day / Night Vibe Shift",
+        subtitle = "Automatically shifts your theme, font, stage, and audio between daytime and late-night hours.",
+        badge = "AUTO VIBE",
+    ),
+    CUSTOM_VIBE_SLOTS(
+        title = "My Custom Vibe Slots",
+        subtitle = "Save up to 3 personal setups (Theme, Font, Icon, Intro, Stage & Audio) and switch in 1 tap.",
+        badge = "MY VIBES",
+    ),
+    TACTILE_HAPTICS(
+        title = "Tactile Studio Haptics",
+        subtitle = "Subtle mechanical Vinyl Click or Soft Pulse haptics across studio controls and playback.",
+        badge = "TACTILE",
+    ),
 }
 
 /**

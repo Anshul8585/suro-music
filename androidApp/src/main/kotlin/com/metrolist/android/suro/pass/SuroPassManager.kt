@@ -110,6 +110,8 @@ object SuroPassManager {
                     val trialExpiresAtMs = userSnap.getLong("trialExpiresAtMs") ?: 0L
                     val trialClaimed = (userSnap.getBoolean("trialClaimed") ?: false) || cache.isLocalTrialClaimed(deviceHash)
                     val userCooldownMs = userSnap.getLong("cooldownUntilMs") ?: 0L
+                    val memberNumber = (userSnap.getLong("memberNumber") ?: 0L).toInt()
+                    val streakMonths = (userSnap.getLong("streakMonths") ?: 0L).toInt()
 
                     val (tier, expiryMs) =
                         SuroTierResolver.resolveTierAndExpiry(
@@ -158,6 +160,8 @@ object SuroPassManager {
                             cooldownUntilMs = maxOf(userCooldownMs, orderCooldownMs),
                             config = remoteConfig,
                             isAdmin = isAdmin,
+                            memberNumber = memberNumber,
+                            streakMonths = streakMonths,
                             isFromCache = false,
                             lastSyncedAtMs = nowMs,
                         )

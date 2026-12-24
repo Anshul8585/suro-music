@@ -14,6 +14,7 @@ import com.metrolist.android.BuildConfig
 import com.metrolist.android.suro.pass.SuroAuthManager
 import com.metrolist.android.suro.pass.SuroPassDebugSheet
 import com.metrolist.android.suro.pass.SuroPassManager
+import com.metrolist.android.suro.pass.SuroCustomizationStore
 import com.metrolist.android.suro.pass.SuroPassMigration
 import com.metrolist.android.suro.pass.SuroPassTier
 import com.metrolist.android.suro.pass.SuroPassPromptCadence
@@ -131,6 +132,7 @@ fun SuroPassHost(
     LaunchedEffect(snapshot.hasPassAccess) {
         SuroPassGate.updateAccess(snapshot.hasPassAccess)
         SuroPassMigration.enforceEntitlementState(context, snapshot.hasPassAccess)
+        SuroCustomizationStore.evaluateDayNightShiftIfNeeded(context, snapshot.hasPassAccess)
     }
 
     LaunchedEffect(snapshot.tier, snapshot.expiryTimestampMs, snapshot.isAdmin) {
@@ -220,6 +222,7 @@ fun SuroPassHost(
         SuroCustomizeStudioSheet(
             hasPassAccess = snapshot.hasPassAccess,
             userDisplayName = userDisplayName,
+            ogBadgeText = snapshot.ogBadgeText,
             onRequestUnlock = { feature -> SuroPassGate.requestUnlock(feature) },
             onDismiss = { SuroPassUiController.dismissCustomizeStudio() },
         )

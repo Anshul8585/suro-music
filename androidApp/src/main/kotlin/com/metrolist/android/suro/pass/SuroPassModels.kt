@@ -49,6 +49,7 @@ enum class SuroPassPlan(
 enum class SuroOrderStatus {
     PENDING,
     APPROVED,
+    DENIED,
     DENIED_FAKE,
 }
 
@@ -118,12 +119,24 @@ data class SuroPassSnapshot(
     val cooldownUntilMs: Long = 0L,
     val config: SuroPassConfig = SuroPassConfig(),
     val isAdmin: Boolean = false,
+    val memberNumber: Int = 0,
+    val streakMonths: Int = 0,
     val isFromCache: Boolean = false,
     val lastSyncedAtMs: Long = 0L,
 ) {
     val isSignedIn: Boolean get() = !uid.isNullOrBlank()
     val hasPassAccess: Boolean
         get() = isAdmin || tier == SuroPassTier.TRIAL || tier == SuroPassTier.ACTIVE_PASS
+    val ogBadgeText: String?
+        get() {
+            if (memberNumber <= 0) return null
+            val num = memberNumber.toString().padStart(3, '0')
+            return if (streakMonths > 0) {
+                "PASS #$num • $streakMonths MO STREAK"
+            } else {
+                "PASS #$num"
+            }
+        }
 
     fun isInCooldown(nowMs: Long = System.currentTimeMillis()): Boolean = cooldownUntilMs > nowMs
 }

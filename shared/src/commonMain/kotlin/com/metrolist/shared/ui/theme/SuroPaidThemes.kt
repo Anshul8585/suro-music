@@ -498,6 +498,55 @@ object SuroVibePresets {
         )
 }
 
+enum class SuroHapticStyle(
+    val id: String,
+    val displayName: String,
+    val tagline: String,
+    val isPassOnly: Boolean,
+) {
+    OFF("haptic_off", "Off (Default)", "Standard quiet touch response", false),
+    VINYL_CLICK("haptic_vinyl_click", "Vinyl Click", "Crisp mechanical turntable ticks on studio & controls", true),
+    SOFT_PULSE("haptic_soft_pulse", "Soft Pulse", "Gentle low-intensity pulse on taps & track transitions", true),
+    ;
+
+    companion object {
+        fun byId(id: String?): SuroHapticStyle = entries.firstOrNull { it.id == id } ?: OFF
+    }
+}
+
+data class SuroCustomVibeSlot(
+    val slotIndex: Int,
+    val name: String,
+    val themeId: String = SuroPaidThemes.ObsidianOlive.id,
+    val fontId: String = SuroPassFontId.MANROPE_DEFAULT.id,
+    val introId: String = SuroPassIntroId.OBSIDIAN_ORBIT.id,
+    val iconId: String = SuroPassIconId.DEFAULT.id,
+    val badgeId: String = SuroProfileBadgeId.NONE.id,
+    val stageName: String = "MODERN",
+    val audioModeName: String = "OFF",
+    val isSaved: Boolean = false,
+)
+
+data class SuroDayNightSchedule(
+    val enabled: Boolean = false,
+    val dayPresetId: String = "preset_kyoto_espresso",
+    val nightPresetId: String = "preset_raat_resham",
+    val dayStartHour: Int = 6,
+    val nightStartHour: Int = 20,
+) {
+    fun isNightHour(hour24: Int): Boolean {
+        val h = ((hour24 % 24) + 24) % 24
+        return if (nightStartHour > dayStartHour) {
+            h >= nightStartHour || h < dayStartHour
+        } else {
+            h in nightStartHour until dayStartHour
+        }
+    }
+
+    fun activePresetIdForHour(hour24: Int): String =
+        if (isNightHour(hour24)) nightPresetId else dayPresetId
+}
+
 /**
  * Live Compose-observable customization state shared across KMP and Android UI.
  * Updating any property immediately recomposes SuroColors, Typography, and Profile badges.
@@ -509,6 +558,16 @@ object SuroCustomizationState {
     var activeIcon: SuroPassIconId by mutableStateOf(SuroPassIconId.DEFAULT)
     var activeBadge: SuroProfileBadgeId by mutableStateOf(SuroProfileBadgeId.NONE)
     var brassProfileRingEnabled: Boolean by mutableStateOf(false)
+    var activeHapticStyle: SuroHapticStyle by mutableStateOf(SuroHapticStyle.OFF)
+    var dayNightSchedule: SuroDayNightSchedule by mutableStateOf(SuroDayNightSchedule())
+    var customVibeSlots: List<SuroCustomVibeSlot> by mutableStateOf(defaultEmptyCustomSlots())
+
+    fun defaultEmptyCustomSlots(): List<SuroCustomVibeSlot> =
+        listOf(
+            SuroCustomVibeSlot(slotIndex = 0, name = "Late Night Drive"),
+            SuroCustomVibeSlot(slotIndex = 1, name = "Focus & Chill"),
+            SuroCustomVibeSlot(slotIndex = 2, name = "Rainy Chai"),
+        )
 
     fun resetToDefault() {
         activeTheme = SuroPaidThemes.ObsidianOlive
@@ -517,5 +576,8 @@ object SuroCustomizationState {
         activeIcon = SuroPassIconId.DEFAULT
         activeBadge = SuroProfileBadgeId.NONE
         brassProfileRingEnabled = false
+        activeHapticStyle = SuroHapticStyle.OFF
+        dayNightSchedule = SuroDayNightSchedule()
+        customVibeSlots = defaultEmptyCustomSlots()
     }
 }

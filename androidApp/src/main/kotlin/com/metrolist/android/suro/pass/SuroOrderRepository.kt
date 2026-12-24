@@ -218,12 +218,37 @@ object SuroOrderRepository {
                         val order = parseOrder(orderSnap)
                         check(order.status == SuroOrderStatus.PENDING) { "Order is already ${order.status.name}." }
                         val userRef = firestore.collection(COLLECTION_USERS).document(order.uid)
+                        val configRef = firestore.collection(COLLECTION_CONFIG).document(DOC_PASS_CONFIG)
                         val userSnap = tx.get(userRef)
+                        val configSnap = tx.get(configRef)
                         val existingExpiry = userSnap.getLong("passExpiresAtMs") ?: 0L
+                        val existingMemberNumber = (userSnap.getLong("memberNumber") ?: 0L).toInt()
+                        val existingStreak = (userSnap.getLong("streakMonths") ?: 0L).toInt()
                         val baseTime = maxOf(nowMs, existingExpiry)
                         val effectiveDays = (overrideDurationDays ?: order.durationDays).coerceAtLeast(1)
                         val newExpiryMs = baseTime + effectiveDays * SuroTrialPolicy.MILLIS_PER_DAY
+                        val addedMonths = ((effectiveDays + 15) / 30).coerceAtLeast(1)
+                        val graceWindowMs = 7L * SuroTrialPolicy.MILLIS_PER_DAY
+                        val newStreakMonths =
+                            if (existingExpiry > 0L && existingExpiry >= nowMs - graceWindowMs) {
+                                existingStreak + addedMonths
+                            } else {
+                                addedMonths
+                            }
+                        val assignedMemberNumber =
+                            if (existingMemberNumber > 0) {
+                                existingMemberNumber
+                            } else {
+                                ((configSnap.getLong("passMemberCounter") ?: 0L) + 1L).toInt()
+                            }
 
+                        if (existingMemberNumber <= 0) {
+                            tx.set(
+                                configRef,
+                                mapOf("passMemberCounter" to assignedMemberNumber),
+                                SetOptions.merge(),
+                            )
+                        }
                         tx.update(
                             orderRef,
                             mapOf(
@@ -240,6 +265,8 @@ object SuroOrderRepository {
                                 "email" to order.email,
                                 "tier" to SuroPassTier.ACTIVE_PASS.name,
                                 "passExpiresAtMs" to newExpiryMs,
+                                "memberNumber" to assignedMemberNumber,
+                                "streakMonths" to newStreakMonths,
                                 "cooldownUntilMs" to 0L,
                                 "updatedAt" to FieldValue.serverTimestamp(),
                             ),

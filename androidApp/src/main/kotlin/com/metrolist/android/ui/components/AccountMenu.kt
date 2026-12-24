@@ -161,6 +161,14 @@ fun AccountMenu(
                             color = SuroColors.TextSecondary,
                             fontSize = 11.sp,
                         )
+                        passSnapshot.ogBadgeText?.let { ogText ->
+                            Text(
+                                text = ogText,
+                                color = SuroColors.Brass,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
                     }
                     Text(
                         text = badgeLabel,

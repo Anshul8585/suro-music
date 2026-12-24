@@ -42,12 +42,16 @@ service cloud.firestore {
         && !('passExpiresAtMs' in request.resource.data)
         && !('tier' in request.resource.data && request.resource.data.tier == 'ACTIVE_PASS')
         && !('cooldownUntilMs' in request.resource.data)
+        && !('memberNumber' in request.resource.data)
+        && !('streakMonths' in request.resource.data)
       );
       allow update: if isAdmin() || isValidPassKeyRedemption(uid) || (
         isOwner(uid)
         && request.resource.data.get('passExpiresAtMs', 0) == resource.data.get('passExpiresAtMs', 0)
         && request.resource.data.get('tier', 'FREE') == resource.data.get('tier', 'FREE')
         && request.resource.data.get('cooldownUntilMs', 0) == resource.data.get('cooldownUntilMs', 0)
+        && request.resource.data.get('memberNumber', 0) == resource.data.get('memberNumber', 0)
+        && request.resource.data.get('streakMonths', 0) == resource.data.get('streakMonths', 0)
         && (
           // Allow 1-time trial claim only if trialClaimed was not already true.
           request.resource.data.get('trialClaimed', false) == resource.data.get('trialClaimed', false)
