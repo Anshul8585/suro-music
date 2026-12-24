@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       check_version:
-        description: Optional version string (e.g. 14.1.6) to validate before building
+        description: Optional version string (e.g. 14.1.9 or 14.2.0-rc1) to validate before building
         required: false
         type: string
         default: ''
@@ -36,11 +36,14 @@ jobs:
         run: |
           set -euo pipefail
           VER="${{ inputs.check_version }}"
-          if [[ ! "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "ERROR: Invalid version '$VER'. Expected format like 14.1.6 (bina 'v' ke)." | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Version format OK (stable): $VER" >> "$GITHUB_STEP_SUMMARY"
+          elif [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+-(rc|beta)(\.?[0-9]+)?$ ]]; then
+            echo "Version format OK (prerelease): $VER" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ERROR: Invalid version '$VER'. Expected strict semver (e.g. 14.2.0) or pre-release (e.g. 14.2.0-rc1, 14.2.0-beta1) without leading 'v'." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          echo "Version format OK: $VER" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Auto-heal missing metroproto submodule
         shell: bash

@@ -194,6 +194,7 @@ import com.metrolist.shared.constants.PodcastSeekOnSkipKey
 import com.metrolist.shared.constants.PreferWordSyncedLyricsKey
 import com.metrolist.shared.constants.PromptContinuePlaybackKey
 import com.metrolist.shared.constants.QueuedYouTubeHistoryJsonKey
+import com.metrolist.shared.constants.ReceiveTestUpdatesKey
 import com.metrolist.shared.constants.RecentPlayedSearchSongsJsonKey
 import com.metrolist.shared.constants.RemoteApiAllowNetworkKey
 import com.metrolist.shared.constants.RemoteApiClientsKey
@@ -713,6 +714,9 @@ var themeMode by preference(ThemeMode.PURE_BLACK)
     /** Android only: name of the update install method (SYSTEM, ROOT or SHIZUKU). */
     var updateInstallMethod by preference(UpdateInstallMethodKey, "SYSTEM")
     var autoInstallUpdates by preference(AutoInstallUpdatesKey, false)
+
+    /** Internal owner-only flag enabling in-app pre-release (-rc / -beta) update checks. */
+    var receiveTestUpdates by preference(ReceiveTestUpdatesKey, false)
     var installedNightlyDigest by preference("")
     var lastUpdateCheckTimestamp by preference(0L)
     var lastUpdateCheckAttemptTimestamp by preference(0L)

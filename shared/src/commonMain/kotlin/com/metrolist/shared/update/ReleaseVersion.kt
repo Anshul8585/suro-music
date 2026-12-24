@@ -6,6 +6,9 @@ data class ReleaseVersion(
     val patch: Int,
     val prerelease: List<String>,
 ) : Comparable<ReleaseVersion> {
+    val isStable: Boolean get() = prerelease.isEmpty()
+    val isPreRelease: Boolean get() = prerelease.isNotEmpty()
+
     override fun compareTo(other: ReleaseVersion): Int {
         major.compareTo(other.major).takeIf { it != 0 }?.let { return it }
         minor.compareTo(other.minor).takeIf { it != 0 }?.let { return it }
@@ -22,7 +25,7 @@ data class ReleaseVersion(
                     leftNumber != null && rightNumber != null -> leftNumber.compareTo(rightNumber)
                     leftNumber != null -> -1
                     rightNumber != null -> 1
-                    else -> left.compareTo(right)
+                    else -> left.compareTo(right, ignoreCase = true)
                 }
             if (comparison != 0) return comparison
         }
@@ -30,21 +33,44 @@ data class ReleaseVersion(
     }
 
     companion object {
-        private val pattern = Regex("^v?(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-([0-9A-Za-z.-]+))?(?:\\+[0-9A-Za-z.-]+)?$")
+        private val pattern =
+            Regex("^[vV]?(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-([0-9A-Za-z.-]+))?(?:\\+[0-9A-Za-z.-]+)?$")
+        private val compactPreReleasePattern = Regex("(?i)^(alpha|beta|rc)[._-]?([0-9]+)(?=[.-]|$)")
+        private val preReleaseTagMarkers = listOf("-rc", "-beta", "-alpha")
+
+        fun hasPreReleaseTagMarker(tagName: String): Boolean =
+            preReleaseTagMarkers.any { marker -> tagName.contains(marker, ignoreCase = true) }
 
         fun parse(value: String): ReleaseVersion? {
-            val match = pattern.matchEntire(value) ?: return null
+            val trimmed = value.trim()
+            val match = pattern.matchEntire(trimmed) ?: return null
+            val rawPreRelease = match.groupValues[4]
+            val parsedPreRelease =
+                if (rawPreRelease.isEmpty()) {
+                    emptyList()
+                } else {
+                    val normalized =
+                        rawPreRelease
+                            .replace(compactPreReleasePattern, "$1.$2")
+                            .split('.')
+                    if (normalized.any(String::isEmpty)) return null
+                    normalized.map(String::lowercase)
+                }
             return ReleaseVersion(
                 major = match.groupValues[1].toIntOrNull() ?: return null,
                 minor = match.groupValues[2].toIntOrNull() ?: return null,
                 patch = match.groupValues[3].toIntOrNull() ?: return null,
-                prerelease =
-                    match.groupValues[4]
-                        .takeIf(String::isNotEmpty)
-                        ?.replace(Regex("(?i)^(alpha|beta|rc)([0-9]+)(?=\\.|$)"), "$1.$2")
-                        ?.split('.')
-                        .orEmpty(),
+                prerelease = parsedPreRelease,
             )
+        }
+
+        fun compare(
+            left: String,
+            right: String,
+        ): Int? {
+            val parsedLeft = parse(left) ?: return null
+            val parsedRight = parse(right) ?: return null
+            return parsedLeft.compareTo(parsedRight)
         }
     }
 }

@@ -1,13 +1,18 @@
 name: Publish Suro Release (Android)
 
 on:
+  push:
+    tags:
+      - 'v[0-9]*.[0-9]*.[0-9]*'
+      - 'v*-rc*'
+      - 'v*-beta*'
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version number (bina v ke, e.g. 14.1.6)'
+        description: 'Version number (bina v ke, e.g. 14.2.0 ya 14.2.0-rc1)'
         required: true
         type: string
-        default: '14.1.6'
+        default: '14.1.9'
       notes:
         description: 'Release notes (Users ko popup me kya dikhega)'
         required: false
@@ -20,27 +25,113 @@ on:
         default: false
 
 concurrency:
-  group: suro-android-release
+  group: suro-android-release-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  resolve:
+    name: Resolve Release Channel
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      should_publish: ${{ steps.classify.outputs.should_publish }}
+      version: ${{ steps.classify.outputs.version }}
+      tag: ${{ steps.classify.outputs.tag }}
+      is_prerelease: ${{ steps.classify.outputs.is_prerelease }}
+      make_latest: ${{ steps.classify.outputs.make_latest }}
+      notes: ${{ steps.classify.outputs.notes }}
+      force_update: ${{ steps.classify.outputs.force_update }}
+    steps:
+      - name: Classify tag or dispatch version
+        id: classify
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_NOTES: ${{ inputs.notes }}
+          INPUT_FORCE_UPDATE: ${{ inputs.force_update }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            RAW_TAG="$REF_NAME"
+            VERSION="${RAW_TAG#v}"
+            FORCE_UPDATE="false"
+          else
+            VERSION="${INPUT_VERSION#v}"
+            RAW_TAG="v${VERSION}"
+            FORCE_UPDATE="${INPUT_FORCE_UPDATE:-false}"
+          fi
+
+          if [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            SHOULD_PUBLISH="true"
+            IS_PRERELEASE="false"
+            MAKE_LATEST="true"
+            DEFAULT_NOTES="Suro ${RAW_TAG} release."
+          elif [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-(rc|beta)(\.?[0-9]+)?$ ]]; then
+            SHOULD_PUBLISH="true"
+            IS_PRERELEASE="true"
+            MAKE_LATEST="false"
+            DEFAULT_NOTES="Suro ${RAW_TAG} pre-release self-test build."
+          else
+            if [[ "$EVENT_NAME" == "push" ]]; then
+              echo "Skipping non-release tag '${RAW_TAG}' — public latest release will not be modified." | tee -a "$GITHUB_STEP_SUMMARY"
+              {
+                echo "should_publish=false"
+                echo "version="
+                echo "tag=${RAW_TAG}"
+                echo "is_prerelease=false"
+                echo "make_latest=false"
+                echo "notes="
+                echo "force_update=false"
+              } >> "$GITHUB_OUTPUT"
+              exit 0
+            else
+              echo "ERROR: Invalid release version '${VERSION}'. Use strict semver (e.g. 14.2.0) or pre-release (e.g. 14.2.0-rc1, 14.2.0-beta1)." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+          fi
+
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && -n "${INPUT_NOTES}" ]]; then
+            RESOLVED_NOTES="${INPUT_NOTES}"
+          else
+            RESOLVED_NOTES="${DEFAULT_NOTES}"
+          fi
+
+          {
+            echo "should_publish=${SHOULD_PUBLISH}"
+            echo "version=${VERSION}"
+            echo "tag=${RAW_TAG}"
+            echo "is_prerelease=${IS_PRERELEASE}"
+            echo "make_latest=${MAKE_LATEST}"
+            echo "force_update=${FORCE_UPDATE}"
+            echo "notes<<EOF_NOTES"
+            echo "${RESOLVED_NOTES}"
+            echo "EOF_NOTES"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Resolved release: tag=${RAW_TAG}, version=${VERSION}, prerelease=${IS_PRERELEASE}, make_latest=${MAKE_LATEST}" >> "$GITHUB_STEP_SUMMARY"
+
   preflight:
     name: Pre-Flight Safeguard
+    needs: resolve
+    if: needs.resolve.outputs.should_publish == 'true'
     uses: ./.github/workflows/suro-preflight-safeguard.yml
     with:
-      check_version: ${{ inputs.version }}
+      check_version: ${{ needs.resolve.outputs.version }}
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
   build:
     name: Build Signed Suro APK
-    needs: preflight
+    needs: [resolve, preflight]
+    if: needs.resolve.outputs.should_publish == 'true'
     uses: ./.github/workflows/reusable-android-build.yml
     permissions:
       contents: read
     with:
       variant: foss
-      app-version: ${{ inputs.version }}
+      app-version: ${{ needs.resolve.outputs.version }}
       run-verification: false
       upload-artifact: true
       artifact-name: suro-release-apk
@@ -55,7 +146,8 @@ jobs:
 
   publish:
     name: Publish to suro-releases
-    needs: build
+    needs: [resolve, build]
+    if: needs.resolve.outputs.should_publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -74,16 +166,30 @@ jobs:
       - name: Create or update GitHub Release (with auto-retry)
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-          VERSION: ${{ inputs.version }}
-          NOTES: ${{ inputs.notes }}
-          FORCE_UPDATE: ${{ inputs.force_update }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+          NOTES: ${{ needs.resolve.outputs.notes }}
+          FORCE_UPDATE: ${{ needs.resolve.outputs.force_update }}
+          IS_PRERELEASE: ${{ needs.resolve.outputs.is_prerelease }}
+          MAKE_LATEST: ${{ needs.resolve.outputs.make_latest }}
         run: |
           set -euo pipefail
-          TAG="v${VERSION}"
           BODY="${NOTES}"
           if [[ "${FORCE_UPDATE}" == "true" ]]; then
             BODY="[FORCE]
           ${BODY}"
+          fi
+
+          CREATE_FLAGS=()
+          EDIT_FLAGS=()
+          if [[ "${IS_PRERELEASE}" == "true" ]]; then
+            CREATE_FLAGS+=(--prerelease --latest=false)
+            EDIT_FLAGS+=(--prerelease --latest=false)
+          elif [[ "${MAKE_LATEST}" == "true" ]]; then
+            CREATE_FLAGS+=(--latest)
+            EDIT_FLAGS+=(--prerelease=false --latest)
+          else
+            CREATE_FLAGS+=(--latest=false)
+            EDIT_FLAGS+=(--latest=false)
           fi
 
           for attempt in 1 2 3; do
@@ -92,7 +198,7 @@ jobs:
                 --repo Anshul8585/suro-releases \
                 --title "Suro ${TAG}" \
                 --notes "$BODY" \
-                --latest && \
+                "${EDIT_FLAGS[@]}" && \
                 gh release upload "$TAG" release-apks/Suro-Music.apk \
                 --repo Anshul8585/suro-releases \
                 --clobber; then
@@ -103,7 +209,7 @@ jobs:
                 --repo Anshul8585/suro-releases \
                 --title "Suro ${TAG}" \
                 --notes "$BODY" \
-                --latest; then
+                "${CREATE_FLAGS[@]}"; then
                 exit 0
               fi
             fi
