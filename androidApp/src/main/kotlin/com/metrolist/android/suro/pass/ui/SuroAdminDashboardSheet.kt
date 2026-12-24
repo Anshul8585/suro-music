@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.metrolist.android.buddy.SuroBuddyWorker
 import com.metrolist.android.suro.pass.SuroAuthManager
 import com.metrolist.android.suro.pass.SuroOrderRepository
 import com.metrolist.android.suro.pass.SuroPassConfig
@@ -782,6 +783,44 @@ fun SuroAdminDashboardSheet(
                                             .background(if (receiveTestUpdates) SuroColors.Background else SuroColors.TextSecondary),
                                 )
                             }
+                        }
+                    }
+
+                    // 1-tap Suro Buddy live notification & selected app logo verification
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        color = SuroColors.Surface,
+                        border = BorderStroke(1.dp, SuroColors.Divider.copy(alpha = 0.7f)),
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(
+                                text = "Suro Buddy Live Test",
+                                color = SuroColors.TextPrimary,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = "Fires a real Suro Buddy notification right now with your active selected app logo & Warm Brass accent.",
+                                color = SuroColors.TextSecondary,
+                                fontSize = 11.sp,
+                            )
+                            SuroPassPrimaryButton(
+                                text = "Send Test Buddy Ping ✦",
+                                enabled = !isBusy,
+                                onClick = {
+                                    val sent = SuroBuddyWorker.sendTestPingNow(context)
+                                    feedbackMessage =
+                                        if (sent) {
+                                            "Test Suro Buddy ping sent with your active app logo!"
+                                        } else {
+                                            "Notification permission is OFF — enable notifications for Suro in Android Settings."
+                                        }
+                                },
+                            )
                         }
                     }
                 }

@@ -58,11 +58,11 @@ enum class Suro4DMode(
         title = "4D Studio Warmth",
         subtitle = "Ultra-wide acoustic studio stage, locked vocals & silk air",
         stageTag = "Wide • Static",
-        sideGain = 1.65,
-        subGain = 1.16,
-        reflectionMix = 0.26,
-        airGain = 0.20,
-        crossfeed = 0.14,
+        sideGain = 1.85,
+        subGain = 1.20,
+        reflectionMix = 0.34,
+        airGain = 0.24,
+        crossfeed = 0.18,
         orbitScale = 0.0, // Pure 4D static wide stage (zero rotation)
     ),
     THEATRE(
@@ -71,11 +71,11 @@ enum class Suro4DMode(
         title = "16D Ultra Theatre",
         subtitle = "Binaural 360° orbit with ITD head-shadow & lush hall depth",
         stageTag = "360° • Binaural",
-        sideGain = 2.00,
-        subGain = 1.24,
-        reflectionMix = 0.36,
-        airGain = 0.28,
-        crossfeed = 0.18,
+        sideGain = 2.15,
+        subGain = 1.26,
+        reflectionMix = 0.44,
+        airGain = 0.30,
+        crossfeed = 0.22,
         orbitScale = 1.0, // Full musical 16D binaural orbit
     ),
     LIVE(
@@ -84,12 +84,12 @@ enum class Suro4DMode(
         title = "16D Live Arena",
         subtitle = "Deep concert-hall surround, punchy mono bass & gentle sway",
         stageTag = "Arena • Deep",
-        sideGain = 2.20,
-        subGain = 1.32,
-        reflectionMix = 0.44,
-        airGain = 0.32,
-        crossfeed = 0.24,
-        orbitScale = 0.55, // Subtle arena acoustic movement
+        sideGain = 2.35,
+        subGain = 1.34,
+        reflectionMix = 0.56,
+        airGain = 0.34,
+        crossfeed = 0.28,
+        orbitScale = 0.65, // Concert arena acoustic movement
     ),
     ;
 
@@ -208,17 +208,17 @@ class Suro4DAudioEngine {
         if (sr == sampleRate && delayBufferL.size > 1) return
         sampleRate = sr
 
-        // Power-of-two ring buffer >= 60 ms for Haas reflections
-        val minSamples = (sr * 0.060).toInt().coerceAtLeast(128)
-        var size = 128
+        // Power-of-two ring buffer >= 90 ms for lush Haas hall reflections
+        val minSamples = (sr * 0.090).toInt().coerceAtLeast(256)
+        var size = 256
         while (size < minSamples) size = size shl 1
         delayBufferL = DoubleArray(size)
         delayBufferR = DoubleArray(size)
         delayMask = size - 1
         writeIndex = 0
 
-        // Power-of-two micro-delay buffer >= 2 ms for fractional ITD
-        val minItd = (sr * 0.002).toInt().coerceAtLeast(64)
+        // Power-of-two micro-delay buffer >= 3 ms for fractional binaural ITD
+        val minItd = (sr * 0.003).toInt().coerceAtLeast(64)
         var itdSize = 64
         while (itdSize < minItd) itdSize = itdSize shl 1
         itdBufferL = DoubleArray(itdSize)
@@ -226,16 +226,18 @@ class Suro4DAudioEngine {
         itdMask = itdSize - 1
         itdWriteIndex = 0
 
-        maxItdSamples = (sr * 0.00045).coerceIn(2.0, (itdSize - 4).toDouble())
+        // True human pinna/head-width ITD (~0.72 ms)
+        maxItdSamples = (sr * 0.00072).coerceIn(4.0, (itdSize - 4).toDouble())
 
-        tap1L = ((sr * 0.0093).toInt()).coerceIn(1, size - 2)
-        tap2L = ((sr * 0.0271).toInt()).coerceIn(1, size - 2)
-        tap1R = ((sr * 0.0173).toInt()).coerceIn(1, size - 2)
-        tap2R = ((sr * 0.0413).toInt()).coerceIn(1, size - 2)
+        // Prime-spaced Haas hall taps (13.1, 29.3, 43.1, 61.3 ms) for unmistakable 3D space
+        tap1L = ((sr * 0.0131).toInt()).coerceIn(1, size - 2)
+        tap2L = ((sr * 0.0431).toInt()).coerceIn(1, size - 2)
+        tap1R = ((sr * 0.0293).toInt()).coerceIn(1, size - 2)
+        tap2R = ((sr * 0.0613).toInt()).coerceIn(1, size - 2)
 
         subAlpha = 1.0 - exp(-2.0 * PI * 120.0 / sr)
-        shadowAlpha = 1.0 - exp(-2.0 * PI * 3200.0 / sr)
-        dampAlpha = 1.0 - exp(-2.0 * PI * 4800.0 / sr)
+        shadowAlpha = 1.0 - exp(-2.0 * PI * 2200.0 / sr)
+        dampAlpha = 1.0 - exp(-2.0 * PI * 4200.0 / sr)
         airAlpha = 1.0 - exp(-2.0 * PI * 7200.0 / sr)
         rampCoeff = 1.0 - exp(-1.0 / max(1.0, sr * 0.035))
 
@@ -284,16 +286,16 @@ class Suro4DAudioEngine {
         val subMult = tuning.subGainMultiplier.coerceIn(0.6, 1.5)
         val refMult = tuning.reflectionMultiplier.coerceIn(0.0, 1.8)
         val airMult = tuning.airMultiplier.coerceIn(0.0, 1.8)
-        val orbitHz = if (tuning.orbitEnabled) tuning.orbitSpeedHz.coerceIn(0.02, 0.35) else 0.0
-        val orbitDepthBase = if (tuning.orbitEnabled) tuning.orbitDepth.coerceIn(0.0, 0.75) else 0.0
+        val orbitHz = if (tuning.orbitEnabled) tuning.orbitSpeedHz.coerceIn(0.04, 0.38) else 0.0
+        val orbitDepthBase = if (tuning.orbitEnabled) tuning.orbitDepth.coerceIn(0.0, 0.95) else 0.0
 
         val targetWet = if (mode.isEnabled) 1.0 else 0.0
-        val targetSide = (mode.sideGain * sideMult).coerceIn(1.0, 2.8)
+        val targetSide = (mode.sideGain * sideMult).coerceIn(1.0, 3.0)
         val targetSub = (mode.subGain * subMult).coerceIn(0.8, 1.6)
-        val targetRef = (mode.reflectionMix * refMult).coerceIn(0.0, 0.65)
-        val targetAir = (mode.airGain * airMult).coerceIn(0.0, 0.50)
+        val targetRef = (mode.reflectionMix * refMult).coerceIn(0.0, 0.78)
+        val targetAir = (mode.airGain * airMult).coerceIn(0.0, 0.55)
         val targetCross = mode.crossfeed
-        val targetOrbit = (mode.orbitScale * orbitDepthBase).coerceIn(0.0, 0.75)
+        val targetOrbit = (mode.orbitScale * orbitDepthBase).coerceIn(0.0, 0.95)
 
         val phaseStep = 2.0 * PI * orbitHz / sampleRate
         val bufL = delayBufferL
@@ -368,15 +370,17 @@ class Suro4DAudioEngine {
                 shadowLpL += (itdL - shadowLpL) * shadowAlpha
                 shadowLpR += (itdR - shadowLpR) * shadowAlpha
 
-                val shadowAmtL = min(0.70, max(0.0, pan) * 0.55 + backFactor * 0.35)
-                val shadowAmtR = min(0.70, max(0.0, -pan) * 0.55 + backFactor * 0.35)
+                val shadowAmtL = min(0.82, max(0.0, pan) * 0.68 + backFactor * 0.42)
+                val shadowAmtR = min(0.82, max(0.0, -pan) * 0.68 + backFactor * 0.42)
 
                 val shadedL = itdL * (1.0 - shadowAmtL) + shadowLpL * shadowAmtL
                 val shadedR = itdR * (1.0 - shadowAmtR) + shadowLpR * shadowAmtR
 
-                // Gentle equal-power ILD gain shift (never fully mutes either ear)
-                val gainL = 1.0 - pan * 0.42
-                val gainR = 1.0 + pan * 0.42
+                // True equal-power binaural pan (±78% sweep) + subtle rear-distance cue
+                val panAngle = (pan * 0.78 + 1.0) * (PI * 0.25)
+                val rearAtten = 1.0 - backFactor * 0.16
+                val gainL = cos(panAngle) * 1.41421356 * rearAtten
+                val gainR = sin(panAngle) * 1.41421356 * rearAtten
                 orbitL = shadedL * gainL
                 orbitR = shadedR * gainR
             } else {
@@ -397,8 +401,8 @@ class Suro4DAudioEngine {
             dampL += (refRawL - dampL) * dampAlpha
             dampR += (refRawR - dampR) * dampAlpha
 
-            bufL[wIdx] = orbitL + dampR * 0.24
-            bufR[wIdx] = orbitR + dampL * 0.24
+            bufL[wIdx] = orbitL + dampR * 0.34
+            bufR[wIdx] = orbitR + dampL * 0.34
 
             // 5. Silky high-shelf air enhancer (~7.2 kHz)
             airLpL += (orbitL - airLpL) * airAlpha
@@ -407,8 +411,8 @@ class Suro4DAudioEngine {
             val airR = (orbitR - airLpR) * smoothedAirGain
 
             // Unity-perceived loudness with soft analog saturation guard
-            val wetRawL = (monoSub + orbitL + dampL * smoothedRefMix + airL) * 0.94
-            val wetRawR = (monoSub + orbitR + dampR * smoothedRefMix + airR) * 0.94
+            val wetRawL = (monoSub + orbitL + dampL * smoothedRefMix + airL) * 0.92
+            val wetRawR = (monoSub + orbitR + dampR * smoothedRefMix + airR) * 0.92
 
             val wetL = if (wetRawL > 0.90 || wetRawL < -0.90) tanh(wetRawL) else wetRawL
             val wetR = if (wetRawR > 0.90 || wetRawR < -0.90) tanh(wetRawR) else wetRawR

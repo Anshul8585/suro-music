@@ -106,8 +106,8 @@ object SuroBuddyPrefs {
         val p = prefs(context)
         val streak = p.getInt(KEY_DISMISS_STREAK, 0) + 1
         val editor = p.edit()
-        if (streak >= 3) {
-            val backoffUntil = System.currentTimeMillis() + 48L * 60L * 60L * 1000L
+        if (streak >= 5) {
+            val backoffUntil = System.currentTimeMillis() + 18L * 60L * 60L * 1000L
             editor.putLong(KEY_SILENT_UNTIL_MS, backoffUntil)
             editor.putInt(KEY_DISMISS_STREAK, 0)
         } else {
@@ -188,6 +188,44 @@ object SuroBuddyEngine {
 
         val diffMin = ((target.timeInMillis - now.timeInMillis) / 60_000L).coerceAtLeast(35L)
         return diffMin
+    }
+
+    /** Short 25–45 min retry when a ping was deferred due to active foreground/audio playback. */
+    fun computeShortRetryMinutes(
+        now: Calendar = Calendar.getInstance(),
+        random: Random = Random.Default,
+    ): Long {
+        val retryMinutes = random.nextInt(25, 46)
+        val target = (now.clone() as Calendar).apply { add(Calendar.MINUTE, retryMinutes) }
+        if (isQuietHours(target)) {
+            return computeNextDelayMinutes(now, random)
+        }
+        return retryMinutes.toLong()
+    }
+
+    /** Always returns a real Buddy check-in for Owner Console live testing (bypasses quiet hours). */
+    fun pickTestNotification(context: Context): SuroNotification {
+        val now = Calendar.getInstance()
+        val picked =
+            if (!isQuietHours(now)) {
+                pickNotification(context, now)
+            } else {
+                null
+            }
+        if (picked != null) return picked
+        val lastSong = SuroBuddyPrefs.getLastSong(context)
+        val body =
+            if (!lastSong.isNullOrBlank()) {
+                "Suro Buddy is active! Last vibe: $lastSong — tap to jump right back in."
+            } else {
+                "Suro Buddy is active and showing your selected app icon. Ready for your next track!"
+            }
+        return SuroNotification(
+            id = "buddy_test_${System.currentTimeMillis()}",
+            title = "Suro Buddy Check-in ✦",
+            body = body,
+            bucket = NotificationBucket.ANYTIME,
+        )
     }
 
     fun pickNotification(
