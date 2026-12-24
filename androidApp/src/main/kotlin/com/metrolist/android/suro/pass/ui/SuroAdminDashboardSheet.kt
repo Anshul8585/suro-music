@@ -204,7 +204,15 @@ fun SuroAdminDashboardSheet(
                 }
             }
 
-            when (activeTab) {
+            SuroPassAnimatedTabContent(
+                targetState = activeTab,
+                label = "adminTabBody",
+            ) { currentAdminTab ->
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    when (currentAdminTab) {
                 AdminTab.ORDERS -> {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -667,6 +675,8 @@ fun SuroAdminDashboardSheet(
                                 )
                             }
                         }
+                    }
+                }
                     }
                 }
             }

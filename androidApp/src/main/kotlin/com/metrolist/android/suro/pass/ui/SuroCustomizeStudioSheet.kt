@@ -1,6 +1,11 @@
 package com.metrolist.android.suro.pass.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -90,6 +95,7 @@ fun SuroCustomizeStudioSheet(
     var previewHaptic by remember { mutableStateOf(SuroCustomizationState.activeHapticStyle) }
     var previewPresetId by remember { mutableStateOf<String?>(null) }
     var editingSlotIndex by remember { mutableStateOf<Int?>(null) }
+    var showCustomSlotsExpanded by remember { mutableStateOf(false) }
     var slotNameDraft by remember { mutableStateOf("") }
     var statusNotice by remember { mutableStateOf<String?>(null) }
 
@@ -178,8 +184,12 @@ fun SuroCustomizeStudioSheet(
                 }
             }
 
-            // Tab Body
-            when (activeTab) {
+            // Tab Body with silky crossfade/slide transition
+            SuroPassAnimatedTabContent(
+                targetState = activeTab,
+                label = "studioTabBody",
+            ) { currentTab ->
+                when (currentTab) {
                 StudioTab.VIBES -> {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         AutoDayNightShiftCard(
@@ -239,14 +249,53 @@ fun SuroCustomizeStudioSheet(
 
                         SuroPassSectionDivider()
 
-                        Text(
-                            text = "MY CUSTOM VIBES (3 PERSONAL SLOTS)",
-                            color = SuroColors.TextSecondary,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 0.9.sp,
-                        )
-                        customSlots.forEach { slot ->
+                        val savedCount = customSlots.count { it.isSaved }
+                        Surface(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .clickable {
+                                        SuroPassHaptics.performControlTick(view)
+                                        showCustomSlotsExpanded = !showCustomSlotsExpanded
+                                    },
+                            shape = RoundedCornerShape(16.dp),
+                            color = SuroColors.SurfaceRaised,
+                            border = BorderStroke(1.dp, SuroColors.Brass.copy(alpha = 0.45f)),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column {
+                                    Text(
+                                        text = "My Custom Vibes (3 Slots)",
+                                        color = SuroColors.GoldLight,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    Text(
+                                        text = if (savedCount > 0) "$savedCount saved • Tap to switch or update" else "Save your own setups for 1-tap switching",
+                                        color = SuroColors.TextSecondary,
+                                        fontSize = 11.sp,
+                                    )
+                                }
+                                Text(
+                                    text = if (showCustomSlotsExpanded) "Hide ▲" else "Manage ▼",
+                                    color = SuroColors.Brass,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        }
+                        AnimatedVisibility(
+                            visible = showCustomSlotsExpanded,
+                            enter = fadeIn() + expandVertically(animationSpec = SuroPassMotion.dampedSpring()),
+                            exit = fadeOut() + shrinkVertically(animationSpec = SuroPassMotion.dampedSpring()),
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                customSlots.forEach { slot ->
                             CustomVibeSlotCard(
                                 slot = slot,
                                 hasPassAccess = hasPassAccess,
@@ -288,6 +337,8 @@ fun SuroCustomizeStudioSheet(
                                     }
                                 },
                             )
+                        }
+                            }
                         }
 
                         SuroPassSectionDivider()
@@ -556,6 +607,7 @@ fun SuroCustomizeStudioSheet(
                             )
                         }
                     }
+                }
                 }
             }
 

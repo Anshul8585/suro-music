@@ -1,6 +1,7 @@
 package com.metrolist.android.suro.pass.ui
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,7 +36,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.metrolist.shared.ui.theme.SuroColors
+import com.metrolist.shared.ui.theme.SuroMotion
 import com.metrolist.shared.ui.theme.suroDisplayFontFamily
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 enum class SuroCelebrationKind {
     TRIAL_ACTIVATED,
@@ -49,11 +54,33 @@ fun SuroPassCelebrationDialog(
     detailLine: String,
     onDismiss: () -> Unit,
 ) {
-    var entered by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { entered = true }
+    val scope = rememberCoroutineScope()
+    var visible by remember { mutableStateOf(false) }
+    var dismissing by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { visible = true }
 
+    fun requestSmoothDismiss() {
+        if (dismissing) return
+        dismissing = true
+        visible = false
+        scope.launch {
+            delay(190L)
+            onDismiss()
+        }
+    }
+
+    val cardAlpha by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = tween(durationMillis = 190, easing = SuroMotion.EaseOutExpo),
+        label = "suroCelebrationAlpha",
+    )
+    val cardScale by animateFloatAsState(
+        targetValue = if (visible) 1f else 0.92f,
+        animationSpec = SuroPassMotion.dampedSpring(),
+        label = "suroCelebrationCardScale",
+    )
     val emblemScale by animateFloatAsState(
-        targetValue = if (entered) 1f else 0.72f,
+        targetValue = if (visible) 1f else 0.72f,
         animationSpec = SuroPassMotion.dampedSpring(),
         label = "suroCelebrationEmblem",
     )
@@ -63,14 +90,14 @@ fun SuroPassCelebrationDialog(
             SuroCelebrationKind.TRIAL_ACTIVATED -> "3-DAY TRIAL ACTIVE ✦"
             SuroCelebrationKind.PASS_KEY_REDEEMED -> "SURO PASS ACTIVE ✦"
             SuroCelebrationKind.UTR_SUBMITTED -> "UTR SUBMITTED ✓"
-        SuroCelebrationKind.PASS_ACTIVATED -> "SURO PASS UNLOCKED ✦"
+            SuroCelebrationKind.PASS_ACTIVATED -> "SURO PASS UNLOCKED ✦"
         }
     val title =
         when (kind) {
             SuroCelebrationKind.TRIAL_ACTIVATED -> "Welcome to Suro Pass"
             SuroCelebrationKind.PASS_KEY_REDEEMED -> "Pass Key Activated"
             SuroCelebrationKind.UTR_SUBMITTED -> "Verification Underway"
-        SuroCelebrationKind.PASS_ACTIVATED -> "Welcome to Suro Pass"
+            SuroCelebrationKind.PASS_ACTIVATED -> "Welcome to Suro Pass"
         }
     val ctaLabel =
         when (kind) {
@@ -78,9 +105,16 @@ fun SuroPassCelebrationDialog(
             else -> "Start Listening"
         }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(onDismissRequest = ::requestSmoothDismiss) {
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        alpha = cardAlpha
+                        scaleX = cardScale
+                        scaleY = cardScale
+                    },
             shape = RoundedCornerShape(24.dp),
             color = SuroColors.Surface,
             border = BorderStroke(1.dp, SuroColors.Brass.copy(alpha = 0.65f)),
@@ -143,7 +177,7 @@ fun SuroPassCelebrationDialog(
 
                 SuroPrimaryCtaButton(
                     text = ctaLabel,
-                    onClick = onDismiss,
+                    onClick = ::requestSmoothDismiss,
                 )
             }
         }

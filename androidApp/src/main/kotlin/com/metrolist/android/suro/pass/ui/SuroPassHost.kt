@@ -24,6 +24,7 @@ import com.metrolist.shared.suro.SuroGatedFeature
 import com.metrolist.shared.suro.SuroPassGate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -147,8 +148,9 @@ fun SuroPassHost(
         SuroCustomizationStore.evaluateDayNightShiftIfNeeded(context, snapshot.hasPassAccess)
     }
 
-    LaunchedEffect(snapshot.tier, snapshot.expiryTimestampMs, snapshot.isAdmin) {
-        if (snapshot.tier == SuroPassTier.ACTIVE_PASS && !snapshot.isAdmin && snapshot.expiryTimestampMs > 0L) {
+    LaunchedEffect(snapshot.tier, snapshot.expiryTimestampMs, snapshot.isAdmin, isIntroVisible) {
+        if (!isIntroVisible && snapshot.tier == SuroPassTier.ACTIVE_PASS && !snapshot.isAdmin && snapshot.expiryTimestampMs > 0L) {
+            delay(450L)
             val prefs = context.applicationContext.getSharedPreferences("suro_pass_ui_prefs", Context.MODE_PRIVATE)
             val lastCelebrated = prefs.getLong("last_celebrated_expiry_ms", 0L)
             if (snapshot.expiryTimestampMs > lastCelebrated) {
@@ -171,6 +173,7 @@ fun SuroPassHost(
                 isOnboardingVisible = false,
             )
         ) {
+            delay(450L)
             SuroPassPromptCadence.recordPromptShown(context)
             SuroPassUiController.openFreeVsPass()
         }
@@ -293,7 +296,10 @@ fun SuroPassHost(
             ogBadgeText = snapshot.ogBadgeText,
             onRequestUnlock = { feature ->
                 SuroPassUiController.dismissReceipt()
-                SuroPassGate.requestUnlock(feature)
+                scope.launch {
+                    delay(180L)
+                    SuroPassGate.requestUnlock(feature)
+                }
             },
             onDismiss = { SuroPassUiController.dismissReceipt() },
         )

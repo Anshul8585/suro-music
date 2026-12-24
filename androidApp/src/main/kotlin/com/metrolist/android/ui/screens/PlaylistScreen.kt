@@ -805,6 +805,8 @@ fun PlaylistScreen(
                                 color = if (pinnedPlaylistMood != null && hasPassAccess) SuroColors.GoldLight else SuroColors.TextSecondary,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                             )
                         }

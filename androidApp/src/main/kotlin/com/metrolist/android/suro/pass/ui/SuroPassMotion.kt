@@ -1,6 +1,10 @@
 package com.metrolist.android.suro.pass.ui
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateColorAsState
@@ -43,7 +47,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +68,7 @@ import com.metrolist.shared.ui.theme.SuroMotion
 import com.metrolist.shared.ui.theme.suroDisplayFontFamily
 import com.metrolist.shared.ui.theme.suroPressScale
 import com.metrolist.shared.ui.theme.suroUiFontFamily
+import kotlinx.coroutines.launch
 
 /**
  * Zero-snap motion & native Obsidian Olive x Warm Brass primitives shared by all Suro Pass sheets.
@@ -364,6 +372,38 @@ internal fun SuroPassBadge(
     }
 }
 
+internal val LocalSuroSheetDismiss = compositionLocalOf<(() -> Unit)?> { null }
+
+@Composable
+internal fun <T> SuroPassAnimatedTabContent(
+    targetState: T,
+    label: String = "suroTabContent",
+    content: @Composable (T) -> Unit,
+) {
+    AnimatedContent(
+        targetState = targetState,
+        transitionSpec = {
+            (
+                fadeIn(tween(220, easing = SuroMotion.EaseOutExpo)) +
+                    slideInVertically(
+                        animationSpec = tween(220, easing = SuroMotion.EaseOutExpo),
+                        initialOffsetY = { it / 16 },
+                    )
+            ) togetherWith
+                (
+                    fadeOut(tween(150, easing = SuroMotion.EaseOutExpo)) +
+                        slideOutVertically(
+                            animationSpec = tween(150, easing = SuroMotion.EaseOutExpo),
+                            targetOffsetY = { -it / 24 },
+                        )
+                )
+        },
+        label = label,
+    ) { state ->
+        content(state)
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SuroPassSheetContainer(
@@ -371,6 +411,21 @@ internal fun SuroPassSheetContainer(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    var isClosing by remember { mutableStateOf(false) }
+
+    val smoothDismiss: () -> Unit = {
+        if (!isClosing) {
+            isClosing = true
+            scope
+                .launch {
+                    runCatching { sheetState.hide() }
+                }.invokeOnCompletion {
+                    onDismiss()
+                }
+        }
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -379,7 +434,9 @@ internal fun SuroPassSheetContainer(
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         dragHandle = { SuroPassDragHandle() },
     ) {
-        SuroPassSheetSurface(content = content)
+        CompositionLocalProvider(LocalSuroSheetDismiss provides smoothDismiss) {
+            SuroPassSheetSurface(content = content)
+        }
     }
 }
 
@@ -420,7 +477,9 @@ internal fun SuroPassSheetHeader(
                 Modifier
                     .height(34.dp)
                     .clip(CircleShape)
-                    .clickable(onClick = onClose),
+                    .clickable {
+                        (LocalSuroSheetDismiss.current ?: onClose)()
+                    },
             shape = CircleShape,
             color = SuroColors.SurfaceRaised,
             border = BorderStroke(1.dp, SuroColors.Divider),

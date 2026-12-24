@@ -16,6 +16,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,6 +40,10 @@ fun SuroContextualUnlockSheet(
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    fun smoothExitThen(action: () -> Unit) {
+        scope.launch { runCatching { sheetState.hide() } }.invokeOnCompletion { action() }
+    }
     val canOfferTrial = !snapshot.hasPassAccess && !snapshot.trialClaimed && snapshot.tier == SuroPassTier.FREE
 
     ModalBottomSheet(
@@ -93,23 +99,23 @@ fun SuroContextualUnlockSheet(
             if (canOfferTrial) {
                 SuroPrimaryCtaButton(
                     text = "Start ${snapshot.config.trialDays}-Day Free Trial",
-                    onClick = onStartTrial,
+                    onClick = { smoothExitThen(onStartTrial) },
                 )
                 SuroSecondaryPillButton(
                     text = "Get Suro Pass — ₹${snapshot.config.monthlyPriceInr}",
-                    onClick = onUpgradeClick,
+                    onClick = { smoothExitThen(onUpgradeClick) },
                     modifier = Modifier.fillMaxWidth(),
                 )
             } else {
                 SuroPrimaryCtaButton(
                     text = "Get Suro Pass — ₹${snapshot.config.monthlyPriceInr}",
-                    onClick = onUpgradeClick,
+                    onClick = { smoothExitThen(onUpgradeClick) },
                 )
             }
 
             SuroSecondaryPillButton(
                 text = "Maybe Later",
-                onClick = onDismiss,
+                onClick = { smoothExitThen(onDismiss) },
                 modifier = Modifier.fillMaxWidth(),
             )
         }
