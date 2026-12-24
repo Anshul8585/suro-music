@@ -279,7 +279,7 @@ fun SuroUpgradeSheet(
                                 color = SuroColors.GoldLight,
                             )
                             Text(
-                                text = "UTR ${order.utr} (₹${order.amountInr}) is already in queue. Your Pass activates as soon as it is verified.",
+                                text = "UTR ${order.utr} (₹${order.amountInr}) is in queue. Your package will start between 7:00 AM and 11:00 PM IST — please wait for your verification.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = SuroColors.TextSecondary,
                             )
@@ -408,7 +408,7 @@ fun SuroUpgradeSheet(
                                                 utrInput = ""
                                                 onCelebration(
                                                     SuroCelebrationKind.UTR_SUBMITTED,
-                                                    "UTR ${res.order.utr} received for ₹${res.order.amountInr}. Your Suro Pass will activate automatically once verified.",
+                                                    "UTR ${res.order.utr} received for ₹${res.order.amountInr}. Your package will start between 7:00 AM and 11:00 PM IST. Please wait for your verification.",
                                                 )
                                             }
                                             is SuroOrderSubmitResult.InvalidUtr -> {
