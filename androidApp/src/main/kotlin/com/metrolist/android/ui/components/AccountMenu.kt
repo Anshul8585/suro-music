@@ -211,6 +211,39 @@ fun AccountMenu(
                 }
             }
 
+            Spacer(Modifier.height(8.dp))
+            Surface(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .clickable {
+                            dismiss { SuroPassUiController.openReceipt() }
+                        },
+                shape = RoundedCornerShape(18.dp),
+                color = SuroColors.Surface,
+                border = BorderStroke(1.dp, SuroColors.Brass.copy(alpha = 0.45f)),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Weekly Suro Receipt ✦",
+                        color = SuroColors.TextPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = "9:16 Story Card",
+                        color = SuroColors.Brass,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+            }
+
             if (passSnapshot.isAdmin) {
                 Spacer(Modifier.height(8.dp))
                 Surface(

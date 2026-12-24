@@ -49,6 +49,9 @@ object SuroPassUiController {
     private val _showDebugTools = MutableStateFlow(false)
     val showDebugTools = _showDebugTools.asStateFlow()
 
+    private val _showReceipt = MutableStateFlow(false)
+    val showReceipt = _showReceipt.asStateFlow()
+
     fun openFreeVsPass() {
         _showFreeVsPass.value = true
     }
@@ -71,6 +74,10 @@ object SuroPassUiController {
 
     fun openDebugTools() {
         if (BuildConfig.DEBUG) _showDebugTools.value = true
+    }
+
+    fun openReceipt() {
+        _showReceipt.value = true
     }
 
     fun dismissFreeVsPass() {
@@ -96,6 +103,10 @@ object SuroPassUiController {
     fun dismissDebugTools() {
         _showDebugTools.value = false
     }
+
+    fun dismissReceipt() {
+        _showReceipt.value = false
+    }
 }
 
 /**
@@ -120,6 +131,7 @@ fun SuroPassHost(
     val showAuth by SuroPassUiController.showAuth.collectAsState()
     val showAdmin by SuroPassUiController.showAdmin.collectAsState()
     val showDebugTools by SuroPassUiController.showDebugTools.collectAsState()
+    val showReceipt by SuroPassUiController.showReceipt.collectAsState()
 
     var pendingTrialAfterAuth by remember { mutableStateOf(false) }
     var celebrationState by remember { mutableStateOf<Pair<SuroCelebrationKind, String>?>(null) }
@@ -271,6 +283,19 @@ fun SuroPassHost(
     if (BuildConfig.DEBUG && showDebugTools) {
         SuroPassDebugSheet(
             onDismiss = { SuroPassUiController.dismissDebugTools() },
+        )
+    }
+
+    if (showReceipt) {
+        SuroReceiptSheet(
+            hasPassAccess = snapshot.hasPassAccess,
+            listenerName = userDisplayName,
+            ogBadgeText = snapshot.ogBadgeText,
+            onRequestUnlock = { feature ->
+                SuroPassUiController.dismissReceipt()
+                SuroPassGate.requestUnlock(feature)
+            },
+            onDismiss = { SuroPassUiController.dismissReceipt() },
         )
     }
 

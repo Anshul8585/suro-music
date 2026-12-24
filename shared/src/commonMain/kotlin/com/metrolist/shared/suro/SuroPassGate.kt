@@ -100,6 +100,16 @@ enum class SuroGatedFeature(
         subtitle = "Subtle mechanical Vinyl Click or Soft Pulse haptics across studio controls and playback.",
         badge = "TACTILE",
     ),
+    SURO_RECEIPT(
+        title = "Weekly Suro Receipt (9:16)",
+        subtitle = "Generate an aesthetic thermal receipt of your top tracks, listening hours, and OG Pass stamp for IG Stories.",
+        badge = "RECEIPT",
+    ),
+    PLAYLIST_MOOD_MEMORY(
+        title = "Per-Playlist Mood Memory",
+        subtitle = "Pin a custom Stage & Spatial Audio mode to any playlist so it auto-tunes every time you open it.",
+        badge = "MOOD PIN",
+    ),
 }
 
 /**

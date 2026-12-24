@@ -10,7 +10,9 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +45,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -67,13 +70,19 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
 import coil3.ImageLoader
 import coil3.request.ImageRequest
 import com.metrolist.android.LocalMiniPlayerBottomInset
 import com.metrolist.android.LocalPlaylistAdder
 import com.metrolist.android.playback.LocalPlayerConnection
+import com.metrolist.android.suro.pass.SuroPlaylistMoodStore
+import com.metrolist.android.suro.pass.ui.SuroPlaylistMoodSheet
+import com.metrolist.shared.suro.SuroPassGate
+import com.metrolist.shared.ui.theme.SuroColors
 import com.metrolist.android.playback.SongDownloadManager
 import com.metrolist.android.ui.component.AdaptiveModalBottomSheet
 import com.metrolist.android.ui.component.SwipeGestureHandler
@@ -217,6 +226,18 @@ fun PlaylistScreen(
     val deleteFailedText = stringResource(Res.string.delete_failed)
     val errorOccurredText = stringResource(Res.string.error_occurred)
     val context = LocalContext.current
+    val hasPassAccess by SuroPassGate.hasPassAccess.collectAsState()
+    var pinnedPlaylistMood by remember(playlistId) {
+        mutableStateOf(SuroPlaylistMoodStore.getMood(context, playlistId))
+    }
+    var showPlaylistMoodSheet by remember { mutableStateOf(false) }
+
+    LaunchedEffect(playlistId, hasPassAccess) {
+        val applied = SuroPlaylistMoodStore.applyPinnedMoodIfAny(context, playlistId, hasPassAccess)
+        if (applied != null) {
+            pinnedPlaylistMood = applied
+        }
+    }
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val downloadManager: SongDownloadManager = koinInject()
@@ -751,6 +772,42 @@ fun PlaylistScreen(
                         }
                     },
                     actions = {
+                        Surface(
+                            modifier =
+                                Modifier
+                                    .padding(end = 4.dp)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .clickable { showPlaylistMoodSheet = true },
+                            shape = RoundedCornerShape(999.dp),
+                            color =
+                                if (pinnedPlaylistMood != null && hasPassAccess) {
+                                    SuroColors.SurfaceHighest
+                                } else {
+                                    SuroColors.Surface.copy(alpha = 0.85f)
+                                },
+                            border =
+                                BorderStroke(
+                                    1.dp,
+                                    if (pinnedPlaylistMood != null && hasPassAccess) {
+                                        SuroColors.Brass
+                                    } else {
+                                        SuroColors.Divider.copy(alpha = 0.7f)
+                                    },
+                                ),
+                        ) {
+                            Text(
+                                text =
+                                    if (pinnedPlaylistMood != null && hasPassAccess) {
+                                        "✦ ${pinnedPlaylistMood!!.stage.label}"
+                                    } else {
+                                        "Mood ✦"
+                                    },
+                                color = if (pinnedPlaylistMood != null && hasPassAccess) SuroColors.GoldLight else SuroColors.TextSecondary,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            )
+                        }
                         IconButton(
                             modifier = Modifier.tvFocusHighlight(CircleShape).navigationPopupSource(),
                             onClick = { showMenu = true },
@@ -1031,6 +1088,18 @@ fun PlaylistScreen(
         }
 
         playlistInfo?.let { playlist ->
+            if (showPlaylistMoodSheet) {
+                SuroPlaylistMoodSheet(
+                    playlistId = playlistId,
+                    playlistTitle = playlistInfo?.title ?: preview?.title.orEmpty(),
+                    hasPassAccess = hasPassAccess,
+                    initialMood = pinnedPlaylistMood,
+                    onRequestUnlock = { feature -> SuroPassGate.requestUnlock(feature) },
+                    onMoodUpdated = { updated -> pinnedPlaylistMood = updated },
+                    onDismiss = { showPlaylistMoodSheet = false },
+                )
+            }
+
             PopupVisibility(visible = showMenu) {
                 PlaylistMenu(
                     playlist = playlist,
