@@ -1,0 +1,117 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() == 'arlegend887@gmail.com';
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidPassKeyRedemption(uid) {
+      return isOwner(uid)
+        && request.resource.data.redeemedPassKey is string
+        && request.resource.data.redeemedPassKey.size() >= 4
+        && get(/databases/$(database)/documents/pass_keys/$(request.resource.data.redeemedPassKey)).data.active == true
+        && get(/databases/$(database)/documents/pass_keys/$(request.resource.data.redeemedPassKey)).data.get('redeemedBy', '') == ''
+        && getAfter(/databases/$(database)/documents/pass_keys/$(request.resource.data.redeemedPassKey)).data.active == false
+        && getAfter(/databases/$(database)/documents/pass_keys/$(request.resource.data.redeemedPassKey)).data.redeemedBy == uid;
+    }
+
+    // Remote Suro Pass config: authenticated read, Admin-only write.
+    match /suro_config/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // User entitlement docs: owner can read own doc, cannot self-grant ACTIVE_PASS or extend expiry
+    // (except atomically alongside a verified single-use Pass Key redemption).
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isAdmin() || isValidPassKeyRedemption(uid) || (
+        isOwner(uid)
+        && !('passExpiresAtMs' in request.resource.data)
+        && !('tier' in request.resource.data && request.resource.data.tier == 'ACTIVE_PASS')
+        && !('cooldownUntilMs' in request.resource.data)
+      );
+      allow update: if isAdmin() || isValidPassKeyRedemption(uid) || (
+        isOwner(uid)
+        && request.resource.data.get('passExpiresAtMs', 0) == resource.data.get('passExpiresAtMs', 0)
+        && request.resource.data.get('tier', 'FREE') == resource.data.get('tier', 'FREE')
+        && request.resource.data.get('cooldownUntilMs', 0) == resource.data.get('cooldownUntilMs', 0)
+        && (
+          // Allow 1-time trial claim only if trialClaimed was not already true.
+          request.resource.data.get('trialClaimed', false) == resource.data.get('trialClaimed', false)
+          || resource.data.get('trialClaimed', false) == false
+        )
+      );
+      allow delete: if isAdmin();
+
+      // Registered devices subcollection for 2-vs-3 device auto-eviction sync.
+      match /devices/{deviceHash} {
+        allow read, write: if isOwner(uid) || isAdmin();
+      }
+    }
+
+    // UPI UTR orders: user creates own PENDING 12-digit UTR order & reads own orders; Admin approves/denies/lists all.
+    match /orders/{orderId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'PENDING'
+        && request.resource.data.utr is string
+        && request.resource.data.utr.matches('^[0-9]{12}$')
+        && request.resource.data.amountInr is int
+        && request.resource.data.amountInr > 0
+        && request.resource.data.durationDays is int
+        && request.resource.data.durationDays > 0;
+      allow update, delete: if isAdmin();
+    }
+
+    // 1-time 3-day trial anti-abuse registry keyed by SHA-256 device hash (create-once).
+    match /trial_claims/{deviceHash} {
+      allow get: if isSignedIn();
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && !exists(/databases/$(database)/documents/trial_claims/$(deviceHash))
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.deviceHash == deviceHash;
+      allow update, delete: if isAdmin();
+    }
+
+    // Single-use Pass Keys: authenticated single-doc get + atomic redemption, Admin full control.
+    match /pass_keys/{code} {
+      allow get: if isSignedIn();
+      allow list: if isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isSignedIn()
+        && resource.data.active == true
+        && resource.data.get('redeemedBy', '') == ''
+        && request.resource.data.active == false
+        && request.resource.data.redeemedBy == request.auth.uid
+        && request.resource.data.durationDays == resource.data.durationDays
+      );
+    }
+
+    // Preserve existing Suro Blend v14.1.9 collections.
+    match /user_taste/{uid} {
+      allow read: if isSignedIn();
+      allow write: if isOwner(uid) || isAdmin();
+    }
+
+    match /blends/{code} {
+      allow read, create, update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+  }
+}
