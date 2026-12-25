@@ -430,6 +430,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() { super.onResume(); if (BuildConfig.IS_BETA_BUILD) { runCatching { com.google.firebase.appdistribution.FirebaseAppDistribution.getInstance().updateIfNewReleaseAvailable() } } }
     override fun onStop() {
         super.onStop()
         com.metrolist.android.suro.pass.SuroCustomizationStore.applyPendingIconAliasIfNeeded(this)

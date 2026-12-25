@@ -273,6 +273,7 @@ android {
         targetSdk = 37
         versionCode = 166
         versionName = appVersion
+        buildConfigField("Boolean", "IS_BETA_BUILD", "false")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -342,6 +343,7 @@ android {
             )
             signingConfig = if (hasReleaseSigning) signingConfigs["release"] else null
         }
+        create("beta") { initWith(getByName("release")); applicationIdSuffix = ".beta"; manifestPlaceholders["appLabel"] = "Suro Beta"; buildConfigField("Boolean", "IS_BETA_BUILD", "true"); matchingFallbacks += "release" }
         create("benchmark") {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")
@@ -547,6 +549,8 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.firebase:firebase-appdistribution-api:16.0.0-beta21")
+    "betaImplementation"("com.google.firebase:firebase-appdistribution:16.0.0-beta21")
     implementation("androidx.credentials:credentials:1.5.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")

@@ -119,13 +119,13 @@ jobs:
           BUILD_VARIANT: ${{ inputs.variant }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           UPLOAD_SENTRY: ${{ inputs.upload-sentry }}
-          LASTFM_API_KEY: ${{ inputs.variant != 'foss' && secrets.LASTFM_API_KEY || '' }}
-          LASTFM_SECRET: ${{ inputs.variant != 'foss' && secrets.LASTFM_SECRET || '' }}
+          LASTFM_API_KEY: ${{ inputs.variant != 'foss' && inputs.variant != 'beta' && secrets.LASTFM_API_KEY || '' }}
+          LASTFM_SECRET: ${{ inputs.variant != 'foss' && inputs.variant != 'beta' && secrets.LASTFM_SECRET || '' }}
           LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
           LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
         run: |
           set -euo pipefail
-          if [[ "$BUILD_VARIANT" != "debug" && "$BUILD_VARIANT" != "release" && "$BUILD_VARIANT" != "foss" ]]; then
+          if [[ "$BUILD_VARIANT" != "debug" && "$BUILD_VARIANT" != "release" && "$BUILD_VARIANT" != "foss" && "$BUILD_VARIANT" != "beta" ]]; then
             echo "Unsupported Android variant: $BUILD_VARIANT" >&2
             exit 1
           fi
@@ -209,14 +209,14 @@ jobs:
           RUN_VERIFICATION: ${{ inputs.run-verification }}
           VERIFICATION_ONLY: ${{ inputs.variant == 'debug' && !inputs.upload-artifact && inputs.staging-release-tag == '' }}
           # Gradle signs FOSS directly. The standard APK is recompressed before signing.
-          KEYSTORE_PATH: ${{ inputs.variant == 'foss' && steps.signing.outputs.keystore_path || '' }}
+          KEYSTORE_PATH: ${{ (inputs.variant == 'foss' || inputs.variant == 'beta') && steps.signing.outputs.keystore_path || '' }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           # FOSS compiles committed Last.fm constants and must not see CI overrides.
-          LASTFM_API_KEY: ${{ inputs.variant != 'foss' && secrets.LASTFM_API_KEY || '' }}
-          LASTFM_SECRET: ${{ inputs.variant != 'foss' && secrets.LASTFM_SECRET || '' }}
+          LASTFM_API_KEY: ${{ inputs.variant != 'foss' && inputs.variant != 'beta' && secrets.LASTFM_API_KEY || '' }}
+          LASTFM_SECRET: ${{ inputs.variant != 'foss' && inputs.variant != 'beta' && secrets.LASTFM_SECRET || '' }}
           LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
           LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
         run: |
@@ -226,6 +226,7 @@ jobs:
             debug) gradle_variant=standardDebug; apk_subdir=standard/debug ;;
             release) gradle_variant=standardRelease; apk_subdir=standard/release ;;
             foss) gradle_variant=fossRelease; apk_subdir=foss/release ;;
+            beta) gradle_variant=fossBeta; apk_subdir=foss/beta ;;
             *)
               echo "Unsupported Android variant: $BUILD_VARIANT" >&2
               exit 1

@@ -13,6 +13,7 @@ VARIANTS = {
     "release": ("standardRelease", "Metrolist.apk"),
     # Name the release artifact after its product flavor.
     "foss": ("fossRelease", "Metrolist-foss.apk"),
+    "beta": ("fossBeta", "Suro-Beta.apk"),
 }
 
 

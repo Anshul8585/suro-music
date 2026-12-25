@@ -233,7 +233,7 @@ object AppUpdateManager {
         context: Context,
         networkEnabled: Boolean,
     ): GitHubRelease? {
-        if (!BuildConfig.UPDATER_ENABLED) return null
+        if (!BuildConfig.UPDATER_ENABLED || BuildConfig.IS_BETA_BUILD) return null
         if (Settings.shared.updateCacheSource != CACHE_SOURCE) {
             Settings.shared.updateCacheSource = CACHE_SOURCE
             Settings.shared.lastUpdateCheckAttemptTimestamp = 0L
@@ -281,7 +281,7 @@ object AppUpdateManager {
     ): GitHubRelease? =
         withContext(Dispatchers.IO) {
             operationMutex.withLock {
-                if (!BuildConfig.UPDATER_ENABLED) return@withLock null
+                if (!BuildConfig.UPDATER_ENABLED || BuildConfig.IS_BETA_BUILD) return@withLock null
                 val active = mutableState.value
                 when (active) {
                     is AppUpdateState.Downloading -> {

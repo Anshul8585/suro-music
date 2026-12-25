@@ -130,7 +130,7 @@ jobs:
     permissions:
       contents: read
     with:
-      variant: foss
+      variant: ${{ needs.resolve.outputs.is_prerelease == 'true' && 'beta' || 'foss' }}
       app-version: ${{ needs.resolve.outputs.version }}
       run-verification: false
       upload-artifact: true
@@ -217,3 +217,24 @@ jobs:
             sleep 5
           done
           exit 1
+
+  publish_beta:
+    name: Publish Suro Beta
+    needs: [resolve, build]
+    if: needs.resolve.outputs.is_prerelease == 'true'
+    runs-on: ubuntu-latest
+    env:
+      HAS_FB: ${{ secrets.FIREBASE_BETA_APP_ID != '' && secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: suro-release-apk
+          path: beta-apks
+      - if: env.HAS_FB == 'true'
+        uses: wzieba/Firebase-Distribution-Github-Action@v1
+        with:
+          appId: ${{ secrets.FIREBASE_BETA_APP_ID }}
+          serviceCredentialsFileContent: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          testers: arlegend887@gmail.com
+          releaseNotes: ${{ needs.resolve.outputs.notes }}
+          file: beta-apks/Suro-Beta.apk
