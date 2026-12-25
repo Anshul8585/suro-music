@@ -125,12 +125,7 @@ fun SuroCustomizeStudioSheet(
                 badgeText = if (hasPassAccess) "PASS" else "PREVIEW",
                 onClose = onDismiss,
             )
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(text = "Tap any item to preview live • Apply to save", color = SuroColors.TextSecondary, fontSize = 11.sp, modifier = Modifier.weight(1f))
-                Surface(modifier = Modifier.clip(RoundedCornerShape(999.dp)).clickable { SuroCustomizationStore.resetToDefault(context); previewTheme = SuroPaidThemes.ObsidianOlive; previewFont = SuroPassFontId.MANROPE_DEFAULT; previewIntro = SuroPassIntroId.OBSIDIAN_ORBIT; previewIcon = SuroPassIconId.DEFAULT; previewBadge = SuroProfileBadgeId.NONE; previewRing = false; previewHaptic = SuroHapticStyle.OFF; previewPresetId = null; editingSlotIndex = null; statusNotice = "Restored Suro defaults. App icon resets on next reopen." }, shape = RoundedCornerShape(999.dp), color = SuroColors.SurfaceRaised, border = BorderStroke(1.dp, SuroColors.Brass.copy(alpha = 0.5f))) {
-                    Text(text = "Set as Default", color = SuroColors.GoldLight, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
-                }
-            };185a            Column(modifier = Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {;466a                        SuroIntroMiniPreviewCard(intro = previewIntro);622a            };692s/Applied ${preset.name} vibe!/Applied ${preset.name} vibe! Icon updates on next reopen./;701s/Saved your Suro Studio look./Saved your Suro Studio look! Icon updates on next reopen./;1146s/${slot.stageName.lowercase().replaceFirstChar { it.uppercase() }}/${SuroPassFontId.byId(slot.fontId).displayName} • ${slot.stageName.lowercase().replaceFirstChar { it.uppercase() }}/
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) { Text(text = "Tap any item to preview live • Apply to save", color = SuroColors.TextSecondary, fontSize = 11.sp, modifier = Modifier.weight(1f)); Surface(modifier = Modifier.clip(RoundedCornerShape(999.dp)).clickable { SuroCustomizationStore.resetToDefault(context); previewTheme = SuroPaidThemes.ObsidianOlive; previewFont = SuroPassFontId.MANROPE_DEFAULT; previewIntro = SuroPassIntroId.OBSIDIAN_ORBIT; previewIcon = SuroPassIconId.DEFAULT; previewBadge = SuroProfileBadgeId.NONE; previewRing = false; previewHaptic = SuroHapticStyle.OFF; previewPresetId = null; editingSlotIndex = null; statusNotice = "Restored Suro defaults. App icon resets on next reopen." }, shape = RoundedCornerShape(999.dp), color = SuroColors.SurfaceRaised, border = BorderStroke(1.dp, SuroColors.Brass.copy(alpha = 0.5f))) { Text(text = "Set as Default", color = SuroColors.GoldLight, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)) } }
 
             // Top Live Mini-Preview Card
             StudioLivePreviewCard(
@@ -189,6 +184,7 @@ fun SuroCustomizeStudioSheet(
                     }
                 }
             }
+            Column(modifier = Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
 
             // Tab Body with silky crossfade/slide transition
             SuroPassAnimatedTabContent(
@@ -470,6 +466,7 @@ fun SuroCustomizeStudioSheet(
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 0.9.sp,
                         )
+                        SuroIntroMiniPreviewCard(intro = previewIntro)
                         SuroPassIntroId.entries.forEach { intro ->
                             StudioOptionRow(
                                 title = intro.displayName,
@@ -626,6 +623,7 @@ fun SuroCustomizeStudioSheet(
                 )
             }
 
+            }
             SuroPassSectionDivider()
 
             Row(
@@ -695,7 +693,7 @@ fun SuroCustomizeStudioSheet(
                         val preset = SuroVibePresets.all.firstOrNull { it.presetId == previewPresetId }
                         if (preset != null) {
                             SuroCustomizationStore.applyVibePreset(context, preset)
-                            statusNotice = "Applied ${preset.name} vibe!"
+                            statusNotice = "Applied ${preset.name} vibe! Icon updates on next reopen."
                         } else {
                             SuroCustomizationStore.applyTheme(context, previewTheme)
                             SuroCustomizationStore.applyFont(context, previewFont)
@@ -704,7 +702,7 @@ fun SuroCustomizeStudioSheet(
                             SuroCustomizationStore.applyProfileFlex(context, previewBadge, previewRing)
                             SuroCustomizationStore.applyHapticStyle(context, previewHaptic)
                             SuroPassHaptics.performPrimaryPulse(view, overrideStyle = previewHaptic)
-                            statusNotice = "Saved your Suro Studio look."
+                            statusNotice = "Saved your Suro Studio look! Icon updates on next reopen."
                         }
                     },
                 )
@@ -1149,7 +1147,7 @@ private fun CustomVibeSlotCard(
                     Text(
                         text =
                             if (slot.isSaved) {
-                                "${slotTheme.displayName} • ${slot.stageName.lowercase().replaceFirstChar { it.uppercase() }} • ${slot.audioModeName}"
+                                "${slotTheme.displayName} • ${SuroPassFontId.byId(slot.fontId).displayName} • ${slot.stageName.lowercase().replaceFirstChar { it.uppercase() }} • ${slot.audioModeName}"
                             } else {
                                 "Empty slot • Save your active setup for 1-tap switch"
                             },
