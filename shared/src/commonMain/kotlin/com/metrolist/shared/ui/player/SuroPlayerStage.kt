@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -52,6 +53,8 @@ import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.theme.SuroColors
 import com.metrolist.shared.ui.theme.SuroMotion
+import com.metrolist.shared.suro.SuroGatedFeature
+import com.metrolist.shared.suro.SuroPassGate
 import com.metrolist.shared.ui.theme.suroPressScale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -82,6 +85,7 @@ fun SuroPlayerModePill(
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberMetrolistHaptics()
+    val hasPassAccess by SuroPassGate.hasPassAccess.collectAsState()
     Surface(
         modifier = modifier,
         shape = CircleShape,
@@ -118,7 +122,15 @@ fun SuroPlayerModePill(
                                 indication = null,
                                 onClick = {
                                     haptics.perform(HapticEvent.PRESS)
-                                    onSelect(entry)
+                                    val gatedFeature =
+                                        when (entry) {
+                                            SuroPlayerMode.MODERN -> null
+                                            SuroPlayerMode.VINTAGE -> SuroGatedFeature.STAGE_VINTAGE
+                                            SuroPlayerMode.CASSETTE -> SuroGatedFeature.STAGE_CASSETTE
+                                        }
+                                    if (gatedFeature == null || SuroPassGate.requireAccess(gatedFeature)) {
+                                        onSelect(entry)
+                                    }
                                 },
                             ).padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -133,8 +145,9 @@ fun SuroPlayerModePill(
                         )
                         Spacer(Modifier.width(6.dp))
                     }
+                    val locked = entry != SuroPlayerMode.MODERN && !hasPassAccess
                     Text(
-                        text = entry.label,
+                        text = if (locked) "${entry.label} ✦" else entry.label,
                         color = fg,
                         style =
                             MaterialTheme.typography.labelMedium.copy(

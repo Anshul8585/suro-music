@@ -1,0 +1,243 @@
+package com.metrolist.android.suro.pass.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import com.metrolist.android.suro.pass.SuroAuthManager
+import com.metrolist.android.suro.pass.SuroCustomizationStore
+import com.metrolist.android.suro.pass.SuroPassManager
+import com.metrolist.android.suro.pass.SuroPassPromptCadence
+import com.metrolist.android.suro.pass.SuroTrialResult
+import com.metrolist.android.ui.SuroIntroHandoffState
+import com.metrolist.shared.suro.SuroGatedFeature
+import com.metrolist.shared.suro.SuroPassGate
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * Centralized UI trigger controller for all Suro Pass sheets (Free vs Pass,
+ * Customize Studio, Dual Auth, UPI/UTR Upgrade, and Owner Admin Console).
+ */
+object SuroPassUiController {
+    private val _showFreeVsPass = MutableStateFlow(false)
+    val showFreeVsPass = _showFreeVsPass.asStateFlow()
+
+    private val _showCustomizeStudio = MutableStateFlow(false)
+    val showCustomizeStudio = _showCustomizeStudio.asStateFlow()
+
+    private val _showUpgrade = MutableStateFlow(false)
+    val showUpgrade = _showUpgrade.asStateFlow()
+
+    private val _showAuth = MutableStateFlow(false)
+    val showAuth = _showAuth.asStateFlow()
+
+    private val _showAdmin = MutableStateFlow(false)
+    val showAdmin = _showAdmin.asStateFlow()
+
+    fun openFreeVsPass() {
+        _showFreeVsPass.value = true
+    }
+
+    fun openCustomizeStudio() {
+        _showCustomizeStudio.value = true
+    }
+
+    fun openUpgrade() {
+        _showUpgrade.value = true
+    }
+
+    fun openAuth() {
+        _showAuth.value = true
+    }
+
+    fun openAdmin() {
+        _showAdmin.value = true
+    }
+
+    fun dismissFreeVsPass() {
+        _showFreeVsPass.value = false
+    }
+
+    fun dismissCustomizeStudio() {
+        _showCustomizeStudio.value = false
+    }
+
+    fun dismissUpgrade() {
+        _showUpgrade.value = false
+    }
+
+    fun dismissAuth() {
+        _showAuth.value = false
+    }
+
+    fun dismissAdmin() {
+        _showAdmin.value = false
+    }
+}
+
+/**
+ * Mounts once inside MetrolistApp to hydrate Suro Pass state, sync SuroPassGate,
+ * evaluate working-day morning prompt cadence, and render all Suro Pass sheets
+ * without interrupting audio playback.
+ */
+@Composable
+fun SuroPassHost(userDisplayName: String) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snapshot by SuroPassManager.passState.collectAsState()
+    val isIntroVisible by SuroIntroHandoffState.isIntroOverlayActive.collectAsState()
+    val pendingFeature by SuroPassGate.pendingUnlockFeature.collectAsState()
+
+    val showFreeVsPass by SuroPassUiController.showFreeVsPass.collectAsState()
+    val showCustomizeStudio by SuroPassUiController.showCustomizeStudio.collectAsState()
+    val showUpgrade by SuroPassUiController.showUpgrade.collectAsState()
+    val showAuth by SuroPassUiController.showAuth.collectAsState()
+    val showAdmin by SuroPassUiController.showAdmin.collectAsState()
+
+    var pendingTrialAfterAuth by remember { mutableStateOf(false) }
+    var celebrationState by remember { mutableStateOf<Pair<SuroCelebrationKind, String>?>(null) }
+
+    LaunchedEffect(Unit) {
+        SuroPassManager.initialize(context)
+        SuroPassManager.refresh(context)
+    }
+
+    LaunchedEffect(snapshot.hasPassAccess) {
+        SuroPassGate.updateAccess(snapshot.hasPassAccess)
+        SuroCustomizationStore.hydrate(context, snapshot.hasPassAccess)
+    }
+
+    LaunchedEffect(snapshot.tier, snapshot.isAdmin, isIntroVisible) {
+        if (
+            !snapshot.hasPassAccess &&
+            SuroPassPromptCadence.shouldShowNow(
+                context = context,
+                snapshot = snapshot,
+                isPlaybackActive = false,
+                isIntroVisible = isIntroVisible,
+                isOnboardingVisible = false,
+            )
+        ) {
+            SuroPassPromptCadence.recordPromptShown(context)
+            SuroPassUiController.openFreeVsPass()
+        }
+    }
+
+    fun startFreeTrialFlow() {
+        if (SuroAuthManager.currentUserOrNull(context) == null) {
+            pendingTrialAfterAuth = true
+            SuroPassUiController.openAuth()
+            return
+        }
+        scope.launch {
+            when (val result = SuroPassManager.activateFreeTrial(context)) {
+                is SuroTrialResult.Activated -> {
+                    celebrationState =
+                        SuroCelebrationKind.TRIAL_ACTIVATED to
+                        "${snapshot.config.trialDays} days of full Suro Pass unlocked."
+                }
+
+                else -> {
+                    SuroPassUiController.openUpgrade()
+                }
+            }
+        }
+    }
+
+    if (showFreeVsPass) {
+        SuroFreeVsPassSheet(
+            snapshot = snapshot,
+            onStartTrial = {
+                SuroPassUiController.dismissFreeVsPass()
+                startFreeTrialFlow()
+            },
+            onUpgradeClick = {
+                SuroPassUiController.dismissFreeVsPass()
+                SuroPassUiController.openUpgrade()
+            },
+            onDismiss = { SuroPassUiController.dismissFreeVsPass() },
+        )
+    }
+
+    val gatedFeature: SuroGatedFeature? = pendingFeature
+    if (gatedFeature != null) {
+        SuroContextualUnlockSheet(
+            featureTitle = gatedFeature.title,
+            featureBenefit = gatedFeature.subtitle,
+            snapshot = snapshot,
+            onStartTrial = {
+                SuroPassGate.consumePendingUnlock()
+                startFreeTrialFlow()
+            },
+            onUpgradeClick = {
+                SuroPassGate.consumePendingUnlock()
+                SuroPassUiController.openUpgrade()
+            },
+            onDismiss = { SuroPassGate.consumePendingUnlock() },
+        )
+    }
+
+    if (showCustomizeStudio) {
+        SuroCustomizeStudioSheet(
+            hasPassAccess = snapshot.hasPassAccess,
+            userDisplayName = userDisplayName,
+            onRequestUnlock = { feature -> SuroPassGate.requestUnlock(feature) },
+            onDismiss = { SuroPassUiController.dismissCustomizeStudio() },
+        )
+    }
+
+    if (showUpgrade) {
+        SuroUpgradeSheet(
+            snapshot = snapshot,
+            onRequireSignIn = {
+                SuroPassUiController.dismissUpgrade()
+                SuroPassUiController.openAuth()
+            },
+            onCelebration = { kind, detail ->
+                SuroPassUiController.dismissUpgrade()
+                celebrationState = kind to detail
+            },
+            onDismiss = { SuroPassUiController.dismissUpgrade() },
+        )
+    }
+
+    if (showAuth) {
+        SuroAuthSheet(
+            onAuthenticated = {
+                SuroPassUiController.dismissAuth()
+                scope.launch {
+                    SuroPassManager.refresh(context)
+                    if (pendingTrialAfterAuth) {
+                        pendingTrialAfterAuth = false
+                        startFreeTrialFlow()
+                    }
+                }
+            },
+            onDismiss = {
+                pendingTrialAfterAuth = false
+                SuroPassUiController.dismissAuth()
+            },
+        )
+    }
+
+    if (showAdmin && snapshot.isAdmin) {
+        SuroAdminDashboardSheet(
+            onDismiss = { SuroPassUiController.dismissAdmin() },
+        )
+    }
+
+    celebrationState?.let { (kind, detail) ->
+        SuroPassCelebrationDialog(
+            kind = kind,
+            detailLine = detail,
+            onDismiss = { celebrationState = null },
+        )
+    }
+}

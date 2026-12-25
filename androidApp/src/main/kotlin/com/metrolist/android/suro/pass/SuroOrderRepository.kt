@@ -327,6 +327,201 @@ object SuroOrderRepository {
         }
     }
 
+
+    data class AdminUserRecord(
+        val uid: String,
+        val email: String,
+        val tier: String,
+        val passExpiresAtMs: Long,
+        val cooldownUntilMs: Long,
+    )
+
+    data class AdminPassKeyRecord(
+        val key: String,
+        val durationDays: Int,
+        val active: Boolean,
+        val redeemedByEmail: String,
+        val createdAtMs: Long,
+    )
+
+    suspend fun denyOrderAsAdmin(
+        context: Context,
+        orderId: String,
+        reason: String = "Payment not matched",
+    ): Result<Unit> {
+        val admin = SuroAuthManager.currentUserOrNull(context)
+        if (!isSuroAdminEmail(admin?.email)) {
+            return Result.failure(SecurityException("Admin access denied."))
+        }
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                val firestore = FirebaseFirestore.getInstance()
+                val orderRef = firestore.collection(COLLECTION_ORDERS).document(orderId)
+                orderRef
+                    .update(
+                        mapOf(
+                            "status" to SuroOrderStatus.DENIED.name,
+                            "reviewedAtMs" to System.currentTimeMillis(),
+                            "reviewedBy" to admin?.email.orEmpty(),
+                            "denialReason" to reason.trim(),
+                        ),
+                    ).await()
+                Unit
+            }
+        }
+    }
+
+    suspend fun searchUsersAsAdmin(
+        context: Context,
+        emailQuery: String,
+    ): Result<List<AdminUserRecord>> {
+        val admin = SuroAuthManager.currentUserOrNull(context)
+        if (!isSuroAdminEmail(admin?.email)) {
+            return Result.failure(SecurityException("Admin access denied."))
+        }
+        val query = emailQuery.trim().lowercase()
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                val snapshot =
+                    FirebaseFirestore
+                        .getInstance()
+                        .collection(COLLECTION_USERS)
+                        .limit(60)
+                        .get()
+                        .await()
+                snapshot.documents
+                    .mapNotNull { doc ->
+                        val email = doc.getString("email").orEmpty()
+                        if (query.isNotEmpty() && !email.lowercase().contains(query)) return@mapNotNull null
+                        AdminUserRecord(
+                            uid = doc.id,
+                            email = email,
+                            tier = doc.getString("tier") ?: SuroPassTier.FREE.name,
+                            passExpiresAtMs = doc.getLong("passExpiresAtMs") ?: 0L,
+                            cooldownUntilMs = doc.getLong("cooldownUntilMs") ?: 0L,
+                        )
+                    }.sortedByDescending { it.passExpiresAtMs }
+            }
+        }
+    }
+
+    suspend fun grantOrRevokeUserPassAsAdmin(
+        context: Context,
+        uid: String,
+        grantDays: Int?,
+    ): Result<Unit> {
+        val admin = SuroAuthManager.currentUserOrNull(context)
+        if (!isSuroAdminEmail(admin?.email)) {
+            return Result.failure(SecurityException("Admin access denied."))
+        }
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                val nowMs = System.currentTimeMillis()
+                val userRef = FirebaseFirestore.getInstance().collection(COLLECTION_USERS).document(uid)
+                val payload =
+                    if (grantDays != null && grantDays > 0) {
+                        val existingExpiry = userRef.get().await().getLong("passExpiresAtMs") ?: 0L
+                        val newExpiry = maxOf(nowMs, existingExpiry) + grantDays * SuroTrialPolicy.MILLIS_PER_DAY
+                        mapOf(
+                            "tier" to SuroPassTier.ACTIVE_PASS.name,
+                            "passExpiresAtMs" to newExpiry,
+                            "cooldownUntilMs" to 0L,
+                            "updatedAt" to FieldValue.serverTimestamp(),
+                        )
+                    } else {
+                        mapOf(
+                            "tier" to SuroPassTier.EXPIRED.name,
+                            "passExpiresAtMs" to 0L,
+                            "updatedAt" to FieldValue.serverTimestamp(),
+                        )
+                    }
+                userRef.set(payload, SetOptions.merge()).await()
+                Unit
+            }
+        }
+    }
+
+    suspend fun fetchPassKeysAsAdmin(context: Context): Result<List<AdminPassKeyRecord>> {
+        val admin = SuroAuthManager.currentUserOrNull(context)
+        if (!isSuroAdminEmail(admin?.email)) {
+            return Result.failure(SecurityException("Admin access denied."))
+        }
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                FirebaseFirestore
+                    .getInstance()
+                    .collection(COLLECTION_PASS_KEYS)
+                    .limit(40)
+                    .get()
+                    .await()
+                    .documents
+                    .map { doc ->
+                        AdminPassKeyRecord(
+                            key = doc.id,
+                            durationDays = (doc.getLong("durationDays") ?: 30L).toInt(),
+                            active = doc.getBoolean("active") ?: false,
+                            redeemedByEmail = doc.getString("redeemedByEmail").orEmpty(),
+                            createdAtMs = doc.getLong("createdAtMs") ?: 0L,
+                        )
+                    }.sortedByDescending { it.createdAtMs }
+            }
+        }
+    }
+
+    suspend fun generatePassKeyAsAdmin(
+        context: Context,
+        durationDays: Int,
+    ): Result<String> {
+        val admin = SuroAuthManager.currentUserOrNull(context)
+        if (!isSuroAdminEmail(admin?.email)) {
+            return Result.failure(SecurityException("Admin access denied."))
+        }
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                val alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+                val rnd = java.security.SecureRandom()
+                fun block() = (1..4).map { alphabet[rnd.nextInt(alphabet.length)] }.joinToString("")
+                val keyCode = "SURO-${block()}-${block()}"
+                FirebaseFirestore
+                    .getInstance()
+                    .collection(COLLECTION_PASS_KEYS)
+                    .document(keyCode)
+                    .set(
+                        mapOf(
+                            "active" to true,
+                            "durationDays" to durationDays.coerceIn(1, 365),
+                            "createdBy" to admin?.email.orEmpty(),
+                            "createdAtMs" to System.currentTimeMillis(),
+                            "redeemedByUid" to "",
+                            "redeemedByEmail" to "",
+                        ),
+                    ).await()
+                keyCode
+            }
+        }
+    }
+
+    suspend fun revokePassKeyAsAdmin(
+        context: Context,
+        keyCode: String,
+    ): Result<Unit> {
+        val admin = SuroAuthManager.currentUserOrNull(context)
+        if (!isSuroAdminEmail(admin?.email)) {
+            return Result.failure(SecurityException("Admin access denied."))
+        }
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                FirebaseFirestore
+                    .getInstance()
+                    .collection(COLLECTION_PASS_KEYS)
+                    .document(keyCode)
+                    .update("active", false)
+                    .await()
+                Unit
+            }
+        }
+    }
+
     internal suspend fun fetchOrdersForUserInternal(
         firestore: FirebaseFirestore,
         uid: String,

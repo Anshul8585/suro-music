@@ -48,6 +48,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.equalizer.Suro4DAudioState
 import com.metrolist.shared.equalizer.Suro4DMode
+import com.metrolist.shared.suro.SuroGatedFeature
+import com.metrolist.shared.suro.SuroPassGate
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -60,6 +62,7 @@ internal fun Suro4DAudioSheetContent(
     onDismiss: () -> Unit,
 ) {
     val activeMode by Suro4DAudioState.mode.collectAsState()
+    val hasPassAccess by SuroPassGate.hasPassAccess.collectAsState()
     val haptics = rememberMetrolistHaptics()
 
     Column(
@@ -174,7 +177,15 @@ internal fun Suro4DAudioSheetContent(
                             indication = null,
                         ) {
                             haptics.perform(HapticEvent.PRESS)
-                            Suro4DAudioState.setMode(mode)
+                            val gatedFeature =
+                                when (mode) {
+                                    Suro4DMode.OFF, Suro4DMode.STUDIO -> null
+                                    Suro4DMode.THEATRE -> SuroGatedFeature.AUDIO_16D
+                                    Suro4DMode.LIVE -> SuroGatedFeature.AUDIO_LIVE
+                                }
+                            if (gatedFeature == null || SuroPassGate.requireAccess(gatedFeature)) {
+                                Suro4DAudioState.setMode(mode)
+                            }
                         },
                 shape = RoundedCornerShape(18.dp),
                 color = containerColor,
@@ -202,8 +213,9 @@ internal fun Suro4DAudioSheetContent(
                                 ).padding(horizontal = 9.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center,
                     ) {
+                        val locked = (mode == Suro4DMode.THEATRE || mode == Suro4DMode.LIVE) && !hasPassAccess
                         Text(
-                            text = mode.badge,
+                            text = if (locked) "${mode.badge} ✦" else mode.badge,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.8.sp,

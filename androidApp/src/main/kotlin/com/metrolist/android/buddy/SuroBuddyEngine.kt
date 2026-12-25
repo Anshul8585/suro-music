@@ -7,6 +7,7 @@ package com.metrolist.android.buddy
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.metrolist.shared.suro.SuroPassGate
 import java.util.Calendar
 import kotlin.random.Random
 
@@ -65,8 +66,10 @@ object SuroBuddyPrefs {
         prefs(context).edit().putBoolean(KEY_ENABLED, enabled).apply()
     }
 
-    fun getDailyCap(context: Context): Int =
-        prefs(context).getInt(KEY_DAILY_CAP, 3).coerceIn(1, 8)
+    fun getDailyCap(context: Context): Int {
+        val rawCap = prefs(context).getInt(KEY_DAILY_CAP, 3).coerceIn(1, 8)
+        return if (SuroPassGate.hasPassAccess.value) rawCap else rawCap.coerceAtMost(2)
+    }
 
     fun setDailyCap(context: Context, cap: Int) {
         prefs(context).edit().putInt(KEY_DAILY_CAP, cap.coerceIn(1, 8)).apply()
@@ -203,9 +206,17 @@ object SuroBuddyEngine {
         val isWeekend = dayCode == "SAT" || dayCode == "SUN"
 
         // 1. Prefer hand-crafted core pack (~55% weight) or modular natural engine (~45% weight)
+        val hasFullBuddy = SuroPassGate.hasPassAccess.value
+        val passOnlyBuckets =
+            setOf(
+                NotificationBucket.RECENT_SONG,
+                NotificationBucket.ARTIST_AFFINITY,
+                NotificationBucket.DISCOVERY,
+            )
         val eligibleHandcrafted =
             HANDCRAFTED_PACK.filter { n ->
                 n.id !in recentIds &&
+                    (hasFullBuddy || n.bucket !in passOnlyBuckets) &&
                     matchesDayMask(n.dayMask, dayCode, isWeekend) &&
                     matchesBucket(n, currentSlot, inactiveDays, lastSong, lastArtist)
             }

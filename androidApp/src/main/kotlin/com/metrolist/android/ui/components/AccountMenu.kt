@@ -1,8 +1,10 @@
 package com.metrolist.android.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,8 +12,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,8 +29,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.auth.FirebaseAuth
+import com.metrolist.android.suro.pass.SuroPassManager
+import com.metrolist.android.suro.pass.SuroPassTier
+import com.metrolist.android.suro.pass.ui.SuroPassUiController
 import com.metrolist.shared.auth.AuthManager
 import com.metrolist.shared.ui.components.AccountPopupDialog
+import com.metrolist.shared.ui.theme.SuroColors
+import com.metrolist.shared.ui.theme.SuroCustomizationState
+import com.metrolist.shared.ui.theme.SuroProfileBadgeId
 import com.metrolist.shared.ui.tv.RequestTvFocus
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 
@@ -44,6 +54,7 @@ fun AccountMenu(
     val context = LocalContext.current
     val authManager = remember(context) { AuthManager() }
     val suroUser = remember { FirebaseAuth.getInstance().currentUser }
+    val passSnapshot by SuroPassManager.passState.collectAsState()
     val initialFocusRequester = remember { FocusRequester() }
     var logoutAfterClose by remember { mutableStateOf(false) }
     RequestTvFocus(initialFocusRequester)
@@ -89,6 +100,134 @@ fun AccountMenu(
         initialFocusRequester = initialFocusRequester,
         focusModifier = { shape -> Modifier.tvFocusHighlight(shape) },
         afterMenuContent = { dismiss ->
+            Spacer(Modifier.height(8.dp))
+            val passSubtitle =
+                when {
+                    passSnapshot.isAdmin -> "Owner Access • Unlimited"
+                    passSnapshot.tier == SuroPassTier.ACTIVE_PASS -> "Active Pass • ${passSnapshot.daysLeft}d left"
+                    passSnapshot.tier == SuroPassTier.TRIAL -> "Free Trial • ${passSnapshot.daysLeft}d left"
+                    else -> "Free Core • Upgrade for Themes, 16D & Studio"
+                }
+            val badgeLabel =
+                if (passSnapshot.hasPassAccess && SuroCustomizationState.activeBadge != SuroProfileBadgeId.NONE) {
+                    SuroCustomizationState.activeBadge.label
+                } else if (passSnapshot.hasPassAccess) {
+                    "SURO PASS ✦"
+                } else {
+                    "UPGRADE"
+                }
+
+            Surface(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .clickable {
+                            dismiss {
+                                if (passSnapshot.hasPassAccess) {
+                                    SuroPassUiController.openCustomizeStudio()
+                                } else {
+                                    SuroPassUiController.openFreeVsPass()
+                                }
+                            }
+                        },
+                shape = RoundedCornerShape(18.dp),
+                color = SuroColors.SurfaceRaised,
+                border = BorderStroke(1.dp, SuroColors.Brass.copy(alpha = 0.65f)),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Suro Pass",
+                            color = SuroColors.GoldLight,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = passSubtitle,
+                            color = SuroColors.TextSecondary,
+                            fontSize = 11.sp,
+                        )
+                    }
+                    Text(
+                        text = badgeLabel,
+                        color = SuroColors.Brass,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+            Surface(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .clickable {
+                            dismiss { SuroPassUiController.openCustomizeStudio() }
+                        },
+                shape = RoundedCornerShape(18.dp),
+                color = SuroColors.Surface,
+                border = BorderStroke(1.dp, SuroColors.Divider.copy(alpha = 0.8f)),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Customize Suro ✦",
+                        color = SuroColors.TextPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = "Vibes • Themes • Fonts",
+                        color = SuroColors.TextSecondary,
+                        fontSize = 11.sp,
+                    )
+                }
+            }
+
+            if (passSnapshot.isAdmin) {
+                Spacer(Modifier.height(8.dp))
+                Surface(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .clickable {
+                                dismiss { SuroPassUiController.openAdmin() }
+                            },
+                    shape = RoundedCornerShape(18.dp),
+                    color = SuroColors.BgSecondary,
+                    border = BorderStroke(1.dp, SuroColors.Brass.copy(alpha = 0.55f)),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Owner Console",
+                            color = SuroColors.GoldLight,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = "ADMIN",
+                            color = SuroColors.Brass,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
             if (!authManager.isLoggedIn) {
                 Spacer(Modifier.height(6.dp))
                 Row(

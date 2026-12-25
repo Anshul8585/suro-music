@@ -1,0 +1,121 @@
+package com.metrolist.shared.suro
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * Suro Pass exclusive features gated across shared player UI and Android screens.
+ * Free Core (Modern stage, OFF/4D audio, Obsidian Glass share, Obsidian Olive theme,
+ * Manrope font, Obsidian Orbit intro, unlimited Suro Blend, Listen Together, downloads)
+ * is NEVER gated here.
+ */
+enum class SuroGatedFeature(
+    val title: String,
+    val subtitle: String,
+    val badge: String,
+) {
+    STAGE_VINTAGE(
+        title = "Vintage Vinyl Stage",
+        subtitle = "Spinning analog vinyl deck with brass tonearm physics and sleeve warmth.",
+        badge = "STAGE",
+    ),
+    STAGE_CASSETTE(
+        title = "Retro Cassette Stage",
+        subtitle = "Tactile dual-reel tape deck with synchronized playback motion.",
+        badge = "STAGE",
+    ),
+    AUDIO_16D(
+        title = "16D Cinema Spatial Audio",
+        subtitle = "Wide theatre acoustics with rich studio depth and zero dizzy spinning.",
+        badge = "16D AUDIO",
+    ),
+    AUDIO_LIVE(
+        title = "Live Concert Acoustics",
+        subtitle = "Front-row arena presence tuned for vocals, bass, and live atmosphere.",
+        badge = "LIVE AUDIO",
+    ),
+    SHARE_VINYL(
+        title = "Vinyl Story Share Card",
+        subtitle = "Spinning vinyl sleeve frame crafted for Instagram and WhatsApp stories.",
+        badge = "SHARE CARD",
+    ),
+    SHARE_POLAROID(
+        title = "Polaroid Story Share Card",
+        subtitle = "Editorial instant-film frame with poetic typography for lyrics and tracks.",
+        badge = "SHARE CARD",
+    ),
+    PAID_THEMES(
+        title = "6 Audiophile Pass Themes",
+        subtitle = "Raat & Resham, AMOLED Titanium, Kyoto Espresso, Midnight Sapphire, Hardware Slate & Crimson Velvet.",
+        badge = "THEMES",
+    ),
+    VIBE_PRESETS(
+        title = "1-Tap Vibe Presets",
+        subtitle = "Transform theme, stage, typography, icon, and supporter badge in a single tap.",
+        badge = "VIBES",
+    ),
+    CUSTOM_ICONS(
+        title = "6 Sculpted App Icons",
+        subtitle = "Switch your launcher icon anytime between Aurum Noir, Liquid Mercury, Ceramic, and more.",
+        badge = "APP ICONS",
+    ),
+    CLIMATIC_INTROS(
+        title = "6 Climatic Launch Intros",
+        subtitle = "Signature 60fps launch choreography synchronized with your chosen Suro vibe.",
+        badge = "INTROS",
+    ),
+    CUSTOM_FONTS(
+        title = "5 Editorial Typefaces",
+        subtitle = "Fraunces, Plus Jakarta Sans, Outfit, Space Grotesk, and Playfair Display bundled offline.",
+        badge = "FONTS",
+    ),
+    PROFILE_FLEX(
+        title = "Supporter Badges & Brass Ring",
+        subtitle = "Stand out with a Warm Brass profile ring and exclusive Founder, Vinyl, Studio, or Royal badges.",
+        badge = "PROFILE FLEX",
+    ),
+    SURO_BUDDY_FULL(
+        title = "Full Suro Buddy Personalization",
+        subtitle = "Unlock artist affinity, comeback reminders, and deep discovery pings.",
+        badge = "SURO BUDDY",
+    ),
+    THIRD_DEVICE_SYNC(
+        title = "3-Device Cloud Sync",
+        subtitle = "Stay signed in and synced across up to 3 active Android devices simultaneously.",
+        badge = "DEVICE SYNC",
+    ),
+}
+
+/**
+ * Single KMP-safe entitlement bridge synced from Android's SuroPassManager.
+ */
+object SuroPassGate {
+    private val _hasPassAccess = MutableStateFlow(false)
+    val hasPassAccess: StateFlow<Boolean> = _hasPassAccess.asStateFlow()
+
+    private val _pendingUnlockFeature = MutableStateFlow<SuroGatedFeature?>(null)
+    val pendingUnlockFeature: StateFlow<SuroGatedFeature?> = _pendingUnlockFeature.asStateFlow()
+
+    fun updateAccess(hasAccess: Boolean) {
+        _hasPassAccess.value = hasAccess
+    }
+
+    /**
+     * Returns true when the user has active Pass/Trial/Admin access.
+     * Otherwise emits the feature to trigger SuroContextualUnlockSheet without interrupting playback.
+     */
+    fun requireAccess(feature: SuroGatedFeature): Boolean {
+        if (_hasPassAccess.value) return true
+        _pendingUnlockFeature.value = feature
+        return false
+    }
+
+    fun requestUnlock(feature: SuroGatedFeature) {
+        _pendingUnlockFeature.value = feature
+    }
+
+    fun consumePendingUnlock() {
+        _pendingUnlockFeature.value = null
+    }
+}

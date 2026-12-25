@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +37,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.metrolist.shared.ui.components.drawSuroMedallion
 import com.metrolist.shared.ui.theme.SuroColors
+import com.metrolist.shared.ui.theme.SuroCustomizationState
+import com.metrolist.shared.ui.theme.SuroPassIntroId
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -181,6 +184,7 @@ private fun DrawScope.draw3DRingHalf(
  */
 object SuroIntroHandoffState {
     val isIntroOverlayActive = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val isHomeRouteVisible = kotlinx.coroutines.flow.MutableStateFlow(true)
     @Volatile var topBarTranslationYPx: Float = 0f
     @Volatile var topBarAlpha: Float = 1f
 }
@@ -271,6 +275,30 @@ fun SuroIntroOverlay(
         }
     }
 
+    // Fix 2: If the user switches away from Home during the 10-second docked window,
+    // immediately fade out in ~180ms and unmount so the logo never overlaps other screens.
+    val isHomeRouteVisible by SuroIntroHandoffState.isHomeRouteVisible.collectAsState()
+    LaunchedEffect(onboardingComplete, morphDone, isHomeRouteVisible) {
+        if (onboardingComplete && morphDone && !isHomeRouteVisible && !finished) {
+            var lastNanos = 0L
+            while (ringsAlpha > 0.004f) {
+                withFrameNanos { frameNanos ->
+                    val dt =
+                        if (lastNanos == 0L) {
+                            0.016f
+                        } else {
+                            ((frameNanos - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.05f)
+                        }
+                    lastNanos = frameNanos
+                    ringsAlpha = max(0f, ringsAlpha - dt * 5.55f)
+                }
+            }
+            SuroIntroSession.completed = true
+            SuroIntroHandoffState.isIntroOverlayActive.value = false
+            finished = true
+        }
+    }
+
     // Wait 10 seconds on Home while 3D rings keep orbiting in Top-Left pill, then smoothly fade rings out
     LaunchedEffect(onboardingComplete, morphDone) {
         if (onboardingComplete && morphDone && !finished) {
@@ -333,10 +361,17 @@ fun SuroIntroOverlay(
             if (w <= 0f || h <= 0f) return@Canvas
             val unit = min(w, h) / 390f
 
-            // Opaque Obsidian backdrop ONLY during intro -> dissolves smoothly so Onboarding & Home are visible & tappable!
+            val activeIntro = SuroCustomizationState.activeIntro
+            val introBg = if (activeIntro == SuroPassIntroId.OBSIDIAN_ORBIT) SuroColors.Background else Color(activeIntro.bgHex)
+            val introPrimary = if (activeIntro == SuroPassIntroId.OBSIDIAN_ORBIT) SuroColors.Brass else Color(activeIntro.primaryHex)
+            val introLight = if (activeIntro == SuroPassIntroId.OBSIDIAN_ORBIT) SuroColors.GoldLight else Color(activeIntro.lightHex)
+            val introDeep = if (activeIntro == SuroPassIntroId.OBSIDIAN_ORBIT) SuroColors.SurfaceRaised else Color(activeIntro.deepHex)
+            val introMicro = if (activeIntro == SuroPassIntroId.OBSIDIAN_ORBIT) SuroColors.Accent else Color(activeIntro.microHex)
+
+            // Opaque backdrop ONLY during intro -> dissolves smoothly so Onboarding & Home are visible & tappable!
             if (clutter > 0.002f) {
                 drawRect(
-                    color = SuroColors.Background.copy(alpha = clutter),
+                    color = introBg.copy(alpha = clutter),
                     size = Size(w, h),
                 )
             }
@@ -365,9 +400,9 @@ fun SuroIntroOverlay(
                             Brush.radialGradient(
                                 colorStops =
                                     arrayOf(
-                                        0.0f to SuroColors.Accent.copy(alpha = 0.17f * auraIn),
-                                        0.38f to SuroColors.Brass.copy(alpha = 0.095f * auraIn),
-                                        0.7f to SuroColors.SurfaceRaised.copy(alpha = 0.07f * auraIn),
+                                        0.0f to introMicro.copy(alpha = 0.17f * auraIn),
+                                        0.38f to introPrimary.copy(alpha = 0.095f * auraIn),
+                                        0.7f to introDeep.copy(alpha = 0.07f * auraIn),
                                         1.0f to Color.Transparent,
                                     ),
                                 center = Offset(heroX, heroY),
@@ -391,9 +426,9 @@ fun SuroIntroOverlay(
                         val dA = clampF((1.95f - z) / 1.8f) * starVis
                         val col =
                             when (s.hue) {
-                                0 -> SuroColors.Brass
-                                1 -> SuroColors.GoldLight
-                                else -> SuroColors.Accent
+                                0 -> introPrimary
+                                1 -> introLight
+                                else -> introMicro
                             }
                         if (warpSpeed > 0.35f) {
                             drawLine(

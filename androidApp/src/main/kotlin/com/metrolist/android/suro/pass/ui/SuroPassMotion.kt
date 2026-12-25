@@ -32,9 +32,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.ui.theme.SuroColors
 import com.metrolist.shared.ui.theme.SuroMotion
+import com.metrolist.shared.ui.theme.suroDisplayFontFamily
 import com.metrolist.shared.ui.theme.suroPressScale
 import com.metrolist.shared.ui.theme.suroUiFontFamily
 
@@ -71,6 +76,9 @@ object SuroPassMotion {
             dampingRatio = DampingRatio,
             stiffness = Spring.StiffnessMediumLow,
         )
+
+    fun colorSpec(): FiniteAnimationSpec<Color> =
+        tween(durationMillis = SuroMotion.MicroMs, easing = SuroMotion.EaseOutExpo)
 
     fun <T> sheetRevealTween(): FiniteAnimationSpec<T> =
         tween(
@@ -352,6 +360,148 @@ internal fun SuroPassBadge(
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.7.sp,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SuroPassSheetContainer(
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = SuroColors.Surface,
+        scrimColor = Color(0xCC060908),
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        dragHandle = { SuroPassDragHandle() },
+    ) {
+        SuroPassSheetSurface(content = content)
+    }
+}
+
+@Composable
+internal fun SuroPassSheetHeader(
+    title: String,
+    subtitle: String,
+    badgeText: String,
+    onClose: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = title,
+                    fontFamily = suroDisplayFontFamily(),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp,
+                    color = SuroColors.TextPrimary,
+                )
+                SuroPassBadge(text = badgeText)
+            }
+            Text(
+                text = subtitle,
+                fontSize = 12.sp,
+                color = SuroColors.TextSecondary,
+            )
+        }
+        Surface(
+            modifier =
+                Modifier
+                    .height(34.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onClose),
+            shape = CircleShape,
+            color = SuroColors.SurfaceRaised,
+            border = BorderStroke(1.dp, SuroColors.Divider),
+        ) {
+            Box(
+                modifier = Modifier.padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Close",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = SuroColors.TextSecondary,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SuroPassBrassBadge(text: String) {
+    SuroPassBadge(text = text)
+}
+
+@Composable
+internal fun SuroPassSectionDivider() {
+    HorizontalDivider(
+        thickness = 1.dp,
+        color = SuroColors.Divider.copy(alpha = 0.65f),
+    )
+}
+
+@Composable
+internal fun SuroPassPrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    SuroPrimaryCtaButton(
+        text = text,
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+    )
+}
+
+@Composable
+internal fun SuroPassSecondaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    SuroSecondaryPillButton(
+        text = text,
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+    )
+}
+
+@Composable
+internal fun SuroPassTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            color = SuroColors.TextSecondary,
+        )
+        SuroRecessedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            placeholder = placeholder,
         )
     }
 }
