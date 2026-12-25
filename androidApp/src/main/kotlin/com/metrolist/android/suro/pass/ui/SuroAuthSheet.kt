@@ -76,12 +76,13 @@ fun SuroAuthSheet(
     var isBusy by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var infoMessage by remember { mutableStateOf<String?>(null) }
+    var showResetSpamPopup by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = SuroColors.Surface,
-        scrimColor = Color(0xCC060908),
+        scrimColor = Color(0xD9020303),
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         dragHandle = { SuroPassDragHandle() },
     ) {
@@ -317,6 +318,7 @@ fun SuroAuthSheet(
                                         res.fold(
                                             onSuccess = {
                                                 infoMessage = "Password reset link sent to ${email.trim()}."
+                                                showResetSpamPopup = true
                                                 mode = SuroAuthMode.SIGN_IN
                                             },
                                             onFailure = { err ->
@@ -367,6 +369,17 @@ fun SuroAuthSheet(
                             .padding(horizontal = 6.dp, vertical = 4.dp),
                 )
             }
+        }
+    }
+    if (showResetSpamPopup) {
+        SuroLuxuryBackdropDialog(onDismiss = { showResetSpamPopup = false }) { smoothClose ->
+            SuroMetallicPassPill(text = "PASSWORD RESET ✦")
+            Spacer(Modifier.height(10.dp))
+            Text(text = "Check Your Gmail Spam Folder", fontWeight = FontWeight.Bold, fontSize = 19.sp, color = SuroColors.TextPrimary)
+            Spacer(Modifier.height(8.dp))
+            Text(text = "Reset link sent to ${email.trim()}. If it is not in your Inbox, please check your Gmail Spam / Junk folder.", fontSize = 13.sp, color = SuroColors.TextSecondary, lineHeight = 19.sp)
+            Spacer(Modifier.height(16.dp))
+            SuroPrimaryCtaButton(text = "Got it", onClick = smoothClose)
         }
     }
 }
