@@ -701,11 +701,11 @@ fun SuroAdminDashboardSheet(
                         onClick = {
                             val updated =
                                 SuroPassConfig(
-                                    upiId = upiId.trim().ifBlank { SuroPassConfig.DEFAULT.upiId },
-                                    upiPayeeName = upiPayeeName.trim().ifBlank { SuroPassConfig.DEFAULT.upiPayeeName },
-                                    monthlyPriceInr = monthlyPrice.toIntOrNull() ?: SuroPassConfig.DEFAULT.monthlyPriceInr,
-                                    quarterlyPriceInr = quarterlyPrice.toIntOrNull() ?: SuroPassConfig.DEFAULT.quarterlyPriceInr,
-                                    trialDays = trialDays.toIntOrNull()?.coerceIn(0, 30) ?: SuroPassConfig.DEFAULT.trialDays,
+                                    upiId = upiId.trim().ifBlank { SuroPassConfig().upiId },
+                                    upiPayeeName = upiPayeeName.trim().ifBlank { SuroPassConfig().upiPayeeName },
+                                    monthlyPriceInr = monthlyPrice.toIntOrNull() ?: SuroPassConfig().monthlyPriceInr,
+                                    quarterlyPriceInr = quarterlyPrice.toIntOrNull() ?: SuroPassConfig().quarterlyPriceInr,
+                                    trialDays = trialDays.toIntOrNull()?.coerceIn(0, 30) ?: SuroPassConfig().trialDays,
                                 )
                             scope.launch {
                                 isBusy = true
