@@ -47,6 +47,7 @@ object SuroCustomizationStore {
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    fun hydrateImmediate(context: Context) { val p = prefs(context); p.getString(KEY_THEME_ID, null)?.let { SuroCustomizationState.activeTheme = SuroPaidThemes.byId(it) }; p.getString(KEY_FONT_ID, null)?.let { SuroCustomizationState.activeFont = SuroPassFontId.byId(it) }; p.getString(KEY_INTRO_ID, null)?.let { SuroCustomizationState.activeIntro = SuroPassIntroId.byId(it) }; p.getString(KEY_ICON_ID, null)?.let { SuroCustomizationState.activeIcon = SuroPassIconId.byId(it) }; p.getString(KEY_BADGE_ID, null)?.let { SuroCustomizationState.activeBadge = SuroProfileBadgeId.byId(it) }; SuroCustomizationState.brassProfileRingEnabled = p.getBoolean(KEY_BRASS_RING, false); p.getString(KEY_HAPTIC_STYLE, null)?.let { SuroCustomizationState.activeHapticStyle = SuroHapticStyle.byId(it) } }
     fun hydrate(
         context: Context,
         hasPassAccess: Boolean,

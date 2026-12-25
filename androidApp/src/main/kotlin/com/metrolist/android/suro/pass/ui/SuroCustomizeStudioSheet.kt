@@ -98,6 +98,7 @@ fun SuroCustomizeStudioSheet(
     var showCustomSlotsExpanded by remember { mutableStateOf(false) }
     var slotNameDraft by remember { mutableStateOf("") }
     var statusNotice by remember { mutableStateOf<String?>(null) }
+    var justApplied by remember { mutableStateOf(false) }; androidx.compose.runtime.LaunchedEffect(justApplied) { if (justApplied) { kotlinx.coroutines.delay(1400L); justApplied = false } }
     var committedTheme by remember { mutableStateOf(SuroCustomizationState.activeTheme) }; var committedFont by remember { mutableStateOf(SuroCustomizationState.activeFont) }; var committedBadge by remember { mutableStateOf(SuroCustomizationState.activeBadge) }; var committedRing by remember { mutableStateOf(SuroCustomizationState.brassProfileRingEnabled) }; var liveTasteStarted by remember { mutableStateOf(false) }
 
     androidx.compose.runtime.LaunchedEffect(previewTheme, previewFont, previewBadge, previewRing) { SuroCustomizationState.activeTheme = previewTheme; SuroCustomizationState.activeFont = previewFont; SuroCustomizationState.activeBadge = previewBadge; SuroCustomizationState.brassProfileRingEnabled = previewRing }
@@ -617,6 +618,7 @@ fun SuroCustomizeStudioSheet(
                 }
             }
 
+            }
             if (statusNotice != null) {
                 Text(
                     text = statusNotice.orEmpty(),
@@ -626,7 +628,6 @@ fun SuroCustomizeStudioSheet(
                 )
             }
 
-            }
             SuroPassSectionDivider()
 
             Row(
@@ -676,7 +677,7 @@ fun SuroCustomizeStudioSheet(
                     )
                 }
                 SuroPassPrimaryButton(
-                    text = if (previewUsesPass && !hasPassAccess) "Unlock & Apply ✦" else "Apply Changes",
+                    text = when { previewUsesPass                     text = if (previewUsesPass && !hasPassAccess) "Unlock & Apply ✦" else "Apply Changes",                    text = if (previewUsesPass && !hasPassAccess) "Unlock & Apply ✦" else "Apply Changes", !hasPassAccess -> "Unlock & Apply ✦"; justApplied -> "✓ Applied!"; else -> "Apply Changes" },
                     modifier = Modifier.weight(1.35f),
                     onClick = {
                         if (previewUsesPass && !hasPassAccess) {
@@ -697,6 +698,7 @@ fun SuroCustomizeStudioSheet(
                         if (preset != null) {
                             SuroCustomizationStore.applyVibePreset(context, preset, updateLauncherIcon = false); committedTheme = SuroCustomizationState.activeTheme; committedFont = SuroCustomizationState.activeFont; committedBadge = SuroCustomizationState.activeBadge; committedRing = SuroCustomizationState.brassProfileRingEnabled
                             statusNotice = "✓ Applied ${preset.name} vibe live!"
+                            justApplied = true; android.widget.Toast.makeText(context, statusNotice, android.widget.Toast.LENGTH_SHORT).show()
                         } else {
                             SuroCustomizationStore.applyTheme(context, previewTheme)
                             SuroCustomizationStore.applyFont(context, previewFont)
@@ -706,6 +708,7 @@ fun SuroCustomizeStudioSheet(
                             SuroCustomizationStore.applyHapticStyle(context, previewHaptic)
                             SuroPassHaptics.performPrimaryPulse(view, overrideStyle = previewHaptic)
                             statusNotice = "✓ Applied live! Your new Suro look is saved."
+                            justApplied = true; android.widget.Toast.makeText(context, statusNotice, android.widget.Toast.LENGTH_SHORT).show()
                         }
                     },
                 )

@@ -179,6 +179,7 @@ class MainActivity : ComponentActivity() {
             recovery.capture(error)
         }
         super.onCreate(savedInstanceState)
+        runCatching { com.metrolist.android.suro.pass.SuroCustomizationStore.hydrateImmediate(this) }
         if (savedInstanceState == null) {
             com.metrolist.android.ui.SuroIntroSession.completed = false
         }

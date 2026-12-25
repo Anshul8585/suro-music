@@ -355,13 +355,14 @@ fun SuroIntroOverlay(
                 .zIndex(99f)
                 .onSizeChanged { stageSize = it },
     ) {
+        val lockedIntro = remember { SuroCustomizationState.activeIntro }
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
             if (w <= 0f || h <= 0f) return@Canvas
             val unit = min(w, h) / 390f
 
-            val activeIntro = SuroCustomizationState.activeIntro
+            val activeIntro = lockedIntro
             val introBg = Color(activeIntro.bgHex)
             val introPrimary = Color(activeIntro.primaryHex)
             val introLight = Color(activeIntro.lightHex)
