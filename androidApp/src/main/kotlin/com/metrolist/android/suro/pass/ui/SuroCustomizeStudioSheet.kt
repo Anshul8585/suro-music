@@ -116,7 +116,7 @@ fun SuroCustomizeStudioSheet(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
+                        .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             SuroPassSheetHeader(
@@ -125,6 +125,12 @@ fun SuroCustomizeStudioSheet(
                 badgeText = if (hasPassAccess) "PASS" else "PREVIEW",
                 onClose = onDismiss,
             )
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(text = "Tap any item to preview live • Apply to save", color = SuroColors.TextSecondary, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                Surface(modifier = Modifier.clip(RoundedCornerShape(999.dp)).clickable { SuroCustomizationStore.resetToDefault(context); previewTheme = SuroPaidThemes.ObsidianOlive; previewFont = SuroPassFontId.MANROPE_DEFAULT; previewIntro = SuroPassIntroId.OBSIDIAN_ORBIT; previewIcon = SuroPassIconId.DEFAULT; previewBadge = SuroProfileBadgeId.NONE; previewRing = false; previewHaptic = SuroHapticStyle.OFF; previewPresetId = null; editingSlotIndex = null; statusNotice = "Restored Suro defaults. App icon resets on next reopen." }, shape = RoundedCornerShape(999.dp), color = SuroColors.SurfaceRaised, border = BorderStroke(1.dp, SuroColors.Brass.copy(alpha = 0.5f))) {
+                    Text(text = "Set as Default", color = SuroColors.GoldLight, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
+                }
+            };185a            Column(modifier = Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {;466a                        SuroIntroMiniPreviewCard(intro = previewIntro);622a            };692s/Applied ${preset.name} vibe!/Applied ${preset.name} vibe! Icon updates on next reopen./;701s/Saved your Suro Studio look./Saved your Suro Studio look! Icon updates on next reopen./;1146s/${slot.stageName.lowercase().replaceFirstChar { it.uppercase() }}/${SuroPassFontId.byId(slot.fontId).displayName} • ${slot.stageName.lowercase().replaceFirstChar { it.uppercase() }}/
 
             // Top Live Mini-Preview Card
             StudioLivePreviewCard(

@@ -362,11 +362,11 @@ fun SuroIntroOverlay(
             val unit = min(w, h) / 390f
 
             val activeIntro = SuroCustomizationState.activeIntro
-            val introBg = if (activeIntro == SuroPassIntroId.OBSIDIAN_ORBIT) SuroColors.Background else Color(activeIntro.bgHex)
-            val introPrimary = if (activeIntro == SuroPassIntroId.OBSIDIAN_ORBIT) SuroColors.Brass else Color(activeIntro.primaryHex)
-            val introLight = if (activeIntro == SuroPassIntroId.OBSIDIAN_ORBIT) SuroColors.GoldLight else Color(activeIntro.lightHex)
-            val introDeep = if (activeIntro == SuroPassIntroId.OBSIDIAN_ORBIT) SuroColors.SurfaceRaised else Color(activeIntro.deepHex)
-            val introMicro = if (activeIntro == SuroPassIntroId.OBSIDIAN_ORBIT) SuroColors.Accent else Color(activeIntro.microHex)
+            val introBg = Color(activeIntro.bgHex)
+            val introPrimary = Color(activeIntro.primaryHex)
+            val introLight = Color(activeIntro.lightHex)
+            val introDeep = Color(activeIntro.deepHex)
+            val introMicro = Color(activeIntro.microHex)
 
             // Opaque backdrop ONLY during intro -> dissolves smoothly so Onboarding & Home are visible & tappable!
             if (clutter > 0.002f) {
