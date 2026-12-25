@@ -87,7 +87,7 @@ fun SuroSupportDialog(
             modifier = Modifier.fillMaxWidth().clickable(enabled = !sending && message.isNotBlank()) {
                 scope.launch {
                     sending = true
-                    val ok = SuroPassV2Repository.submitSupportTicket(userEmail, message, prefilledUtr)
+                    val ok = SuroPassV2Repository.submitSupportTicket(userEmail, message, prefilledUtr).isSuccess
                     sending = false
                     sentOk = ok
                     statusText = if (ok) "Sent! Our team will review and reply shortly." else "Could not send right now. Please DM @suro.labs on Instagram."
