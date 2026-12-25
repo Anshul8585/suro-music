@@ -429,6 +429,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStop() {
+        super.onStop()
+        com.metrolist.android.suro.pass.SuroCustomizationStore.applyPendingIconAliasIfNeeded(this)
+    }
+
     override fun onDestroy() {
         endStartupTrace()
         super.onDestroy()

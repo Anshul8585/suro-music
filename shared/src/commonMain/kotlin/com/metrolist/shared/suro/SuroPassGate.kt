@@ -111,6 +111,11 @@ enum class SuroGatedFeature(
         subtitle = "Generate an aesthetic thermal receipt of your top tracks, listening hours, and OG Pass stamp for IG Stories.",
         badge = "RECEIPT",
     ),
+    SETTINGS_APPEARANCE(title = "Appearance Studio", subtitle = "Deep layout, theme and visual controls unlocked with Suro Pass.", badge = "APPEARANCE"),
+    SETTINGS_ANDROID_AUTO(title = "Android Auto", subtitle = "Full dashboard playback controls for your car unlocked with Suro Pass.", badge = "ANDROID AUTO"),
+    INTEGRATION_CAR_LIGHTS(title = "Car Light Sync", subtitle = "Ambient beat-synced cabin lighting unlocked with Suro Pass.", badge = "CAR LIGHT"),
+    INTEGRATION_REMOTE_API(title = "Remote API", subtitle = "Local network remote playback API unlocked with Suro Pass.", badge = "REMOTE API"),
+    INTEGRATION_DISCORD(title = "Discord Profile RPC", subtitle = "Live Rich Presence on your Discord profile unlocked with Suro Pass.", badge = "DISCORD"),
     PLAYLIST_MOOD_MEMORY(
         title = "Per-Playlist Mood Memory",
         subtitle = "Pin a custom Stage & Spatial Audio mode to any playlist so it auto-tunes every time you open it.",

@@ -41,6 +41,8 @@ object SuroCustomizationStore {
     private const val KEY_DAY_START_HOUR = "day_start_hour"
     private const val KEY_NIGHT_START_HOUR = "night_start_hour"
     private const val KEY_LAST_AUTO_SHIFT_BUCKET = "last_auto_shift_bucket"
+    private const val KEY_PENDING_ICON_ALIAS = "pending_icon_alias"
+    private const val KEY_HAS_PENDING_ICON_SWITCH = "has_pending_icon_switch"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -122,9 +124,18 @@ object SuroCustomizationStore {
         context: Context,
         icon: SuroPassIconId,
     ) {
+        if (SuroCustomizationState.activeIcon == icon) return
         prefs(context).edit().putString(KEY_ICON_ID, icon.id).apply()
         SuroCustomizationState.activeIcon = icon
-        runCatching { IconUtils.setPassIconAlias(context, icon.manifestAlias) }
+        prefs(context).edit().putString(KEY_PENDING_ICON_ALIAS, icon.manifestAlias).putBoolean(KEY_HAS_PENDING_ICON_SWITCH, true).apply()
+    }
+
+    fun applyPendingIconAliasIfNeeded(context: Context) {
+        val p = prefs(context)
+        if (!p.getBoolean(KEY_HAS_PENDING_ICON_SWITCH, false)) return
+        val alias = p.getString(KEY_PENDING_ICON_ALIAS, null)
+        p.edit().putBoolean(KEY_HAS_PENDING_ICON_SWITCH, false).remove(KEY_PENDING_ICON_ALIAS).apply()
+        runCatching { IconUtils.setPassIconAlias(context.applicationContext, alias) }
     }
 
     fun applyProfileFlex(
@@ -255,7 +266,7 @@ object SuroCustomizationStore {
     fun applyVibePreset(
         context: Context,
         preset: SuroVibePreset,
-        updateLauncherIcon: Boolean = true,
+        updateLauncherIcon: Boolean = false,
     ) {
         val theme = SuroPaidThemes.byId(preset.themeId)
         val font = SuroPassFontId.byId(preset.fontId)
@@ -280,10 +291,11 @@ object SuroCustomizationStore {
     }
 
     fun resetToDefault(context: Context) {
+        val hadCustomIcon = SuroCustomizationState.activeIcon != SuroPassIconId.DEFAULT
         prefs(context).edit().clear().apply()
         SuroCustomizationState.resetToDefault()
         SuroPlayerModeStore.setMode(SuroPlayerMode.MODERN)
-        runCatching { IconUtils.setPassIconAlias(context, null) }
+        if (hadCustomIcon) prefs(context).edit().remove(KEY_PENDING_ICON_ALIAS).putBoolean(KEY_HAS_PENDING_ICON_SWITCH, true).apply()
     }
 
     private fun loadCustomVibeSlots(p: android.content.SharedPreferences): List<SuroCustomVibeSlot> {

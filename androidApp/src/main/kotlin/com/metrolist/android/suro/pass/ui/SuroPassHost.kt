@@ -312,4 +312,5 @@ fun SuroPassHost(
             onDismiss = { celebrationState = null },
         )
     }
+    SuroPassV2RuntimeOverlays(snapshot = snapshot, onOpenAdmin = { SuroPassUiController.openAdmin() }, onOpenUpgrade = { SuroPassUiController.openUpgrade() })
 }

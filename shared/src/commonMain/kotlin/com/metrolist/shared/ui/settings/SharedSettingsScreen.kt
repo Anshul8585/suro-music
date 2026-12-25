@@ -206,6 +206,16 @@ internal fun SharedSettingsRegistryScreen(
         highlightedId: String? = null,
     ) {
         if (registry[pageId] == null) return
+        val passGateFeature =
+            when (pageId) {
+                SettingsPageId.APPEARANCE -> com.metrolist.shared.suro.SuroGatedFeature.SETTINGS_APPEARANCE
+                SettingsPageId.ANDROID_AUTO -> com.metrolist.shared.suro.SuroGatedFeature.SETTINGS_ANDROID_AUTO
+                SettingsPageId.CAR_LIGHTS -> com.metrolist.shared.suro.SuroGatedFeature.INTEGRATION_CAR_LIGHTS
+                SettingsPageId.REMOTE_API -> com.metrolist.shared.suro.SuroGatedFeature.INTEGRATION_REMOTE_API
+                SettingsPageId.DISCORD -> com.metrolist.shared.suro.SuroGatedFeature.INTEGRATION_DISCORD
+                else -> null
+            }
+        if (passGateFeature != null && !com.metrolist.shared.suro.SuroPassGate.requireAccess(passGateFeature)) return
         val nextStack = registry.settingsPageStackOnNavigate(pageStack, pageId, parentPageId, host.externalPages)
         if (nextStack == null) {
             host.onOpenPage(pageId)
@@ -677,7 +687,7 @@ private fun SuroSettingsStudioHeaderCard(modifier: Modifier = Modifier) {
                     color = com.metrolist.shared.ui.theme.SuroColors.GoldLight,
                 )
                 Text(
-                    text = "Suro Music • v14.1.9",
+                    text = "Suro Music • v14.2.0",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = com.metrolist.shared.ui.theme.SuroColors.TextPrimary,

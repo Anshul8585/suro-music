@@ -58,6 +58,7 @@ private enum class AdminTab(val label: String) {
     ORDERS("Pending Orders"),
     USERS_KEYS("Users & Pass Keys"),
     CONFIG_BUILD("Live Config & Build"),
+    MESSAGES("Messages"),
 }
 
 /**
@@ -135,6 +136,7 @@ fun SuroAdminDashboardSheet(
             AdminTab.ORDERS -> reloadOrders()
             AdminTab.USERS_KEYS -> reloadUsersAndKeys()
             AdminTab.CONFIG_BUILD -> Unit
+            AdminTab.MESSAGES -> Unit
         }
     }
 
@@ -649,7 +651,9 @@ fun SuroAdminDashboardSheet(
                     }
                 }
 
+                AdminTab.MESSAGES -> { SuroAdminSupportInboxPanel() }
                 AdminTab.CONFIG_BUILD -> {
+                    SuroAdminUpiWarningAndBroadcastPanel(currentUpiId = upiId)
                     Text(
                         text = "LIVE FIRESTORE CONFIG (suro_config/pass)",
                         color = SuroColors.TextSecondary,
