@@ -508,7 +508,6 @@ fun MetrolistApp(
             startupPresentation?.homeRequired = onHome
             SuroIntroHandoffState.isHomeRouteVisible.value = onHome
         }
-        SuroPassHost(userDisplayName = "Suro Listener")
         val navigator = remember(navigationState) { Navigator(navigationState) }
         val homeScrollToTopEvents =
             remember {
@@ -808,6 +807,17 @@ fun MetrolistApp(
 
         val currentSong by playerConnection.currentSong.collectAsState(initial = null)
         val isPlaying by playerConnection.isPlaying.collectAsState()
+        val suroUserDisplayName =
+            remember {
+                val u = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull()
+                u?.displayName?.takeIf { it.isNotBlank() }
+                    ?: u?.email?.substringBefore("@")?.takeIf { it.isNotBlank() }
+                    ?: "Suro Listener"
+            }
+        SuroPassHost(
+            userDisplayName = suroUserDisplayName,
+            isPlaybackActive = isPlaying,
+        )
         val hasMedia = currentSong != null
         LaunchedEffect(Unit) {
             PlaybackSnackbarEvents.messages.collect { message ->

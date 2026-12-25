@@ -101,7 +101,10 @@ object SuroPassUiController {
  * without interrupting audio playback.
  */
 @Composable
-fun SuroPassHost(userDisplayName: String) {
+fun SuroPassHost(
+    userDisplayName: String,
+    isPlaybackActive: Boolean = false,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snapshot by SuroPassManager.passState.collectAsState()
@@ -128,13 +131,13 @@ fun SuroPassHost(userDisplayName: String) {
         SuroPassMigration.enforceEntitlementState(context, snapshot.hasPassAccess)
     }
 
-    LaunchedEffect(snapshot.tier, snapshot.isAdmin, isIntroVisible) {
+    LaunchedEffect(snapshot.tier, snapshot.isAdmin, isIntroVisible, isPlaybackActive) {
         if (
             !snapshot.hasPassAccess &&
             SuroPassPromptCadence.shouldShowNow(
                 context = context,
                 snapshot = snapshot,
-                isPlaybackActive = false,
+                isPlaybackActive = isPlaybackActive,
                 isIntroVisible = isIntroVisible,
                 isOnboardingVisible = false,
             )

@@ -246,6 +246,10 @@ fun SuroAdminDashboardSheet(
                             AdminPendingOrderCard(
                                 order = order,
                                 enabled = !isBusy,
+                                onCopyUtr = {
+                                    copyToClipboard(context, "Suro UTR", order.utr)
+                                    feedbackMessage = "Copied UTR: ${order.utr}"
+                                },
                                 onApprove = {
                                     scope.launch {
                                         isBusy = true
@@ -662,6 +666,7 @@ fun SuroAdminDashboardSheet(
 private fun AdminPendingOrderCard(
     order: SuroPassOrder,
     enabled: Boolean,
+    onCopyUtr: () -> Unit,
     onApprove: () -> Unit,
     onDeny: () -> Unit,
     onDenyFake: () -> Unit,
@@ -689,12 +694,25 @@ private fun AdminPendingOrderCard(
                 )
                 SuroPassBrassBadge(text = "₹${order.amountInr} / ${order.durationDays}d")
             }
-            Text(
-                text = "UTR: ${order.utr}  •  ${formatAdminDate(order.createdAtMs)}",
-                color = SuroColors.GoldLight,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "UTR: ${order.utr}  •  ${formatAdminDate(order.createdAtMs)}",
+                    color = SuroColors.GoldLight,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    text = "Copy UTR",
+                    color = SuroColors.Accent,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clickable(onClick = onCopyUtr),
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

@@ -34,6 +34,10 @@ class SuroBuddyWorker(
         val ctx = applicationContext
         try {
             com.metrolist.android.config.SuroRemoteConfigFetcher.loadCached(ctx)
+            com.metrolist.android.suro.pass.SuroPassManager.initialize(ctx)
+            com.metrolist.shared.suro.SuroPassGate.updateAccess(
+                com.metrolist.android.suro.pass.SuroPassManager.passState.value.hasPassAccess,
+            )
             if (!SuroBuddyPrefs.isEnabled(ctx) || !com.metrolist.shared.config.SuroRemoteConfig.isBuddyAllowed) {
                 return Result.success()
             }

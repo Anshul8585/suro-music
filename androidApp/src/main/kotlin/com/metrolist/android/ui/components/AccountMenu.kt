@@ -85,7 +85,7 @@ fun AccountMenu(
             onClose()
             if (logoutAfterClose) {
                 if (authManager.isLoggedIn) onLogout()
-                if (isSuroSignedIn) FirebaseAuth.getInstance().signOut()
+                if (isSuroSignedIn) SuroPassManager.signOut(context)
             }
         },
         onSignIn = onNavigateToLogin,
@@ -134,7 +134,11 @@ fun AccountMenu(
                         },
                 shape = RoundedCornerShape(18.dp),
                 color = SuroColors.SurfaceRaised,
-                border = BorderStroke(1.dp, SuroColors.Brass.copy(alpha = 0.65f)),
+                border =
+                    BorderStroke(
+                        width = if (passSnapshot.hasPassAccess && SuroCustomizationState.brassProfileRingEnabled) 2.dp else 1.dp,
+                        color = if (passSnapshot.hasPassAccess && SuroCustomizationState.brassProfileRingEnabled) SuroColors.Brass else SuroColors.Brass.copy(alpha = 0.65f),
+                    ),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
