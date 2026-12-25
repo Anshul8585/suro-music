@@ -79,7 +79,7 @@ object SuroPaidThemes {
         SuroThemePalette(
             id = "theme_obsidian_olive",
             displayName = "Obsidian Olive",
-            tagline = "Signature v14.1.9 Warm Brass & Botanical Sage",
+            tagline = "Signature Suro Warm Brass & Botanical Sage",
             isPassOnly = false,
             bg = Color(0xFF0B100E),
             bgSecondary = Color(0xFF111713),
@@ -256,7 +256,7 @@ enum class SuroPassFontId(
     MANROPE_DEFAULT(
         id = "manrope_default",
         displayName = "Manrope (Default)",
-        pairingNote = "Clean v14.1.9 signature UI sans",
+        pairingNote = "Clean Suro signature UI sans",
         isPassOnly = false,
     ),
     FRAUNCES_MANROPE(

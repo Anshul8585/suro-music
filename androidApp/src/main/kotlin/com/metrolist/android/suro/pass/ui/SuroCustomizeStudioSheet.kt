@@ -433,7 +433,7 @@ fun SuroCustomizeStudioSheet(
                         SuroPassIconId.entries.forEach { icon ->
                             StudioOptionRow(
                                 title = icon.displayName,
-                                subtitle = if (icon.isPassOnly) "1024px adaptive launcher icon" else "Signature v14.1.9 default icon",
+                                subtitle = if (icon.isPassOnly) "1024px adaptive launcher icon" else "Signature Suro default icon",
                                 selected = previewIcon == icon,
                                 locked = icon.isPassOnly && !hasPassAccess,
                                 leading = {

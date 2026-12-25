@@ -432,7 +432,7 @@ internal fun SuroPassSheetContainer(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = SuroColors.Surface,
-        scrimColor = Color(0xCC060908),
+        scrimColor = Color(0xD9030404),
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         dragHandle = { SuroPassDragHandle() },
     ) {

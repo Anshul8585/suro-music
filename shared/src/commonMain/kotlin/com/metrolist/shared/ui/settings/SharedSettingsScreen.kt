@@ -677,7 +677,7 @@ private fun SuroSettingsStudioHeaderCard(modifier: Modifier = Modifier) {
                     color = com.metrolist.shared.ui.theme.SuroColors.GoldLight,
                 )
                 Text(
-                    text = "Suro Music • v14.1.9",
+                    text = "Suro Music • v14.2.0",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = com.metrolist.shared.ui.theme.SuroColors.TextPrimary,
