@@ -1,5 +1,6 @@
 package com.metrolist.android.suro.pass.ui
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -14,6 +15,7 @@ import com.metrolist.android.suro.pass.SuroAuthManager
 import com.metrolist.android.suro.pass.SuroPassDebugSheet
 import com.metrolist.android.suro.pass.SuroPassManager
 import com.metrolist.android.suro.pass.SuroPassMigration
+import com.metrolist.android.suro.pass.SuroPassTier
 import com.metrolist.android.suro.pass.SuroPassPromptCadence
 import com.metrolist.android.suro.pass.SuroTrialResult
 import com.metrolist.android.ui.SuroIntroHandoffState
@@ -129,6 +131,19 @@ fun SuroPassHost(
     LaunchedEffect(snapshot.hasPassAccess) {
         SuroPassGate.updateAccess(snapshot.hasPassAccess)
         SuroPassMigration.enforceEntitlementState(context, snapshot.hasPassAccess)
+    }
+
+    LaunchedEffect(snapshot.tier, snapshot.expiryTimestampMs, snapshot.isAdmin) {
+        if (snapshot.tier == SuroPassTier.ACTIVE_PASS && !snapshot.isAdmin && snapshot.expiryTimestampMs > 0L) {
+            val prefs = context.applicationContext.getSharedPreferences("suro_pass_ui_prefs", Context.MODE_PRIVATE)
+            val lastCelebrated = prefs.getLong("last_celebrated_expiry_ms", 0L)
+            if (snapshot.expiryTimestampMs > lastCelebrated) {
+                prefs.edit().putLong("last_celebrated_expiry_ms", snapshot.expiryTimestampMs).apply()
+                celebrationState =
+                    SuroCelebrationKind.PASS_ACTIVATED to
+                    "${snapshot.daysLeft.coerceAtLeast(1)} days of Suro Pass are now active."
+            }
+        }
     }
 
     LaunchedEffect(snapshot.tier, snapshot.isAdmin, isIntroVisible, isPlaybackActive) {

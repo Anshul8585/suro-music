@@ -125,6 +125,14 @@ object SuroPassManager {
 
                     val orders = SuroOrderRepository.fetchOrdersForUserInternal(firestore, user.uid)
                     val pendingOrder = orders.firstOrNull { it.status == SuroOrderStatus.PENDING }
+                    val latestOrder = orders.maxByOrNull { it.createdAtMs }
+                    val lastDeniedOrderMessage =
+                        if (pendingOrder == null && latestOrder?.status == SuroOrderStatus.DENIED) {
+                            latestOrder.denialReason?.takeIf { it.isNotBlank() }
+                                ?: "Previous UTR couldn't be matched. Please verify your 12-digit UTR and submit again."
+                        } else {
+                            null
+                        }
                     val orderCooldownMs =
                         orders
                             .filter { it.status == SuroOrderStatus.DENIED_FAKE }
@@ -146,6 +154,7 @@ object SuroPassManager {
                             maxDevices = maxDevices,
                             devices = devices,
                             pendingOrder = pendingOrder,
+                        lastDeniedOrderMessage = lastDeniedOrderMessage,
                             cooldownUntilMs = maxOf(userCooldownMs, orderCooldownMs),
                             config = remoteConfig,
                             isAdmin = isAdmin,

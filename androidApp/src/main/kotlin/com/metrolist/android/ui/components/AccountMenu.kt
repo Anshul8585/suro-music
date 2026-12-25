@@ -109,13 +109,17 @@ fun AccountMenu(
                     passSnapshot.tier == SuroPassTier.TRIAL -> "Free Trial • ${passSnapshot.daysLeft}d left"
                     else -> "Free Core • Upgrade for Themes, 16D & Studio"
                 }
+            val isExpiringSoon =
+                !passSnapshot.isAdmin &&
+                    (passSnapshot.tier == SuroPassTier.ACTIVE_PASS || passSnapshot.tier == SuroPassTier.TRIAL) &&
+                    passSnapshot.daysLeft in 1..3
             val badgeLabel =
-                if (passSnapshot.hasPassAccess && SuroCustomizationState.activeBadge != SuroProfileBadgeId.NONE) {
-                    SuroCustomizationState.activeBadge.label
-                } else if (passSnapshot.hasPassAccess) {
-                    "SURO PASS ✦"
-                } else {
-                    "UPGRADE"
+                when {
+                    isExpiringSoon -> "RENEW • ${passSnapshot.daysLeft}d"
+                    passSnapshot.hasPassAccess && SuroCustomizationState.activeBadge != SuroProfileBadgeId.NONE ->
+                        SuroCustomizationState.activeBadge.label
+                    passSnapshot.hasPassAccess -> "SURO PASS ✦"
+                    else -> "UPGRADE"
                 }
 
             Surface(
@@ -125,10 +129,10 @@ fun AccountMenu(
                         .clip(RoundedCornerShape(18.dp))
                         .clickable {
                             dismiss {
-                                if (passSnapshot.hasPassAccess) {
-                                    SuroPassUiController.openCustomizeStudio()
-                                } else {
-                                    SuroPassUiController.openFreeVsPass()
+                                when {
+                                    isExpiringSoon -> SuroPassUiController.openUpgrade()
+                                    passSnapshot.hasPassAccess -> SuroPassUiController.openCustomizeStudio()
+                                    else -> SuroPassUiController.openFreeVsPass()
                                 }
                             }
                         },

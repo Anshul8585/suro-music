@@ -200,6 +200,7 @@ object SuroOrderRepository {
     suspend fun approveOrderAsAdmin(
         context: Context,
         orderId: String,
+        overrideDurationDays: Int? = null,
     ): Result<Unit> {
         val admin = SuroAuthManager.currentUserOrNull(context)
         if (!isSuroAdminEmail(admin?.email)) {
@@ -220,12 +221,14 @@ object SuroOrderRepository {
                         val userSnap = tx.get(userRef)
                         val existingExpiry = userSnap.getLong("passExpiresAtMs") ?: 0L
                         val baseTime = maxOf(nowMs, existingExpiry)
-                        val newExpiryMs = baseTime + order.durationDays.coerceAtLeast(1) * SuroTrialPolicy.MILLIS_PER_DAY
+                        val effectiveDays = (overrideDurationDays ?: order.durationDays).coerceAtLeast(1)
+                        val newExpiryMs = baseTime + effectiveDays * SuroTrialPolicy.MILLIS_PER_DAY
 
                         tx.update(
                             orderRef,
                             mapOf(
                                 "status" to SuroOrderStatus.APPROVED.name,
+                                "grantedDays" to effectiveDays,
                                 "reviewedAtMs" to nowMs,
                                 "reviewedBy" to admin?.email.orEmpty(),
                             ),

@@ -264,6 +264,20 @@ fun SuroAdminDashboardSheet(
                                             }
                                     }
                                 },
+                                onApprove30d = {
+                                    scope.launch {
+                                        isBusy = true
+                                        SuroOrderRepository
+                                            .approveOrderAsAdmin(context, order.orderId, overrideDurationDays = 30)
+                                            .onSuccess {
+                                                feedbackMessage = "Approved ${order.email} as Monthly (+30d)."
+                                                reloadOrders()
+                                            }.onFailure {
+                                                feedbackMessage = it.message
+                                                isBusy = false
+                                            }
+                                    }
+                                },
                                 onDeny = {
                                     scope.launch {
                                         isBusy = true
@@ -668,6 +682,7 @@ private fun AdminPendingOrderCard(
     enabled: Boolean,
     onCopyUtr: () -> Unit,
     onApprove: () -> Unit,
+    onApprove30d: () -> Unit,
     onDeny: () -> Unit,
     onDenyFake: () -> Unit,
 ) {
@@ -734,6 +749,14 @@ private fun AdminPendingOrderCard(
                     enabled = enabled,
                     modifier = Modifier.weight(1.1f),
                     onClick = onDenyFake,
+                )
+            }
+            if (order.durationDays > 30) {
+                SuroPassSecondaryButton(
+                    text = "Paid ₹39 instead? Approve as 30d",
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onApprove30d,
                 )
             }
         }

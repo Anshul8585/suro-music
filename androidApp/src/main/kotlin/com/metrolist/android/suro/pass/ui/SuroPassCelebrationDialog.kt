@@ -40,6 +40,7 @@ enum class SuroCelebrationKind {
     TRIAL_ACTIVATED,
     PASS_KEY_REDEEMED,
     UTR_SUBMITTED,
+    PASS_ACTIVATED,
 }
 
 @Composable
@@ -62,12 +63,14 @@ fun SuroPassCelebrationDialog(
             SuroCelebrationKind.TRIAL_ACTIVATED -> "3-DAY TRIAL ACTIVE ✦"
             SuroCelebrationKind.PASS_KEY_REDEEMED -> "SURO PASS ACTIVE ✦"
             SuroCelebrationKind.UTR_SUBMITTED -> "UTR SUBMITTED ✓"
+        SuroCelebrationKind.PASS_ACTIVATED -> "SURO PASS UNLOCKED ✦"
         }
     val title =
         when (kind) {
             SuroCelebrationKind.TRIAL_ACTIVATED -> "Welcome to Suro Pass"
             SuroCelebrationKind.PASS_KEY_REDEEMED -> "Pass Key Activated"
             SuroCelebrationKind.UTR_SUBMITTED -> "Verification Underway"
+        SuroCelebrationKind.PASS_ACTIVATED -> "Welcome to Suro Pass"
         }
     val ctaLabel =
         when (kind) {

@@ -114,6 +114,7 @@ data class SuroPassSnapshot(
     val maxDevices: Int = SuroPassConfig.DEFAULT_FREE_MAX_DEVICES,
     val devices: List<SuroRegisteredDevice> = emptyList(),
     val pendingOrder: SuroPassOrder? = null,
+    val lastDeniedOrderMessage: String? = null,
     val cooldownUntilMs: Long = 0L,
     val config: SuroPassConfig = SuroPassConfig(),
     val isAdmin: Boolean = false,

@@ -316,6 +316,22 @@ fun SuroUpgradeSheet(
                 }
 
                 else -> {
+                    val deniedMsg = snapshot.lastDeniedOrderMessage
+                    if (!deniedMsg.isNullOrBlank()) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = SuroColors.SurfaceRaised,
+                            border = BorderStroke(1.dp, SuroColors.Brass.copy(alpha = 0.65f)),
+                        ) {
+                            Text(
+                                text = deniedMsg,
+                                color = SuroColors.GoldLight,
+                                fontSize = 12.sp,
+                                modifier = Modifier.padding(12.dp),
+                            )
+                        }
+                    }
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
