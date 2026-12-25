@@ -145,6 +145,7 @@ class MainActivity : ComponentActivity() {
     private val navigationRestoration: NavigationRestorationViewModel by viewModels()
     private lateinit var startupPresentation: StartupPresentation
     private var startupTraceOpen = false
+    private var pendingNotificationPermissionRequest = false
 
     // Startup tracing must work before the debug Timber tree is installed.
     @SuppressLint("LogNotTimber")
@@ -181,22 +182,14 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             com.metrolist.android.ui.SuroIntroSession.completed = false
         }
-        runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                app.infrastructureReady &&
-                app.onboardingManager.isComplete &&
+        // Fix 1: Queue POST_NOTIFICATIONS instead of requesting during onCreate() so the
+        // system dialog never pops over the 3-second SuroIntroOverlay animation.
+        pendingNotificationPermissionRequest =
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 androidx.core.content.ContextCompat.checkSelfPermission(
                     this,
                     android.Manifest.permission.POST_NOTIFICATIONS,
                 ) != android.content.pm.PackageManager.PERMISSION_GRANTED
-            ) {
-                androidx.core.app.ActivityCompat.requestPermissions(
-                    this,
-                    arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
-                    1419,
-                )
-            }
-        }
         lifecycleScope.launch {
             recovery.report.collect { id -> if (id != null) showStartupRecovery() }
         }
@@ -402,7 +395,26 @@ class MainActivity : ComponentActivity() {
                     MetrolistTheme {
                         com.metrolist.android.ui.SuroIntroOverlay(
                             onboardingComplete = onboardingComplete,
-                            onDocked = { introDocked = true },
+                            onDocked = {
+                                introDocked = true
+                                if (pendingNotificationPermissionRequest && onboardingComplete && app.infrastructureReady) {
+                                    pendingNotificationPermissionRequest = false
+                                    runCatching {
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                            androidx.core.content.ContextCompat.checkSelfPermission(
+                                                this@MainActivity,
+                                                android.Manifest.permission.POST_NOTIFICATIONS,
+                                            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                                        ) {
+                                            androidx.core.app.ActivityCompat.requestPermissions(
+                                                this@MainActivity,
+                                                arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+                                                1419,
+                                            )
+                                        }
+                                    }
+                                }
+                            },
                         )
                     }
                 }

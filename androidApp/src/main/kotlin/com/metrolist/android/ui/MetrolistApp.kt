@@ -190,6 +190,7 @@ import com.metrolist.shared.ui.components.SuroBrandLockup
 import com.metrolist.android.ui.component.TabTopBarHeight
 import com.metrolist.android.ui.component.TopBarIconButton
 import com.metrolist.android.ui.component.floatingBarCircle
+import com.metrolist.android.suro.pass.ui.SuroPassHost
 import com.metrolist.android.ui.components.AccountMenu
 import com.metrolist.android.ui.components.DesktopCaptionBar
 import com.metrolist.android.ui.components.DesktopMiniPlayerHeight
@@ -502,7 +503,11 @@ fun MetrolistApp(
 
         val currentRoute = navigationState.backStacks[navigationState.topLevelRoute]?.last()
         val startupPresentation = LocalStartupPresentation.current
-        SideEffect { startupPresentation?.homeRequired = currentRoute == Screen.Home }
+        SideEffect {
+            val onHome = currentRoute == Screen.Home
+            startupPresentation?.homeRequired = onHome
+            SuroIntroHandoffState.isHomeRouteVisible.value = onHome
+        }
         val navigator = remember(navigationState) { Navigator(navigationState) }
         val homeScrollToTopEvents =
             remember {
@@ -802,6 +807,17 @@ fun MetrolistApp(
 
         val currentSong by playerConnection.currentSong.collectAsState(initial = null)
         val isPlaying by playerConnection.isPlaying.collectAsState()
+        val suroUserDisplayName =
+            remember {
+                val u = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull()
+                u?.displayName?.takeIf { it.isNotBlank() }
+                    ?: u?.email?.substringBefore("@")?.takeIf { it.isNotBlank() }
+                    ?: "Suro Listener"
+            }
+        SuroPassHost(
+            userDisplayName = suroUserDisplayName,
+            isPlaybackActive = isPlaying,
+        )
         val hasMedia = currentSong != null
         LaunchedEffect(Unit) {
             PlaybackSnackbarEvents.messages.collect { message ->

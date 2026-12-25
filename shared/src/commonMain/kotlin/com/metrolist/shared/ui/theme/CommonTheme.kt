@@ -131,7 +131,8 @@ fun rememberDynamicColorScheme(
     seedFromArtwork: Boolean = false,
 ): ColorScheme {
     val paletteStyle = Settings.shared.themePaletteStyle
-    return remember(seedColor, isDark, paletteStyle, seedFromArtwork) {
+    val activeSuroTheme = SuroCustomizationState.activeTheme
+    return remember(seedColor, isDark, paletteStyle, seedFromArtwork, activeSuroTheme) {
         themeColorScheme(seedColor, isDark, paletteStyle, seedFromArtwork = seedFromArtwork)
     }
 }

@@ -39,6 +39,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +64,8 @@ import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.suro.SuroGatedFeature
+import com.metrolist.shared.suro.SuroPassGate
 import com.metrolist.shared.ui.theme.SuroColors
 import com.metrolist.shared.ui.theme.SuroMotion
 import com.metrolist.shared.ui.theme.suroPressScale
@@ -88,6 +91,7 @@ internal fun SuroShareSheetContent(
     val haptics = rememberMetrolistHaptics()
     val scope = rememberCoroutineScope()
     var style by remember { mutableStateOf(SuroStoryCardStyle.OBSIDIAN) }
+    val hasPassAccess by SuroPassGate.hasPassAccess.collectAsState()
     var copied by remember { mutableStateOf(false) }
     var isExporting by remember { mutableStateOf(false) }
     val graphicsLayer = rememberGraphicsLayer()
@@ -176,14 +180,23 @@ internal fun SuroShareSheetContent(
                             .clip(RoundedCornerShape(20.dp))
                             .clickable(interactionSource = interactionSource, indication = null) {
                                 haptics.perform(HapticEvent.PRESS)
-                                style = option
+                                val gatedFeature =
+                                    when (option) {
+                                        SuroStoryCardStyle.OBSIDIAN -> null
+                                        SuroStoryCardStyle.VINYL -> SuroGatedFeature.SHARE_VINYL
+                                        SuroStoryCardStyle.POLAROID -> SuroGatedFeature.SHARE_POLAROID
+                                    }
+                                if (gatedFeature == null || SuroPassGate.requireAccess(gatedFeature)) {
+                                    style = option
+                                }
                             },
                     shape = RoundedCornerShape(20.dp),
                     color = bg,
                     border = BorderStroke(1.dp, border),
                 ) {
+                    val locked = option != SuroStoryCardStyle.OBSIDIAN && !hasPassAccess
                     Text(
-                        text = option.label,
+                        text = if (locked) "${option.label} ✦" else option.label,
                         style = MaterialTheme.typography.labelMedium,
                         color = if (selected) SuroColors.GoldLight else SuroColors.TextSecondary,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),

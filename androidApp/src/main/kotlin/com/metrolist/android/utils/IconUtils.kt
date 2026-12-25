@@ -35,6 +35,15 @@ import org.jetbrains.compose.resources.StringResource
 
 private const val MANIFEST_PACKAGE = "com.metrolist.android"
 private val LEGACY_ALIAS_NAMES = listOf("MainActivityDefault", "MainActivityDynamic", "MainActivityDynamicBg")
+private val SURO_PASS_ALIAS_NAMES =
+    listOf(
+        "MainActivityPassAurumNoir",
+        "MainActivityPassLiquidMercury",
+        "MainActivityPassMonolithCeramic",
+        "MainActivityPassRaatResham",
+        "MainActivityPassStudioHardware",
+        "MainActivityPassZenithPrism",
+    )
 
 enum class AppIcon(
     val aliasName: String,
@@ -190,7 +199,47 @@ object IconUtils {
             }
         }
 
-        LEGACY_ALIAS_NAMES.forEach { aliasName ->
+        (LEGACY_ALIAS_NAMES + SURO_PASS_ALIAS_NAMES).forEach { aliasName ->
+            val component = ComponentName(context, "$MANIFEST_PACKAGE.$aliasName")
+            if (pm.getComponentEnabledSetting(component) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
+                pm.setComponentEnabledSetting(
+                    component,
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    PackageManager.DONT_KILL_APP,
+                )
+            }
+        }
+    }
+
+    @Synchronized
+    fun setPassIconAlias(
+        context: Context,
+        passAliasName: String?,
+    ) {
+        if (passAliasName.isNullOrBlank() || passAliasName !in SURO_PASS_ALIAS_NAMES) {
+            setIcon(context, AppIcon.ORIGINAL)
+            return
+        }
+        val pm = context.packageManager
+        val targetComponent = ComponentName(context, "$MANIFEST_PACKAGE.$passAliasName")
+        if (pm.getComponentEnabledSetting(targetComponent) != PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
+            pm.setComponentEnabledSetting(
+                targetComponent,
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                PackageManager.DONT_KILL_APP,
+            )
+        }
+        AppIcon.entries.forEach { other ->
+            val component = other.componentName(context)
+            if (pm.isEnabled(component, other.enabledByDefault)) {
+                pm.setComponentEnabledSetting(
+                    component,
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    PackageManager.DONT_KILL_APP,
+                )
+            }
+        }
+        (LEGACY_ALIAS_NAMES + SURO_PASS_ALIAS_NAMES.filterNot { it == passAliasName }).forEach { aliasName ->
             val component = ComponentName(context, "$MANIFEST_PACKAGE.$aliasName")
             if (pm.getComponentEnabledSetting(component) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
                 pm.setComponentEnabledSetting(

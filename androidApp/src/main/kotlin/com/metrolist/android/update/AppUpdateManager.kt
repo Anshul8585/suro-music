@@ -69,7 +69,16 @@ data class GitHubRelease(
     /** Nightlies share one tag, so their package digest tells them apart. */
     val updateKey: String get() = if (isNightly) "$NIGHTLY_TAG:${apk?.digest}" else version
     val isPublishedStable: Boolean
-        get() = !draft && !prerelease && ReleaseVersion.parse(tagName)?.prerelease?.isEmpty() == true
+        get() =
+            !draft &&
+                !prerelease &&
+                !ReleaseVersion.hasPreReleaseTagMarker(tagName) &&
+                ReleaseVersion.parse(tagName)?.isStable == true
+    val isEligibleTestRelease: Boolean
+        get() = !draft && ReleaseVersion.parse(tagName) != null
+
+    fun isEligibleForChannel(receiveTestUpdates: Boolean): Boolean =
+        if (receiveTestUpdates) isEligibleTestRelease else isPublishedStable
     val apk: GitHubReleaseAsset?
         get() {
             val candidates =
@@ -315,23 +324,27 @@ object AppUpdateManager {
                             check(response.isSuccessful) { "GitHub returned ${response.code}" }
                             json.decodeFromString<List<GitHubRelease>>(checkNotNull(response.body).string())
                         }
-                    val publicReleases =
+                    val includeTestUpdates = Settings.shared.receiveTestUpdates
+                    val visibleReleases =
                         allReleases
-                            .filter { release -> !release.draft && ReleaseVersion.parse(release.tagName) != null }
+                            .filter { release -> release.isEligibleForChannel(includeTestUpdates) }
                             .sortedWith { left, right -> compareVersions(right.version, left.version) }
-                    mutableReleases.value = publicReleases
-                    if (!crashRecovery) Settings.shared.cachedUpdateReleasesJson = json.encodeToString(publicReleases)
+                    mutableReleases.value = visibleReleases
+                    if (!crashRecovery) Settings.shared.cachedUpdateReleasesJson = json.encodeToString(visibleReleases)
                     val now = System.currentTimeMillis()
                     if (!crashRecovery) Settings.shared.lastUpdateCheckTimestamp = now
                     val update =
-                        publicReleases.firstOrNull { release ->
-                            (crashRecovery || release.isPublishedStable) &&
-                                compareVersions(release.version, currentVersion) > 0
-                        } ?: allReleases.firstOrNull(GitHubRelease::isNightly)?.takeIf { nightly ->
-                            // A crash offers the nightly even on the stable channel, since it may already carry the fix.
-                            (crashRecovery || followsNightlyUpdates(Settings.shared.updateChannel, currentVersion)) &&
-                                isNewNightly(nightly, confirm = !crashRecovery)
-                        }
+                        visibleReleases.firstOrNull { release ->
+                            compareVersions(release.version, currentVersion) > 0
+                        } ?: allReleases
+                            .filter { release -> crashRecovery && release.isEligibleTestRelease }
+                            .sortedWith { left, right -> compareVersions(right.version, left.version) }
+                            .firstOrNull { release -> compareVersions(release.version, currentVersion) > 0 }
+                            ?: allReleases.firstOrNull(GitHubRelease::isNightly)?.takeIf { nightly ->
+                                // A crash offers the nightly even on the stable channel, since it may already carry the fix.
+                                (crashRecovery || followsNightlyUpdates(Settings.shared.updateChannel, currentVersion)) &&
+                                    isNewNightly(nightly, confirm = !crashRecovery)
+                            }
                     if (!crashRecovery) Settings.shared.cachedAvailableUpdateJson = update?.let { json.encodeToString(it) }.orEmpty()
                     val nextState = if (update == null) AppUpdateState.UpToDate(now) else AppUpdateState.Available(update)
                     if (preserveInstallError) {
@@ -922,7 +935,8 @@ object AppUpdateManager {
                 if (it.isNightly) {
                     followsNightlyUpdates(Settings.shared.updateChannel, currentVersion) && isNewNightly(it, confirm = true)
                 } else {
-                    it.isPublishedStable && compareVersions(it.version, currentVersion) > 0
+                    it.isEligibleForChannel(Settings.shared.receiveTestUpdates) &&
+                        compareVersions(it.version, currentVersion) > 0
                 }
             }
 
@@ -938,6 +952,7 @@ object AppUpdateManager {
     private fun cachedReleases(): List<GitHubRelease> =
         runCatching { json.decodeFromString<List<GitHubRelease>>(Settings.shared.cachedUpdateReleasesJson) }
             .getOrDefault(emptyList())
+            .filter { it.isEligibleForChannel(Settings.shared.receiveTestUpdates) }
 
     fun releaseForInstalledVersion(): GitHubRelease? =
         mutableReleases.value.firstOrNull { it.version == BuildConfig.VERSION_NAME.removePrefix("v") }
@@ -1054,17 +1069,14 @@ object AppUpdateManager {
     internal fun compareVersions(
         left: String,
         right: String,
-    ): Int {
-        val parsedLeft = ReleaseVersion.parse(left) ?: return 0
-        val parsedRight = ReleaseVersion.parse(right) ?: return 0
-        return parsedLeft.compareTo(parsedRight)
-    }
+    ): Int = ReleaseVersion.compare(left, right) ?: 0
 }
 
 private const val CHECK_INTERVAL_MILLIS = 60 * 60 * 1_000L
 private const val CACHE_SOURCE = "github-releases-suro-v1"
 private val PREFERRED_APK_NAMES =
     listOf(
+        "Suro-Music.apk",
         "Suro.apk",
         "Suro-foss.apk",
         "Suro-Android-release.apk",

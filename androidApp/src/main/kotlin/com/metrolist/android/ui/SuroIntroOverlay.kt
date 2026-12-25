@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +37,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.metrolist.shared.ui.components.drawSuroMedallion
 import com.metrolist.shared.ui.theme.SuroColors
+import com.metrolist.shared.ui.theme.SuroCustomizationState
+import com.metrolist.shared.ui.theme.SuroPassIntroId
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -181,6 +184,7 @@ private fun DrawScope.draw3DRingHalf(
  */
 object SuroIntroHandoffState {
     val isIntroOverlayActive = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val isHomeRouteVisible = kotlinx.coroutines.flow.MutableStateFlow(true)
     @Volatile var topBarTranslationYPx: Float = 0f
     @Volatile var topBarAlpha: Float = 1f
 }
@@ -271,6 +275,30 @@ fun SuroIntroOverlay(
         }
     }
 
+    // Fix 2: If the user switches away from Home during the 10-second docked window,
+    // immediately fade out in ~180ms and unmount so the logo never overlaps other screens.
+    val isHomeRouteVisible by SuroIntroHandoffState.isHomeRouteVisible.collectAsState()
+    LaunchedEffect(onboardingComplete, morphDone, isHomeRouteVisible) {
+        if (onboardingComplete && morphDone && !isHomeRouteVisible && !finished) {
+            var lastNanos = 0L
+            while (ringsAlpha > 0.004f) {
+                withFrameNanos { frameNanos ->
+                    val dt =
+                        if (lastNanos == 0L) {
+                            0.016f
+                        } else {
+                            ((frameNanos - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.05f)
+                        }
+                    lastNanos = frameNanos
+                    ringsAlpha = max(0f, ringsAlpha - dt * 5.55f)
+                }
+            }
+            SuroIntroSession.completed = true
+            SuroIntroHandoffState.isIntroOverlayActive.value = false
+            finished = true
+        }
+    }
+
     // Wait 10 seconds on Home while 3D rings keep orbiting in Top-Left pill, then smoothly fade rings out
     LaunchedEffect(onboardingComplete, morphDone) {
         if (onboardingComplete && morphDone && !finished) {
@@ -333,10 +361,17 @@ fun SuroIntroOverlay(
             if (w <= 0f || h <= 0f) return@Canvas
             val unit = min(w, h) / 390f
 
-            // Opaque Obsidian backdrop ONLY during intro -> dissolves smoothly so Onboarding & Home are visible & tappable!
+            val activeIntro = SuroCustomizationState.activeIntro
+            val introBg = if (activeIntro == SuroPassIntroId.OBSIDIAN_ORBIT) SuroColors.Background else Color(activeIntro.bgHex)
+            val introPrimary = if (activeIntro == SuroPassIntroId.OBSIDIAN_ORBIT) SuroColors.Brass else Color(activeIntro.primaryHex)
+            val introLight = if (activeIntro == SuroPassIntroId.OBSIDIAN_ORBIT) SuroColors.GoldLight else Color(activeIntro.lightHex)
+            val introDeep = if (activeIntro == SuroPassIntroId.OBSIDIAN_ORBIT) SuroColors.SurfaceRaised else Color(activeIntro.deepHex)
+            val introMicro = if (activeIntro == SuroPassIntroId.OBSIDIAN_ORBIT) SuroColors.Accent else Color(activeIntro.microHex)
+
+            // Opaque backdrop ONLY during intro -> dissolves smoothly so Onboarding & Home are visible & tappable!
             if (clutter > 0.002f) {
                 drawRect(
-                    color = SuroColors.Background.copy(alpha = clutter),
+                    color = introBg.copy(alpha = clutter),
                     size = Size(w, h),
                 )
             }
@@ -365,9 +400,9 @@ fun SuroIntroOverlay(
                             Brush.radialGradient(
                                 colorStops =
                                     arrayOf(
-                                        0.0f to SuroColors.Accent.copy(alpha = 0.17f * auraIn),
-                                        0.38f to SuroColors.Brass.copy(alpha = 0.095f * auraIn),
-                                        0.7f to SuroColors.SurfaceRaised.copy(alpha = 0.07f * auraIn),
+                                        0.0f to introMicro.copy(alpha = 0.17f * auraIn),
+                                        0.38f to introPrimary.copy(alpha = 0.095f * auraIn),
+                                        0.7f to introDeep.copy(alpha = 0.07f * auraIn),
                                         1.0f to Color.Transparent,
                                     ),
                                 center = Offset(heroX, heroY),
@@ -391,9 +426,9 @@ fun SuroIntroOverlay(
                         val dA = clampF((1.95f - z) / 1.8f) * starVis
                         val col =
                             when (s.hue) {
-                                0 -> SuroColors.Brass
-                                1 -> SuroColors.GoldLight
-                                else -> SuroColors.Accent
+                                0 -> introPrimary
+                                1 -> introLight
+                                else -> introMicro
                             }
                         if (warpSpeed > 0.35f) {
                             drawLine(
@@ -441,8 +476,8 @@ fun SuroIntroOverlay(
                 if (ribEnter > 0f && ribFade > 0.003f) {
                     val reach = easeOutExpo(ribEnter)
                     listOf(
-                        Triple(-1f, SuroColors.Accent, 0f),
-                        Triple(1f, SuroColors.Brass, 0.8f),
+                        Triple(-1f, introMicro, 0f),
+                        Triple(1f, introPrimary, 0.8f),
                     ).forEach { (side, col, ph) ->
                         val sx0 = if (side < 0f) -20f else w + 20f
                         val ex = lerpF(sx0, heroX, reach)
@@ -471,7 +506,7 @@ fun SuroIntroOverlay(
                         if (sp in 0.001f..0.999f) {
                             drawCircle(
                                 color =
-                                    (if (idx == 1) SuroColors.Accent else SuroColors.GoldLight)
+                                    (if (idx == 1) introMicro else introLight)
                                         .copy(alpha = (1f - sp) * (if (idx == 0) 0.62f else 0.3f) * clutter),
                                 radius = lerpF(12f * unit, (170f + idx * 30f) * unit, sp),
                                 center = Offset(heroX, heroY),
@@ -486,7 +521,7 @@ fun SuroIntroOverlay(
                             val dist = sp * sk.speed * unit
                             val d0 = max(0f, dist - sk.len * unit)
                             drawLine(
-                                color = (if (sk.brass) SuroColors.GoldLight else SuroColors.Accent).copy(alpha = (1f - sp) * 0.82f * clutter),
+                                color = (if (sk.brass) introLight else introMicro).copy(alpha = (1f - sp) * 0.82f * clutter),
                                 start = Offset(heroX + cos(sk.angle) * d0, heroY + sin(sk.angle) * d0),
                                 end = Offset(heroX + cos(sk.angle) * dist, heroY + sin(sk.angle) * dist),
                                 strokeWidth = 1.5f * unit,
@@ -508,7 +543,7 @@ fun SuroIntroOverlay(
                         val dyn = 0.5f + 0.5f * sin(tIntro * sd.freq + sd.phase)
                         val bl = (4f + sd.base * (eqPulse * 22f + eqIdle * 10f) * dyn) * unit
                         drawLine(
-                            color = (if (i % 4 == 0) SuroColors.Brass else SuroColors.Accent).copy(alpha = (0.34f + eqPulse * 0.42f) * eqVis),
+                            color = (if (i % 4 == 0) introPrimary else introMicro).copy(alpha = (0.34f + eqPulse * 0.42f) * eqVis),
                             start = Offset(heroX + cos(ang) * barR, heroY + sin(ang) * barR),
                             end = Offset(heroX + cos(ang) * (barR + bl), heroY + sin(ang) * (barR + bl)),
                             strokeWidth = 1.6f * unit,
@@ -528,7 +563,7 @@ fun SuroIntroOverlay(
                                 colorStops =
                                     arrayOf(
                                         0.0f to Color.Transparent,
-                                        0.5f to SuroColors.GoldLight.copy(alpha = 0.88f * hudP),
+                                        0.5f to introLight.copy(alpha = 0.88f * hudP),
                                         1.0f to Color.Transparent,
                                     ),
                                 startX = w * 0.5f - hr,
@@ -558,9 +593,9 @@ fun SuroIntroOverlay(
 
             // Back half of 3D rings
             if (baseRingAlpha > 0.003f) {
-                draw3DRingHalf(curLogoX, curLogoY, ringR1, r1Rx, r1Ry, 0.25f, SuroColors.Brass, 1.85f * unit * ringStrokeScale, 0.58f * baseRingAlpha, false, tIntro * 1.4f)
-                draw3DRingHalf(curLogoX, curLogoY, ringR2, r2Rx, r2Ry, -0.4f, SuroColors.Accent, 1.55f * unit * ringStrokeScale, 0.54f * baseRingAlpha, false, -tIntro * 1.1f)
-                draw3DRingHalf(curLogoX, curLogoY, ringR3, r3Rx, r3Ry, 0.6f, SuroColors.Divider, 1.1f * unit * ringStrokeScale, 0.42f * baseRingAlpha, false, tIntro * 0.8f)
+                draw3DRingHalf(curLogoX, curLogoY, ringR1, r1Rx, r1Ry, 0.25f, introPrimary, 1.85f * unit * ringStrokeScale, 0.58f * baseRingAlpha, false, tIntro * 1.4f)
+                draw3DRingHalf(curLogoX, curLogoY, ringR2, r2Rx, r2Ry, -0.4f, introMicro, 1.55f * unit * ringStrokeScale, 0.54f * baseRingAlpha, false, -tIntro * 1.1f)
+                draw3DRingHalf(curLogoX, curLogoY, ringR3, r3Rx, r3Ry, 0.6f, introDeep, 1.1f * unit * ringStrokeScale, 0.42f * baseRingAlpha, false, tIntro * 0.8f)
             }
 
             // Sculpted Suro Medallion + S (shared math with SuroBrandLockup!)
@@ -580,9 +615,9 @@ fun SuroIntroOverlay(
 
             // Front half of 3D rings (over medallion — fades out smoothly when Home opens!)
             if (baseRingAlpha > 0.003f) {
-                draw3DRingHalf(curLogoX, curLogoY, ringR1, r1Rx, r1Ry, 0.25f, SuroColors.Brass, 2.0f * unit * ringStrokeScale, 0.78f * baseRingAlpha, true, tIntro * 1.4f)
-                draw3DRingHalf(curLogoX, curLogoY, ringR2, r2Rx, r2Ry, -0.4f, SuroColors.Accent, 1.7f * unit * ringStrokeScale, 0.72f * baseRingAlpha, true, -tIntro * 1.1f)
-                draw3DRingHalf(curLogoX, curLogoY, ringR3, r3Rx, r3Ry, 0.6f, SuroColors.GoldLight, 1.15f * unit * ringStrokeScale, 0.48f * baseRingAlpha, true, tIntro * 0.8f)
+                draw3DRingHalf(curLogoX, curLogoY, ringR1, r1Rx, r1Ry, 0.25f, introPrimary, 2.0f * unit * ringStrokeScale, 0.78f * baseRingAlpha, true, tIntro * 1.4f)
+                draw3DRingHalf(curLogoX, curLogoY, ringR2, r2Rx, r2Ry, -0.4f, introMicro, 1.7f * unit * ringStrokeScale, 0.72f * baseRingAlpha, true, -tIntro * 1.1f)
+                draw3DRingHalf(curLogoX, curLogoY, ringR3, r3Rx, r3Ry, 0.6f, introLight, 1.15f * unit * ringStrokeScale, 0.48f * baseRingAlpha, true, tIntro * 0.8f)
             }
         }
 

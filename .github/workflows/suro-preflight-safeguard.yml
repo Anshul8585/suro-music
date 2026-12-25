@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       check_version:
-        description: Optional version string (e.g. 14.1.6) to validate before building
+        description: Optional version string (e.g. 14.1.9 or 14.2.0-rc1) to validate before building
         required: false
         type: string
         default: ''
@@ -36,11 +36,50 @@ jobs:
         run: |
           set -euo pipefail
           VER="${{ inputs.check_version }}"
-          if [[ ! "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "ERROR: Invalid version '$VER'. Expected format like 14.1.6 (bina 'v' ke)." | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Version format OK (stable): $VER" >> "$GITHUB_STEP_SUMMARY"
+          elif [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+-(rc|beta)(\.?[0-9]+)?$ ]]; then
+            echo "Version format OK (prerelease): $VER" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ERROR: Invalid version '$VER'. Expected strict semver (e.g. 14.2.0) or pre-release (e.g. 14.2.0-rc1, 14.2.0-beta1) without leading 'v'." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          echo "Version format OK: $VER" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Suro Pass Asset, Rules & UPI Hygiene Safeguards
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 1. Verify all bundled .ttf font filenames strictly match ^[a-z0-9_]+\.ttf$
+          for font_dir in androidApp/src/main/res/font shared/src/commonMain/composeResources/font; do
+            if [ -d "$font_dir" ]; then
+              while IFS= read -r -d '' f; do
+                base="$(basename "$f")"
+                if ! [[ "$base" =~ ^[a-z0-9_]+\.ttf$ ]]; then
+                  echo "ERROR: Invalid font filename '$f' (must match ^[a-z0-9_]+\.ttf$)" | tee -a "$GITHUB_STEP_SUMMARY"
+                  exit 1
+                fi
+              done < <(find "$font_dir" -maxdepth 1 -type f -print0)
+            fi
+          done
+          echo "Font filename hygiene OK."
+
+          # 2. Verify firestore.rules exists at repo root and guards arlegend887@gmail.com
+          if [ ! -f firestore.rules ]; then
+            echo "ERROR: firestore.rules missing at repository root." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          if ! grep -qi "arlegend887@gmail.com" firestore.rules; then
+            echo "ERROR: firestore.rules missing arlegend887@gmail.com admin guard." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "Firestore admin guard OK."
+
+          # 3. Verify no hardcoded raw 10-digit phone-number UPI IDs leaked into Kotlin source
+          if grep -rnE '\b[6-9][0-9]{9}@[a-zA-Z]{2,}\b' androidApp/src/main/kotlin shared/src/commonMain/kotlin; then
+            echo "ERROR: Hardcoded phone-number UPI ID detected in Kotlin source!" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "UPI privacy hygiene OK."
 
       - name: Auto-heal missing metroproto submodule
         shell: bash

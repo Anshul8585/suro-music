@@ -30,8 +30,8 @@ data class SuroAudioTuning(
     val reflectionMultiplier: Double = 1.0,
     val airMultiplier: Double = 1.0,
     val orbitEnabled: Boolean = true,
-    val orbitSpeedHz: Double = 0.085,
-    val orbitDepth: Double = 0.42,
+    val orbitSpeedHz: Double = 0.145,
+    val orbitDepth: Double = 0.85,
 )
 
 @Serializable

@@ -7,6 +7,7 @@ package com.metrolist.android.buddy
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.metrolist.shared.suro.SuroPassGate
 import java.util.Calendar
 import kotlin.random.Random
 
@@ -65,8 +66,10 @@ object SuroBuddyPrefs {
         prefs(context).edit().putBoolean(KEY_ENABLED, enabled).apply()
     }
 
-    fun getDailyCap(context: Context): Int =
-        prefs(context).getInt(KEY_DAILY_CAP, 3).coerceIn(1, 8)
+    fun getDailyCap(context: Context): Int {
+        val rawCap = prefs(context).getInt(KEY_DAILY_CAP, 3).coerceIn(1, 8)
+        return if (SuroPassGate.hasPassAccess.value) rawCap else rawCap.coerceAtMost(2)
+    }
 
     fun setDailyCap(context: Context, cap: Int) {
         prefs(context).edit().putInt(KEY_DAILY_CAP, cap.coerceIn(1, 8)).apply()
@@ -103,8 +106,8 @@ object SuroBuddyPrefs {
         val p = prefs(context)
         val streak = p.getInt(KEY_DISMISS_STREAK, 0) + 1
         val editor = p.edit()
-        if (streak >= 3) {
-            val backoffUntil = System.currentTimeMillis() + 48L * 60L * 60L * 1000L
+        if (streak >= 5) {
+            val backoffUntil = System.currentTimeMillis() + 18L * 60L * 60L * 1000L
             editor.putLong(KEY_SILENT_UNTIL_MS, backoffUntil)
             editor.putInt(KEY_DISMISS_STREAK, 0)
         } else {
@@ -187,6 +190,44 @@ object SuroBuddyEngine {
         return diffMin
     }
 
+    /** Short 25–45 min retry when a ping was deferred due to active foreground/audio playback. */
+    fun computeShortRetryMinutes(
+        now: Calendar = Calendar.getInstance(),
+        random: Random = Random.Default,
+    ): Long {
+        val retryMinutes = random.nextInt(25, 46)
+        val target = (now.clone() as Calendar).apply { add(Calendar.MINUTE, retryMinutes) }
+        if (isQuietHours(target)) {
+            return computeNextDelayMinutes(now, random)
+        }
+        return retryMinutes.toLong()
+    }
+
+    /** Always returns a real Buddy check-in for Owner Console live testing (bypasses quiet hours). */
+    fun pickTestNotification(context: Context): SuroNotification {
+        val now = Calendar.getInstance()
+        val picked =
+            if (!isQuietHours(now)) {
+                pickNotification(context, now)
+            } else {
+                null
+            }
+        if (picked != null) return picked
+        val lastSong = SuroBuddyPrefs.getLastSong(context)
+        val body =
+            if (!lastSong.isNullOrBlank()) {
+                "Suro Buddy is active! Last vibe: $lastSong — tap to jump right back in."
+            } else {
+                "Suro Buddy is active and showing your selected app icon. Ready for your next track!"
+            }
+        return SuroNotification(
+            id = "buddy_test_${System.currentTimeMillis()}",
+            title = "Suro Buddy Check-in ✦",
+            body = body,
+            bucket = NotificationBucket.ANYTIME,
+        )
+    }
+
     fun pickNotification(
         context: Context,
         now: Calendar = Calendar.getInstance(),
@@ -203,9 +244,17 @@ object SuroBuddyEngine {
         val isWeekend = dayCode == "SAT" || dayCode == "SUN"
 
         // 1. Prefer hand-crafted core pack (~55% weight) or modular natural engine (~45% weight)
+        val hasFullBuddy = SuroPassGate.hasPassAccess.value
+        val passOnlyBuckets =
+            setOf(
+                NotificationBucket.RECENT_SONG,
+                NotificationBucket.ARTIST_AFFINITY,
+                NotificationBucket.DISCOVERY,
+            )
         val eligibleHandcrafted =
             HANDCRAFTED_PACK.filter { n ->
                 n.id !in recentIds &&
+                    (hasFullBuddy || n.bucket !in passOnlyBuckets) &&
                     matchesDayMask(n.dayMask, dayCode, isWeekend) &&
                     matchesBucket(n, currentSlot, inactiveDays, lastSong, lastArtist)
             }
