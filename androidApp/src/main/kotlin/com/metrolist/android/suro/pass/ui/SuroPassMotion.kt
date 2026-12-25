@@ -368,6 +368,8 @@ internal fun SuroPassBadge(
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.7.sp,
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }
@@ -459,6 +461,7 @@ internal fun SuroPassSheetHeader(
             ) {
                 Text(
                     text = title,
+                    modifier = Modifier.weight(1f, fill = false),
                     fontFamily = suroDisplayFontFamily(),
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
@@ -472,13 +475,14 @@ internal fun SuroPassSheetHeader(
                 color = SuroColors.TextSecondary,
             )
         }
+        val effectiveClose = LocalSuroSheetDismiss.current ?: onClose
         Surface(
             modifier =
                 Modifier
                     .height(34.dp)
                     .clip(CircleShape)
                     .clickable {
-                        (LocalSuroSheetDismiss.current ?: onClose)()
+                        effectiveClose()
                     },
             shape = CircleShape,
             color = SuroColors.SurfaceRaised,

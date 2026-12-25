@@ -56,14 +56,14 @@ enum class Suro4DMode(
         id = "studio",
         badge = "4D",
         title = "4D Studio Warmth",
-        subtitle = "Ultra-wide acoustic studio stage, locked vocals & silk air",
-        stageTag = "Wide • Static",
-        sideGain = 1.85,
-        subGain = 1.20,
-        reflectionMix = 0.34,
-        airGain = 0.24,
-        crossfeed = 0.18,
-        orbitScale = 0.0, // Pure 4D static wide stage (zero rotation)
+        subtitle = "Calm 360° orbit for vocals on a warm studio stage",
+        stageTag = "4D • Orbit",
+        sideGain = 1.15,
+        subGain = 1.08,
+        reflectionMix = 0.0,
+        airGain = 0.10,
+        crossfeed = 0.0,
+        orbitScale = 0.0, // Rotation is done by Suro16DSpatializer
     ),
     THEATRE(
         id = "theatre",
@@ -300,8 +300,9 @@ class Suro4DAudioEngine {
         val phaseStep = 2.0 * PI * orbitHz / sampleRate
         SuroSpatial16D.prepare(
             sampleRate = sampleRate.toInt(),
-            active = mode == Suro4DMode.THEATRE || mode == Suro4DMode.LIVE,
+            active = mode.isEnabled,
             arena = mode == Suro4DMode.LIVE,
+            calm = mode != Suro4DMode.THEATRE && mode != Suro4DMode.LIVE,
             orbitEnabled = tuning.orbitEnabled,
             orbitSpeedHz = tuning.orbitSpeedHz,
             orbitDepth = tuning.orbitDepth,
