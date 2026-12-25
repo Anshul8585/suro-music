@@ -98,8 +98,11 @@ fun SuroCustomizeStudioSheet(
     var showCustomSlotsExpanded by remember { mutableStateOf(false) }
     var slotNameDraft by remember { mutableStateOf("") }
     var statusNotice by remember { mutableStateOf<String?>(null) }
+    var committedTheme by remember { mutableStateOf(SuroCustomizationState.activeTheme) }; var committedFont by remember { mutableStateOf(SuroCustomizationState.activeFont) }; var committedBadge by remember { mutableStateOf(SuroCustomizationState.activeBadge) }; var committedRing by remember { mutableStateOf(SuroCustomizationState.brassProfileRingEnabled) }; var liveTasteStarted by remember { mutableStateOf(false) }
 
+    androidx.compose.runtime.LaunchedEffect(previewTheme, previewFont, previewBadge, previewRing) { SuroCustomizationState.activeTheme = previewTheme; SuroCustomizationState.activeFont = previewFont; SuroCustomizationState.activeBadge = previewBadge; SuroCustomizationState.brassProfileRingEnabled = previewRing }
     val schedule = SuroCustomizationState.dayNightSchedule
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { if (!liveTasteStarted) { SuroCustomizationState.activeTheme = committedTheme; SuroCustomizationState.activeFont = committedFont; SuroCustomizationState.activeBadge = committedBadge; SuroCustomizationState.brassProfileRingEnabled = committedRing } } }
     val customSlots = SuroCustomizationState.customVibeSlots
 
     val previewUsesPass =
@@ -125,7 +128,7 @@ fun SuroCustomizeStudioSheet(
                 badgeText = if (hasPassAccess) "PASS" else "PREVIEW",
                 onClose = onDismiss,
             )
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) { Text(text = "Tap any item to preview live • Apply to save", color = SuroColors.TextSecondary, fontSize = 11.sp, modifier = Modifier.weight(1f)); Surface(modifier = Modifier.clip(RoundedCornerShape(999.dp)).clickable { SuroCustomizationStore.resetToDefault(context); previewTheme = SuroPaidThemes.ObsidianOlive; previewFont = SuroPassFontId.MANROPE_DEFAULT; previewIntro = SuroPassIntroId.OBSIDIAN_ORBIT; previewIcon = SuroPassIconId.DEFAULT; previewBadge = SuroProfileBadgeId.NONE; previewRing = false; previewHaptic = SuroHapticStyle.OFF; previewPresetId = null; editingSlotIndex = null; statusNotice = "Restored Suro defaults. App icon resets on next reopen." }, shape = RoundedCornerShape(999.dp), color = SuroColors.SurfaceRaised, border = BorderStroke(1.dp, SuroColors.Brass.copy(alpha = 0.5f))) { Text(text = "Set as Default", color = SuroColors.GoldLight, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)) } }
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) { Text(text = "Tap any item to preview live • Apply to save", color = SuroColors.TextSecondary, fontSize = 11.sp, modifier = Modifier.weight(1f)); Surface(modifier = Modifier.clip(RoundedCornerShape(999.dp)).clickable { SuroCustomizationStore.resetToDefault(context); committedTheme = SuroPaidThemes.ObsidianOlive; committedFont = SuroPassFontId.MANROPE_DEFAULT; committedBadge = SuroProfileBadgeId.NONE; committedRing = false; previewTheme = SuroPaidThemes.ObsidianOlive; previewFont = SuroPassFontId.MANROPE_DEFAULT; previewIntro = SuroPassIntroId.OBSIDIAN_ORBIT; previewIcon = SuroPassIconId.DEFAULT; previewBadge = SuroProfileBadgeId.NONE; previewRing = false; previewHaptic = SuroHapticStyle.OFF; previewPresetId = null; editingSlotIndex = null; statusNotice = "Restored Suro defaults. App icon resets on next reopen." }, shape = RoundedCornerShape(999.dp), color = SuroColors.SurfaceRaised, border = BorderStroke(1.dp, SuroColors.Brass.copy(alpha = 0.5f))) { Text(text = "Set as Default", color = SuroColors.GoldLight, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)) } }
 
             // Top Live Mini-Preview Card
             StudioLivePreviewCard(
@@ -648,7 +651,7 @@ fun SuroCustomizeStudioSheet(
                                         }
                                     },
                                 )
-                            if (started) {
+                            if (started) { liveTasteStarted = true
                                 smoothDismiss()
                             }
                         },
@@ -658,7 +661,7 @@ fun SuroCustomizeStudioSheet(
                         text = "Reset Default",
                         modifier = Modifier.weight(1f),
                         onClick = {
-                            SuroCustomizationStore.resetToDefault(context)
+                            SuroCustomizationStore.resetToDefault(context); committedTheme = SuroPaidThemes.ObsidianOlive; committedFont = SuroPassFontId.MANROPE_DEFAULT; committedBadge = SuroProfileBadgeId.NONE; committedRing = false
                             previewTheme = SuroPaidThemes.ObsidianOlive
                             previewFont = SuroPassFontId.MANROPE_DEFAULT
                             previewIntro = SuroPassIntroId.OBSIDIAN_ORBIT
@@ -692,17 +695,17 @@ fun SuroCustomizeStudioSheet(
                         }
                         val preset = SuroVibePresets.all.firstOrNull { it.presetId == previewPresetId }
                         if (preset != null) {
-                            SuroCustomizationStore.applyVibePreset(context, preset)
-                            statusNotice = "Applied ${preset.name} vibe! Icon updates on next reopen."
+                            SuroCustomizationStore.applyVibePreset(context, preset, updateLauncherIcon = false); committedTheme = SuroCustomizationState.activeTheme; committedFont = SuroCustomizationState.activeFont; committedBadge = SuroCustomizationState.activeBadge; committedRing = SuroCustomizationState.brassProfileRingEnabled
+                            statusNotice = "✓ Applied ${preset.name} vibe live!"
                         } else {
                             SuroCustomizationStore.applyTheme(context, previewTheme)
                             SuroCustomizationStore.applyFont(context, previewFont)
                             SuroCustomizationStore.applyIntro(context, previewIntro)
-                            SuroCustomizationStore.applyIcon(context, previewIcon)
+                            val iconChanged = previewIcon != SuroCustomizationState.activeIcon; if (iconChanged) SuroCustomizationStore.applyIcon(context, previewIcon); committedTheme = previewTheme; committedFont = previewFont; committedBadge = previewBadge; committedRing = previewRing
                             SuroCustomizationStore.applyProfileFlex(context, previewBadge, previewRing)
                             SuroCustomizationStore.applyHapticStyle(context, previewHaptic)
                             SuroPassHaptics.performPrimaryPulse(view, overrideStyle = previewHaptic)
-                            statusNotice = "Saved your Suro Studio look! Icon updates on next reopen."
+                            statusNotice = "✓ Applied live! Your new Suro look is saved."
                         }
                     },
                 )

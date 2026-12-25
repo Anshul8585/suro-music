@@ -124,6 +124,7 @@ object SuroCustomizationStore {
         context: Context,
         icon: SuroPassIconId,
     ) {
+        if (SuroCustomizationState.activeIcon == icon) return
         prefs(context).edit().putString(KEY_ICON_ID, icon.id).apply()
         SuroCustomizationState.activeIcon = icon
         prefs(context).edit().putString(KEY_PENDING_ICON_ALIAS, icon.manifestAlias).putBoolean(KEY_HAS_PENDING_ICON_SWITCH, true).apply()
@@ -265,7 +266,7 @@ object SuroCustomizationStore {
     fun applyVibePreset(
         context: Context,
         preset: SuroVibePreset,
-        updateLauncherIcon: Boolean = true,
+        updateLauncherIcon: Boolean = false,
     ) {
         val theme = SuroPaidThemes.byId(preset.themeId)
         val font = SuroPassFontId.byId(preset.fontId)
@@ -290,10 +291,11 @@ object SuroCustomizationStore {
     }
 
     fun resetToDefault(context: Context) {
+        val hadCustomIcon = SuroCustomizationState.activeIcon != SuroPassIconId.DEFAULT
         prefs(context).edit().clear().apply()
         SuroCustomizationState.resetToDefault()
         SuroPlayerModeStore.setMode(SuroPlayerMode.MODERN)
-        prefs(context).edit().remove(KEY_PENDING_ICON_ALIAS).putBoolean(KEY_HAS_PENDING_ICON_SWITCH, true).apply()
+        if (hadCustomIcon) prefs(context).edit().remove(KEY_PENDING_ICON_ALIAS).putBoolean(KEY_HAS_PENDING_ICON_SWITCH, true).apply()
     }
 
     private fun loadCustomVibeSlots(p: android.content.SharedPreferences): List<SuroCustomVibeSlot> {
