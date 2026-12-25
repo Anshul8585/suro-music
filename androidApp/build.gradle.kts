@@ -343,7 +343,7 @@ android {
             )
             signingConfig = if (hasReleaseSigning) signingConfigs["release"] else null
         }
-        create("beta") { initWith(getByName("release")); applicationIdSuffix = ".beta"; manifestPlaceholders["appLabel"] = "Suro Beta"; buildConfigField("Boolean", "IS_BETA_BUILD", "true"); matchingFallbacks += "release" }
+        create("beta") { initWith(getByName("release")); applicationIdSuffix = ".test"; manifestPlaceholders["appLabel"] = "Suro Beta"; buildConfigField("Boolean", "IS_BETA_BUILD", "true"); matchingFallbacks += "release" }
         create("benchmark") {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")

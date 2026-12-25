@@ -41,6 +41,43 @@
           ]
         }
       }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:660308058975:android:fc1486d945f7b88623ccea",
+        "android_client_info": {
+          "package_name": "app.suro.music.test"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "660308058975-f54c8gr6j17mc0rp36nuitietaj64avu.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.suro.music.test",
+            "certificate_hash": "b78876d9863b5c32d23ca026ff6a5464e44d958c"
+          }
+        },
+        {
+          "client_id": "660308058975-o9lu9dt5ku5f0jhal1334te5oqr9lrs6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC4RJpKkz6H3l3gNLh4J4rlPY1IzKNh2Ms"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "660308058975-o9lu9dt5ku5f0jhal1334te5oqr9lrs6.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
     }
   ],
   "configuration_version": "1"
