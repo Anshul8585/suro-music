@@ -1010,7 +1010,7 @@ private fun AutoDayNightShiftCard(
                 ) {
                     Text(
                         text = if (schedule.enabled && hasPassAccess) "ON" else "OFF",
-                        color = if (schedule.enabled && hasPassAccess) SuroColors.Bg else SuroColors.TextSecondary,
+                        color = if (schedule.enabled && hasPassAccess) SuroColors.Background else SuroColors.TextSecondary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -1164,7 +1164,7 @@ private fun CustomVibeSlotCard(
                     ) {
                         Text(
                             text = "Apply",
-                            color = SuroColors.Bg,
+                            color = SuroColors.Background,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
