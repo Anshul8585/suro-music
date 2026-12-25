@@ -11,10 +11,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Path
-import android.graphics.RectF
 import android.media.AudioManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -30,10 +26,6 @@ import androidx.work.WorkerParameters
 import com.metrolist.android.MainActivity
 import com.metrolist.android.R
 import com.metrolist.android.suro.pass.SuroCustomizationStore
-import com.metrolist.android.utils.AppIcon
-import com.metrolist.shared.settings.Settings
-import com.metrolist.shared.ui.theme.SuroCustomizationState
-import com.metrolist.shared.ui.theme.SuroPassIconId
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
@@ -43,6 +35,11 @@ class SuroBuddyWorker(
 ) : CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result {
         val ctx = applicationContext
+        if (WATCHDOG_WORK_NAME in tags) {
+            // Watchdog only revives a lost ping: it never sends and never resets the timer
+            scheduleNext(ctx, fromWorker = false)
+            return Result.success()
+        }
         var deferredByActiveUse = false
         try {
             com.metrolist.android.config.SuroRemoteConfigFetcher.loadCached(ctx)
@@ -107,12 +104,11 @@ class SuroBuddyWorker(
     companion object {
         const val CHANNEL_ID = "suro_buddy_channel"
         const val WORK_NAME = "suro_buddy_next_ping"
-        const val WATCHDOG_WORK_NAME = "suro_buddy_watchdog"
+        const val WATCHDOG_WORK_NAME = "suro_buddy_watchdog_v2"
         const val NOTIFICATION_ID = 141801
         const val EXTRA_BUDDY_ID = "suro_buddy_id"
         const val EXTRA_BUDDY_FEATURE = "suro_buddy_feature"
         private const val SURO_BRASS_ACCENT_COLOR = 0xFFD49A5B.toInt()
-        private const val LARGE_ICON_SIZE_PX = 192
 
         fun hasNotificationPermission(context: Context): Boolean =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -166,7 +162,7 @@ class SuroBuddyWorker(
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                 )
 
-            val selectedLogoBitmap = resolveSelectedAppLogoBitmap(context)
+            val logo = SuroBuddyIcons.selectedLogo(context)
 
             val builder =
                 NotificationCompat.Builder(context, CHANNEL_ID)
@@ -181,81 +177,16 @@ class SuroBuddyWorker(
                     .setContentIntent(contentPending)
                     .setDeleteIntent(deletePending)
 
-            if (selectedLogoBitmap != null) {
-                builder.setLargeIcon(selectedLogoBitmap)
+            logo?.let { selected ->
+                runCatching { builder.setLargeIcon(SuroBuddyIcons.largeBitmap(selected)) }
+                // Status-bar icons are one colour by Android rule, so use the selected logo's shape
+                SuroBuddyIcons.silhouette(selected)?.let { builder.setSmallIcon(it) }
             }
 
             runCatching {
                 NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, builder.build())
             }
         }
-
-        /**
-         * Renders the user's currently active app icon (Suro Pass icon if selected, otherwise their
-         * selected AppIcon preference) into a crisp rounded-square Bitmap for the notification largeIcon.
-         */
-        private fun resolveSelectedAppLogoBitmap(context: Context): Bitmap? =
-            runCatching {
-                val size = LARGE_ICON_SIZE_PX
-                val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-                val canvas = Canvas(out)
-                val radius = size * 0.24f
-                val clipPath =
-                    Path().apply {
-                        addRoundRect(RectF(0f, 0f, size.toFloat(), size.toFloat()), radius, radius, Path.Direction.CW)
-                    }
-                canvas.save()
-                canvas.clipPath(clipPath)
-
-                val passIcon = SuroCustomizationState.activeIcon
-                val passDrawableRes =
-                    when (passIcon) {
-                        SuroPassIconId.AURUM_NOIR -> R.drawable.ic_pass_aurum_noir
-                        SuroPassIconId.LIQUID_MERCURY -> R.drawable.ic_pass_liquid_mercury
-                        SuroPassIconId.MONOLITH_CERAMIC -> R.drawable.ic_pass_monolith_ceramic
-                        SuroPassIconId.RAAT_RESHAM -> R.drawable.ic_pass_raat_resham
-                        SuroPassIconId.STUDIO_HARDWARE -> R.drawable.ic_pass_studio_hardware
-                        SuroPassIconId.ZENITH_PRISM -> R.drawable.ic_pass_zenith_prism
-                        SuroPassIconId.DEFAULT -> null
-                    }
-
-                var drew = false
-                if (passDrawableRes != null) {
-                    val d = ContextCompat.getDrawable(context, passDrawableRes)
-                    if (d != null) {
-                        d.setBounds(0, 0, size, size)
-                        d.draw(canvas)
-                        drew = true
-                    }
-                }
-
-                if (!drew) {
-                    val selectedAppIcon =
-                        runCatching { AppIcon.fromPreference(Settings.shared.appIcon) }
-                            .getOrDefault(AppIcon.ORIGINAL)
-                    selectedAppIcon.previewBackgroundRes?.let { bgRes ->
-                        ContextCompat.getDrawable(context, bgRes)?.apply {
-                            setBounds(0, 0, size, size)
-                            draw(canvas)
-                        }
-                    }
-                    val fg = ContextCompat.getDrawable(context, selectedAppIcon.previewRes)
-                    if (fg != null) {
-                        fg.setBounds(0, 0, size, size)
-                        fg.draw(canvas)
-                        drew = true
-                    }
-                }
-
-                if (!drew) {
-                    val appDrawable = context.applicationInfo.loadIcon(context.packageManager)
-                    appDrawable.setBounds(0, 0, size, size)
-                    appDrawable.draw(canvas)
-                }
-
-                canvas.restore()
-                out
-            }.getOrNull()
 
         fun ensureChannel(context: Context) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -309,8 +240,11 @@ class SuroBuddyWorker(
             )
 
             // Dual-guard 2-hour periodic watchdog so OEM battery savers cannot permanently drop Buddy.
+            // The old watchdog reset the pending ping every 2 hours, so remove it
+            workManager.cancelUniqueWork("suro_buddy_watchdog")
             val watchdog =
                 PeriodicWorkRequestBuilder<SuroBuddyWorker>(2L, TimeUnit.HOURS)
+                    .addTag(WATCHDOG_WORK_NAME)
                     .build()
             workManager.enqueueUniquePeriodicWork(
                 WATCHDOG_WORK_NAME,

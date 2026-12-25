@@ -71,12 +71,12 @@ enum class Suro4DMode(
         title = "16D Ultra Theatre",
         subtitle = "Binaural 360° orbit with ITD head-shadow & lush hall depth",
         stageTag = "360° • Binaural",
-        sideGain = 2.15,
-        subGain = 1.26,
-        reflectionMix = 0.44,
-        airGain = 0.30,
-        crossfeed = 0.22,
-        orbitScale = 1.0, // Full musical 16D binaural orbit
+        sideGain = 1.15,
+        subGain = 1.08,
+        reflectionMix = 0.0,
+        airGain = 0.10,
+        crossfeed = 0.0,
+        orbitScale = 0.0, // Rotation is done by Suro16DSpatializer
     ),
     LIVE(
         id = "live",
@@ -84,12 +84,12 @@ enum class Suro4DMode(
         title = "16D Live Arena",
         subtitle = "Deep concert-hall surround, punchy mono bass & gentle sway",
         stageTag = "Arena • Deep",
-        sideGain = 2.35,
-        subGain = 1.34,
-        reflectionMix = 0.56,
-        airGain = 0.34,
-        crossfeed = 0.28,
-        orbitScale = 0.65, // Concert arena acoustic movement
+        sideGain = 1.25,
+        subGain = 1.12,
+        reflectionMix = 0.0,
+        airGain = 0.10,
+        crossfeed = 0.0,
+        orbitScale = 0.0, // Rotation is done by Suro16DSpatializer
     ),
     ;
 
@@ -298,6 +298,14 @@ class Suro4DAudioEngine {
         val targetOrbit = (mode.orbitScale * orbitDepthBase).coerceIn(0.0, 0.95)
 
         val phaseStep = 2.0 * PI * orbitHz / sampleRate
+        SuroSpatial16D.prepare(
+            sampleRate = sampleRate.toInt(),
+            active = mode == Suro4DMode.THEATRE || mode == Suro4DMode.LIVE,
+            arena = mode == Suro4DMode.LIVE,
+            orbitEnabled = tuning.orbitEnabled,
+            orbitSpeedHz = tuning.orbitSpeedHz,
+            orbitDepth = tuning.orbitDepth,
+        )
         val bufL = delayBufferL
         val bufR = delayBufferR
         val iBufL = itdBufferL
@@ -411,8 +419,27 @@ class Suro4DAudioEngine {
             val airR = (orbitR - airLpR) * smoothedAirGain
 
             // Unity-perceived loudness with soft analog saturation guard
-            val wetRawL = (monoSub + orbitL + dampL * smoothedRefMix + airL) * 0.92
-            val wetRawR = (monoSub + orbitR + dampR * smoothedRefMix + airR) * 0.92
+            val chainL = (monoSub + orbitL + dampL * smoothedRefMix + airL) * 0.92
+            val chainR = (monoSub + orbitR + dampR * smoothedRefMix + airR) * 0.92
+
+            // 16D modes: the binaural stage does the movement
+            if (SuroSpatial16D.isActive) SuroSpatial16D.process(chainL, chainR)
+            val stageL = if (SuroSpatial16D.isActive) SuroSpatial16D.outLeft else chainL
+            val stageR = if (SuroSpatial16D.isActive) SuroSpatial16D.outRight else chainR
+
+            // Smooth knee that stays under 0.90, so the old tanh() jump below can no longer crackle
+            val wetRawL =
+                when {
+                    stageL > 0.80 -> 0.80 + 0.099 * tanh((stageL - 0.80) / 0.099)
+                    stageL < -0.80 -> -0.80 + 0.099 * tanh((stageL + 0.80) / 0.099)
+                    else -> stageL
+                }
+            val wetRawR =
+                when {
+                    stageR > 0.80 -> 0.80 + 0.099 * tanh((stageR - 0.80) / 0.099)
+                    stageR < -0.80 -> -0.80 + 0.099 * tanh((stageR + 0.80) / 0.099)
+                    else -> stageR
+                }
 
             val wetL = if (wetRawL > 0.90 || wetRawL < -0.90) tanh(wetRawL) else wetRawL
             val wetR = if (wetRawR > 0.90 || wetRawR < -0.90) tanh(wetRawR) else wetRawR
