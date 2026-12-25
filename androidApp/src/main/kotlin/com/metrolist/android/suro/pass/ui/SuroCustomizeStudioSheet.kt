@@ -314,7 +314,7 @@ fun SuroCustomizeStudioSheet(
                                 onConfirmSave = {
                                     SuroPassHaptics.performPrimaryPulse(view)
                                     SuroCustomizationStore.saveCustomVibeSlot(context, slot.slotIndex, slotNameDraft)
-                                    statusNotice = "Saved current vibe to "${slotNameDraft.trim().ifBlank { slot.name }}"."
+                                    statusNotice = "Saved current vibe to \"${slotNameDraft.trim().ifBlank { slot.name }}\"."
                                     editingSlotIndex = null
                                 },
                                 onCancelSave = { editingSlotIndex = null },
@@ -332,7 +332,7 @@ fun SuroCustomizeStudioSheet(
                                             previewIcon = SuroCustomizationState.activeIcon
                                             previewBadge = SuroCustomizationState.activeBadge
                                             previewRing = SuroCustomizationState.brassProfileRingEnabled
-                                            statusNotice = "Switched to "${applied.name}"!"
+                                            statusNotice = "Switched to \"${applied.name}\"!"
                                         }
                                     }
                                 },
