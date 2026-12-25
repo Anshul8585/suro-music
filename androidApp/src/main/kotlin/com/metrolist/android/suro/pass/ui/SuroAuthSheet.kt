@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -99,7 +100,7 @@ fun SuroAuthSheet(
                     color = SuroColors.TextPrimary,
                 )
                 Text(
-                    text = "Sync Suro Pass, 3-day trial, and up to 3 devices across your phones.",
+                    text = "Quick 1-tap Suro Pass sign-in (separate from your Suro Music library login) to activate your Pass, 3-day trial & sync up to 3 devices.",
                     style = MaterialTheme.typography.bodySmall,
                     color = SuroColors.TextSecondary,
                 )
