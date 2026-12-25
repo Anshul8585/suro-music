@@ -147,7 +147,7 @@ jobs:
   publish:
     name: Publish to suro-releases
     needs: [resolve, build]
-    if: needs.resolve.outputs.should_publish == 'true'
+    if: needs.resolve.outputs.should_publish == 'true' && needs.resolve.outputs.is_prerelease != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:

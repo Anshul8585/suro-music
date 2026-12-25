@@ -368,6 +368,8 @@ internal fun SuroPassBadge(
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.7.sp,
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }
@@ -459,6 +461,7 @@ internal fun SuroPassSheetHeader(
             ) {
                 Text(
                     text = title,
+                    modifier = Modifier.weight(1f, fill = false),
                     fontFamily = suroDisplayFontFamily(),
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
