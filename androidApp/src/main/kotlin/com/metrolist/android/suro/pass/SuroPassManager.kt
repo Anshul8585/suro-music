@@ -8,6 +8,8 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import com.metrolist.android.BuildConfig
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -19,7 +21,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
-import java.util.concurrent.atomic.AtomicBoolean
 
 object SuroPassManager {
     private const val COLLECTION_CONFIG = "suro_config"
@@ -304,6 +305,15 @@ object SuroPassManager {
             refresh(context)
         }
         return result
+    }
+
+    internal fun applyDebugSnapshot(
+        context: Context,
+        snapshot: SuroPassSnapshot,
+    ) {
+        if (!BuildConfig.DEBUG) return
+        mutablePassState.value = snapshot
+        SuroPassMigration.enforceEntitlementState(context, snapshot.hasPassAccess)
     }
 
     fun signOut(context: Context) {

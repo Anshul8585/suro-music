@@ -9,9 +9,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import com.metrolist.android.BuildConfig
 import com.metrolist.android.suro.pass.SuroAuthManager
-import com.metrolist.android.suro.pass.SuroCustomizationStore
+import com.metrolist.android.suro.pass.SuroPassDebugSheet
 import com.metrolist.android.suro.pass.SuroPassManager
+import com.metrolist.android.suro.pass.SuroPassMigration
 import com.metrolist.android.suro.pass.SuroPassPromptCadence
 import com.metrolist.android.suro.pass.SuroTrialResult
 import com.metrolist.android.ui.SuroIntroHandoffState
@@ -41,6 +43,9 @@ object SuroPassUiController {
     private val _showAdmin = MutableStateFlow(false)
     val showAdmin = _showAdmin.asStateFlow()
 
+    private val _showDebugTools = MutableStateFlow(false)
+    val showDebugTools = _showDebugTools.asStateFlow()
+
     fun openFreeVsPass() {
         _showFreeVsPass.value = true
     }
@@ -59,6 +64,10 @@ object SuroPassUiController {
 
     fun openAdmin() {
         _showAdmin.value = true
+    }
+
+    fun openDebugTools() {
+        if (BuildConfig.DEBUG) _showDebugTools.value = true
     }
 
     fun dismissFreeVsPass() {
@@ -80,6 +89,10 @@ object SuroPassUiController {
     fun dismissAdmin() {
         _showAdmin.value = false
     }
+
+    fun dismissDebugTools() {
+        _showDebugTools.value = false
+    }
 }
 
 /**
@@ -100,6 +113,7 @@ fun SuroPassHost(userDisplayName: String) {
     val showUpgrade by SuroPassUiController.showUpgrade.collectAsState()
     val showAuth by SuroPassUiController.showAuth.collectAsState()
     val showAdmin by SuroPassUiController.showAdmin.collectAsState()
+    val showDebugTools by SuroPassUiController.showDebugTools.collectAsState()
 
     var pendingTrialAfterAuth by remember { mutableStateOf(false) }
     var celebrationState by remember { mutableStateOf<Pair<SuroCelebrationKind, String>?>(null) }
@@ -111,7 +125,7 @@ fun SuroPassHost(userDisplayName: String) {
 
     LaunchedEffect(snapshot.hasPassAccess) {
         SuroPassGate.updateAccess(snapshot.hasPassAccess)
-        SuroCustomizationStore.hydrate(context, snapshot.hasPassAccess)
+        SuroPassMigration.enforceEntitlementState(context, snapshot.hasPassAccess)
     }
 
     LaunchedEffect(snapshot.tier, snapshot.isAdmin, isIntroVisible) {
@@ -230,6 +244,12 @@ fun SuroPassHost(userDisplayName: String) {
     if (showAdmin && snapshot.isAdmin) {
         SuroAdminDashboardSheet(
             onDismiss = { SuroPassUiController.dismissAdmin() },
+        )
+    }
+
+    if (BuildConfig.DEBUG && showDebugTools) {
+        SuroPassDebugSheet(
+            onDismiss = { SuroPassUiController.dismissDebugTools() },
         )
     }
 

@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.auth.FirebaseAuth
+import com.metrolist.android.BuildConfig
 import com.metrolist.android.suro.pass.SuroPassManager
 import com.metrolist.android.suro.pass.SuroPassTier
 import com.metrolist.android.suro.pass.ui.SuroPassUiController
@@ -228,6 +229,42 @@ fun AccountMenu(
                     }
                 }
             }
+
+            if (BuildConfig.DEBUG) {
+                Spacer(Modifier.height(8.dp))
+                Surface(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .clickable {
+                                dismiss { SuroPassUiController.openDebugTools() }
+                            },
+                    shape = RoundedCornerShape(18.dp),
+                    color = SuroColors.BgSecondary,
+                    border = BorderStroke(1.dp, SuroColors.Divider),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Pass DevTools",
+                            color = SuroColors.TextPrimary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = "DEBUG",
+                            color = SuroColors.Accent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+
             if (!authManager.isLoggedIn) {
                 Spacer(Modifier.height(6.dp))
                 Row(
