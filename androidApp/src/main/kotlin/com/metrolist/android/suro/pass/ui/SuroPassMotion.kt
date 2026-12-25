@@ -472,13 +472,14 @@ internal fun SuroPassSheetHeader(
                 color = SuroColors.TextSecondary,
             )
         }
+        val effectiveClose = LocalSuroSheetDismiss.current ?: onClose
         Surface(
             modifier =
                 Modifier
                     .height(34.dp)
                     .clip(CircleShape)
                     .clickable {
-                        (LocalSuroSheetDismiss.current ?: onClose)()
+                        effectiveClose()
                     },
             shape = CircleShape,
             color = SuroColors.SurfaceRaised,
