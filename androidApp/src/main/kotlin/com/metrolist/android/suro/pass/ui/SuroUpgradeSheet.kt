@@ -120,6 +120,17 @@ fun SuroUpgradeSheet(
     val liveUtrValidation = remember(utrInput) { if (utrInput.isEmpty()) null else SuroUtrValidator.validate(utrInput) }
     val inCooldown = snapshot.isInCooldown()
     val hasPendingOrder = snapshot.pendingOrder != null
+    var showSupportDialog by remember { mutableStateOf(false) };128s/Color(0xCC060908)/Color(0xD9020303)/;181s/MOST POPULAR/ONLY ₹1/DAY • SAVE 24%/;185a            SuroFairBillingGuaranteeCard();311a                            Surface(modifier = Modifier.padding(top = 6.dp).clickable { showSupportDialog = true }, shape = RoundedCornerShape(999.dp), color = SuroColors.SurfaceRaised, border = BorderStroke(1.dp, SuroColors.Brass.copy(alpha = 0.55f))) { Text(text = "Need Help? Contact Support ✦", color = SuroColors.GoldLight, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) };430a                                        if (com.metrolist.android.suro.pass.SuroPassV2Repository.isDuplicateUtr(utrInput)) {
+                                            isSubmittingUtr = false
+                                            statusError = "This 12-digit UTR was already submitted. Need help? Tap Need Help? below."
+                                            return@launch
+                                        };549a            Surface(modifier = Modifier.fillMaxWidth().clickable { showSupportDialog = true }, shape = RoundedCornerShape(14.dp), color = SuroColors.SurfaceRaised, border = BorderStroke(1.dp, SuroColors.Brass.copy(alpha = 0.45f))) { Row(modifier = Modifier.fillMaxWidth().padding(vertical = 11.dp), horizontalArrangement = Arrangement.Center) { Text(text = "Payment issue or question? Need Help? ✦", color = SuroColors.GoldLight, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) } };551a    if (showSupportDialog) {
+        SuroSupportDialog(
+            userEmail = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email.orEmpty(),
+            prefilledUtr = snapshot.pendingOrder?.utr ?: utrInput,
+            onDismiss = { showSupportDialog = false },
+        )
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
