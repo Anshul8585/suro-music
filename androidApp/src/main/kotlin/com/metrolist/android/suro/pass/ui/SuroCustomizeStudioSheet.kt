@@ -677,7 +677,7 @@ fun SuroCustomizeStudioSheet(
                     )
                 }
                 SuroPassPrimaryButton(
-                    text = when { previewUsesPass                     text = if (previewUsesPass && !hasPassAccess) "Unlock & Apply ✦" else "Apply Changes",                    text = if (previewUsesPass && !hasPassAccess) "Unlock & Apply ✦" else "Apply Changes", !hasPassAccess -> "Unlock & Apply ✦"; justApplied -> "✓ Applied!"; else -> "Apply Changes" },
+                    text = if (previewUsesPass && !hasPassAccess) "Unlock & Apply ✦" else if (justApplied) "✓ Applied!" else "Apply Changes",
                     modifier = Modifier.weight(1.35f),
                     onClick = {
                         if (previewUsesPass && !hasPassAccess) {
