@@ -244,7 +244,7 @@ sentry {
     autoInstallation {
         enabled.set(false)
     }
-    ignoredBuildTypes.set(setOf("debug", "benchmark"))
+    ignoredBuildTypes.set(setOf("debug", "benchmark", "beta"))
     // The foss flavor ships without Sentry, so it is ignored by flavor rather than by build type.
     ignoredFlavors.set(setOf("foss"))
     if (!includeCrashReporting) ignoredBuildTypes.add("release")
@@ -446,7 +446,7 @@ androidComponents {
         // The foss flavor is distributed as one release APK. Its debug and benchmark variants stay
         // disabled so a build tree only ever holds that one FOSS APK; with them enabled, assembleDebug
         // and assemble would drop extra FOSS APKs next to it.
-        if (variantBuilder.flavorName == "foss" && variantBuilder.buildType != "release") {
+        if (variantBuilder.flavorName == "foss" && variantBuilder.buildType != "release" && variantBuilder.buildType != "beta") {
             variantBuilder.enable = false
         }
     }
@@ -488,6 +488,7 @@ configurations
                 "standardReleaseRuntimeClasspath",
                 "standardBenchmarkRuntimeClasspath",
                 "fossReleaseRuntimeClasspath",
+                "fossBetaRuntimeClasspath",
             )
     }.configureEach {
         exclude(group = "org.jetbrains.kotlin", module = "kotlin-reflect")
