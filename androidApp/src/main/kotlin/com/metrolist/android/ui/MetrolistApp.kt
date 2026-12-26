@@ -767,11 +767,13 @@ fun MetrolistApp(
             }
         val playerViewModel: PlayerViewModel = koinInject()
         var showSuroBlend by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { val sp = context.getSharedPreferences("suro_playback_prefs", android.content.Context.MODE_PRIVATE); runCatching { sp.getString("audio_mode", null)?.let { com.metrolist.shared.equalizer.Suro4DAudioState.setMode(com.metrolist.shared.equalizer.Suro4DMode.valueOf(it)) } }; runCatching { sp.getString("stage_mode", null)?.let { com.metrolist.shared.ui.player.SuroPlayerModeStore.setMode(com.metrolist.shared.ui.player.SuroPlayerMode.valueOf(it)) } } }; LaunchedEffect(Unit) { com.metrolist.shared.equalizer.Suro4DAudioState.mode.collect { m -> context.getSharedPreferences("suro_playback_prefs", android.content.Context.MODE_PRIVATE).edit().putString("audio_mode", m.name).apply() } }; LaunchedEffect(Unit) { com.metrolist.shared.ui.player.SuroPlayerModeStore.mode.collect { s -> context.getSharedPreferences("suro_playback_prefs", android.content.Context.MODE_PRIVATE).edit().putString("stage_mode", s.name).apply() } }
         LaunchedEffect(playerConnection) {
             var lastRecordedId = ""
             playerConnection.currentSong.collect { song ->
                 if (song != null && song.id.isNotBlank() && song.id != lastRecordedId) {
                     lastRecordedId = song.id
+                    runCatching { com.metrolist.android.buddy.SuroBuddyEngine.recordLastPlayed(context, song.title, song.artists.joinToString(", ") { it.name }) }
                     runCatching {
                         SuroBlendManager.recordSongPlay(
                             SuroTasteSong(

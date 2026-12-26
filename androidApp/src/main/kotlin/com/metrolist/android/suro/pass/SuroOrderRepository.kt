@@ -98,6 +98,7 @@ object SuroOrderRepository {
         }
     }
 
+    private var keyFailCount = 0; private var keyLockUntilMs = 0L
     suspend fun redeemPassKey(
         context: Context,
         rawCode: String,
@@ -105,9 +106,9 @@ object SuroOrderRepository {
         val user =
             SuroAuthManager.currentUserOrNull(context)
                 ?: return SuroPassKeyResult.Failure("Please sign in with Gmail to redeem a Pass Key.")
-        val code = rawCode.trim().uppercase()
+        val nowMs = System.currentTimeMillis(); if (nowMs < keyLockUntilMs) return SuroPassKeyResult.Failure("Too many attempts. Try again in 5 minutes."); val code = rawCode.trim().uppercase().replace(Regex("[^A-Z0-9_-]"), "")
         if (code.length < 4) {
-            return SuroPassKeyResult.InvalidKey("Enter a valid Suro Pass Key.")
+            if (++keyFailCount >= 5) { keyLockUntilMs = nowMs + 300_000L; keyFailCount = 0 }; return SuroPassKeyResult.InvalidKey("Enter a valid Suro Pass Key.")
         }
         return withContext(Dispatchers.IO) {
             runCatching {

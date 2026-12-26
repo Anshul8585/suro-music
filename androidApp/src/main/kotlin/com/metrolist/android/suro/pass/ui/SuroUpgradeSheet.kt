@@ -95,7 +95,7 @@ fun SuroUpgradeSheet(
     val amountInr = selectedPlan.priceInr(config)
     val qrBitmap =
         remember(config.upiId, config.upiPayeeName, amountInr) {
-            runCatching {
+            if (config.upiId.isBlank() || config.upiId.equals("surolabs@okaxis", ignoreCase = true)) null else runCatching {
                 SuroQrGenerator.generateUpiQrBitmap(
                     upiId = config.upiId,
                     payeeName = config.upiPayeeName,
@@ -261,7 +261,7 @@ fun SuroUpgradeSheet(
                                             SuroQrGenerator.saveQrBitmapToGallery(
                                                 context = context,
                                                 bitmap = bmp,
-                                                fileName = "SuroPass_QR_${amountInr}INR.png",
+                                                fileName = "SuroPass_QR_${amountInr}INR_${System.currentTimeMillis() % 10000}.png",
                                             )
                                         }
                                     if (result.isSuccess) {

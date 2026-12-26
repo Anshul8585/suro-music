@@ -10,12 +10,15 @@ service cloud.firestore {
     function isAdmin() {
       return isSignedIn()
         && request.auth.token.email != null
+      && request.auth.token.email_verified == true
         && request.auth.token.email.lower() == 'arlegend887@gmail.com';
     }
 
     function isOwner(uid) {
       return isSignedIn() && request.auth.uid == uid;
     }
+    function isValidOrderPlan(d) { let c = get(/databases/$(database)/documents/suro_config/pass).data; return (d.durationDays==30 && d.amountInr==c.get('monthlyPriceInr',39)) || (d.durationDays==90 && d.amountInr==c.get('quarterlyPriceInr',89)); }
+    function maxTrialMs() { return request.time.toMillis() + (get(/databases/$(database)/documents/suro_config/pass).data.get('trialDays', 3) * 86400000) + 300000; }
 
     function isValidPassKeyRedemption(uid) {
       return isOwner(uid)
@@ -24,12 +27,13 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/pass_keys/$(request.resource.data.redeemedPassKey)).data.active == true
         && get(/databases/$(database)/documents/pass_keys/$(request.resource.data.redeemedPassKey)).data.get('redeemedBy', '') == ''
         && getAfter(/databases/$(database)/documents/pass_keys/$(request.resource.data.redeemedPassKey)).data.active == false
+        && request.resource.data.passExpiresAtMs is int && request.resource.data.passExpiresAtMs <= request.time.toMillis() + (get(/databases/$(database)/documents/pass_keys/$(request.resource.data.redeemedPassKey)).data.durationDays * 86400000) + 300000
         && getAfter(/databases/$(database)/documents/pass_keys/$(request.resource.data.redeemedPassKey)).data.redeemedBy == uid;
     }
 
     // Remote Suro Pass config: authenticated read, Admin-only write.
     match /suro_config/{docId} {
-      allow read: if isSignedIn();
+      allow read: if true;
       allow write: if isAdmin();
     }
 
@@ -44,6 +48,7 @@ service cloud.firestore {
         && !('cooldownUntilMs' in request.resource.data)
         && !('memberNumber' in request.resource.data)
         && !('streakMonths' in request.resource.data)
+        && (!('trialExpiresAtMs' in request.resource.data) || request.resource.data.trialExpiresAtMs <= maxTrialMs())
       );
       allow update: if isAdmin() || isValidPassKeyRedemption(uid) || (
         isOwner(uid)
@@ -54,8 +59,7 @@ service cloud.firestore {
         && request.resource.data.get('streakMonths', 0) == resource.data.get('streakMonths', 0)
         && (
           // Allow 1-time trial claim only if trialClaimed was not already true.
-          request.resource.data.get('trialClaimed', false) == resource.data.get('trialClaimed', false)
-          || resource.data.get('trialClaimed', false) == false
+        (request.resource.data.get('trialClaimed',false)==resource.data.get('trialClaimed',false) && request.resource.data.get('trialExpiresAtMs',0)==resource.data.get('trialExpiresAtMs',0)) || (resource.data.get('trialClaimed',false)==false && request.resource.data.get('trialExpiresAtMs',0)<=maxTrialMs())
         )
       );
       allow delete: if isAdmin();
@@ -77,7 +81,7 @@ service cloud.firestore {
         && request.resource.data.amountInr is int
         && request.resource.data.amountInr > 0
         && request.resource.data.durationDays is int
-        && request.resource.data.durationDays > 0;
+        && isValidOrderPlan(request.resource.data);
       allow update, delete: if isAdmin();
     }
 
@@ -97,6 +101,7 @@ service cloud.firestore {
       allow get: if isAdmin() || (
         isSignedIn()
         && request.auth.token.email != null
+        && request.auth.token.email_verified == true
         && request.auth.token.email.lower() == emailId
       );
       allow list, write: if isAdmin();
@@ -119,12 +124,15 @@ service cloud.firestore {
 
     // Preserve existing Suro Blend v14.1.9 collections.
     match /user_taste/{uid} {
-      allow read: if isSignedIn();
+      allow get: if isSignedIn();
+      allow list: if isAdmin();
       allow write: if isOwner(uid) || isAdmin();
     }
 
     match /blends/{code} {
-      allow read, create, update: if isSignedIn();
+      allow get: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.creatorUid==request.auth.uid;
+      allow update: if isAdmin() || isOwner(resource.data.creatorUid) || (isSignedIn() && resource.data.get('partnerUid','')=='' && request.resource.data.creatorUid==resource.data.creatorUid && request.resource.data.partnerUid==request.auth.uid);
       allow delete: if isAdmin();
     }
   }

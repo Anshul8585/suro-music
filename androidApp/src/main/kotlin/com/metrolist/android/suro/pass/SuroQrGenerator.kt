@@ -17,7 +17,7 @@ import java.net.URLEncoder
  * for Suro Pass UPI payment links — zero external APIs or extra dependencies.
  */
 object SuroQrGenerator {
-    private const val QUIET_ZONE_MODULES = 4
+    private const val QUIET_ZONE_MODULES = 6
     fun buildUpiPaymentUri(
         upiId: String,
         payeeName: String,
@@ -27,7 +27,7 @@ object SuroQrGenerator {
         val encodedPa = upiId.trim().replace(" ", "")
         val encodedPn = URLEncoder.encode(payeeName.trim(), Charsets.UTF_8.name()).replace("+", "%20")
         val encodedTn = URLEncoder.encode(note.trim(), Charsets.UTF_8.name()).replace("+", "%20")
-        return "upi://pay?pa=$encodedPa&pn=$encodedPn&am=$amountInr&cu=INR&tn=$encodedTn"
+        return "upi://pay?pa=$encodedPa&pn=$encodedPn${if (amountInr > 0) "&am=$amountInr.00" else ""}&cu=INR&tn=$encodedTn"
     }
 
     fun encodeMatrix(content: String): Array<BooleanArray> {

@@ -52,6 +52,10 @@ import com.metrolist.android.suro.pass.SuroCustomizationStore
 import com.metrolist.android.suro.pass.SuroPassHaptics
 import com.metrolist.shared.suro.SuroGatedFeature
 import com.metrolist.shared.ui.theme.SuroColors
+import androidx.compose.ui.window.Dialog
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.window.DialogProperties
+import com.metrolist.android.ui.SuroIntroOverlay
 import com.metrolist.shared.ui.theme.SuroCustomVibeSlot
 import com.metrolist.shared.ui.theme.SuroCustomizationState
 import com.metrolist.shared.ui.theme.SuroDayNightSchedule
@@ -89,6 +93,7 @@ fun SuroCustomizeStudioSheet(
     var previewTheme by remember { mutableStateOf(SuroCustomizationState.activeTheme) }
     var previewFont by remember { mutableStateOf(SuroCustomizationState.activeFont) }
     var previewIntro by remember { mutableStateOf(SuroCustomizationState.activeIntro) }
+    var showFullscreenIntro by remember { mutableStateOf(false) }
     var previewIcon by remember { mutableStateOf(SuroCustomizationState.activeIcon) }
     var previewBadge by remember { mutableStateOf(SuroCustomizationState.activeBadge) }
     var previewRing by remember { mutableStateOf(SuroCustomizationState.brassProfileRingEnabled) }
@@ -129,7 +134,6 @@ fun SuroCustomizeStudioSheet(
                 badgeText = if (hasPassAccess) "PASS" else "PREVIEW",
                 onClose = onDismiss,
             )
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) { Text(text = "Tap any item to preview live • Apply to save", color = SuroColors.TextSecondary, fontSize = 11.sp, modifier = Modifier.weight(1f)); Surface(modifier = Modifier.clip(RoundedCornerShape(999.dp)).clickable { SuroCustomizationStore.resetToDefault(context); committedTheme = SuroPaidThemes.ObsidianOlive; committedFont = SuroPassFontId.MANROPE_DEFAULT; committedBadge = SuroProfileBadgeId.NONE; committedRing = false; previewTheme = SuroPaidThemes.ObsidianOlive; previewFont = SuroPassFontId.MANROPE_DEFAULT; previewIntro = SuroPassIntroId.OBSIDIAN_ORBIT; previewIcon = SuroPassIconId.DEFAULT; previewBadge = SuroProfileBadgeId.NONE; previewRing = false; previewHaptic = SuroHapticStyle.OFF; previewPresetId = null; editingSlotIndex = null; statusNotice = "Restored Suro defaults. App icon resets on next reopen." }, shape = RoundedCornerShape(999.dp), color = SuroColors.SurfaceRaised, border = BorderStroke(1.dp, SuroColors.Brass.copy(alpha = 0.5f))) { Text(text = "Set as Default", color = SuroColors.GoldLight, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)) } }
 
             // Top Live Mini-Preview Card
             StudioLivePreviewCard(
@@ -470,7 +474,7 @@ fun SuroCustomizeStudioSheet(
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 0.9.sp,
                         )
-                        SuroIntroMiniPreviewCard(intro = previewIntro)
+                        Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(previewIntro.bgHex)).border(1.dp, Color(previewIntro.lightHex).copy(alpha = 0.45f), RoundedCornerShape(14.dp)).clickable { showFullscreenIntro = true }.padding(horizontal = 16.dp, vertical = 14.dp)) { Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text(text = previewIntro.displayName, color = Color(previewIntro.lightHex), fontSize = 14.sp, fontWeight = FontWeight.SemiBold); Text(text = "Preview Fullscreen", color = SuroColors.GoldLight, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) } }
                         SuroPassIntroId.entries.forEach { intro ->
                             StudioOptionRow(
                                 title = intro.displayName,
@@ -694,7 +698,7 @@ fun SuroCustomizeStudioSheet(
                             onRequestUnlock(gated)
                             return@SuroPassPrimaryButton
                         }
-                        val preset = SuroVibePresets.all.firstOrNull { it.presetId == previewPresetId }
+                        val preset = SuroVibePresets.all.firstOrNull { false }
                         if (preset != null) {
                             SuroCustomizationStore.applyVibePreset(context, preset, updateLauncherIcon = false); committedTheme = SuroCustomizationState.activeTheme; committedFont = SuroCustomizationState.activeFont; committedBadge = SuroCustomizationState.activeBadge; committedRing = SuroCustomizationState.brassProfileRingEnabled
                             statusNotice = "✓ Applied ${preset.name} vibe live!"
@@ -715,4 +719,5 @@ fun SuroCustomizeStudioSheet(
             }
         }
     }
+    if (showFullscreenIntro) { Dialog(onDismissRequest = { showFullscreenIntro = false }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { Box(modifier = Modifier.fillMaxSize().clickable { showFullscreenIntro = false }) { SuroIntroOverlay(onboardingComplete = true, previewIntro = previewIntro, onDocked = { showFullscreenIntro = false }) } } }
 }

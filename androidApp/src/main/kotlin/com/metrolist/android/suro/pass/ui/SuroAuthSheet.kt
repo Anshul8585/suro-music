@@ -67,7 +67,7 @@ fun SuroAuthSheet(
     val googleOneTapConfigured =
         remember(context) {
             SuroAuthManager.isFirebaseAvailable(context) &&
-                context.resources.getIdentifier("default_web_client_id", "string", context.packageName) != 0
+                SuroAuthManager.resolveWebClientId(context) != null
         }
 
     var mode by remember { mutableStateOf(SuroAuthMode.SIGN_IN) }

@@ -136,6 +136,7 @@ object SuroPassGate {
     private val tasteScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val usedTasteFeatures = mutableSetOf<SuroGatedFeature>()
     private var tasteJob: Job? = null
+    private var pendingRevert: (() -> Unit)? = null
 
     private val _hasPassAccess = MutableStateFlow(false)
     val hasPassAccess: StateFlow<Boolean> = _hasPassAccess.asStateFlow()
@@ -151,6 +152,7 @@ object SuroPassGate {
         if (hasAccess) {
             tasteJob?.cancel()
             tasteJob = null
+            pendingRevert = null
             _activeTaste.value = null
         }
     }
@@ -175,7 +177,7 @@ object SuroPassGate {
             return false
         }
         usedTasteFeatures.add(feature)
-        tasteJob?.cancel()
+        tasteJob?.cancel(); pendingRevert?.invoke(); pendingRevert = onRevert
         onApply()
         val total = durationSeconds.coerceAtLeast(10)
         _activeTaste.value = SuroLiveTasteSession(feature = feature, label = label, remainingSeconds = total)
@@ -191,7 +193,7 @@ object SuroPassGate {
                 }
                 _activeTaste.value = null
                 if (!_hasPassAccess.value) {
-                    onRevert()
+                    onRevert(); pendingRevert = null
                     _pendingUnlockFeature.value = feature
                 }
             }
@@ -212,6 +214,7 @@ object SuroPassGate {
         _pendingUnlockFeature.value = feature
     }
 
+    private val _showCustomizeStudio = MutableStateFlow(false); val showCustomizeStudio = _showCustomizeStudio.asStateFlow(); fun openCustomizeStudio() { _showCustomizeStudio.value = true }; fun closeCustomizeStudio() { _showCustomizeStudio.value = false }
     fun consumePendingUnlock() {
         _pendingUnlockFeature.value = null
     }

@@ -152,6 +152,7 @@ object Suro4DAudioState {
  */
 class Suro4DAudioEngine {
     private var sampleRate: Int = 48000
+    private val spatial16D = Suro16DSpatializer(); private var lastMode = Suro4DMode.OFF; private var prevOutL = 0.0; private var prevOutR = 0.0; private var popOffsetL = 0.0; private var popOffsetR = 0.0; private var pendingPopCapture = false
     private var delayBufferL: DoubleArray = DoubleArray(1)
     private var delayBufferR: DoubleArray = DoubleArray(1)
     private var itdBufferL: DoubleArray = DoubleArray(1)
@@ -298,9 +299,10 @@ class Suro4DAudioEngine {
         val targetOrbit = (mode.orbitScale * orbitDepthBase).coerceIn(0.0, 0.95)
 
         val phaseStep = 2.0 * PI * orbitHz / sampleRate
-        SuroSpatial16D.prepare(
+        if (mode != lastMode) { lastMode = mode; pendingPopCapture = true }
+        spatial16D.prepare(
             sampleRate = sampleRate.toInt(),
-            active = mode.isEnabled,
+            active = mode.isEnabled || currentWet > 0.0005,
             arena = mode == Suro4DMode.LIVE,
             calm = mode != Suro4DMode.THEATRE && mode != Suro4DMode.LIVE,
             orbitEnabled = tuning.orbitEnabled,
@@ -424,9 +426,9 @@ class Suro4DAudioEngine {
             val chainR = (monoSub + orbitR + dampR * smoothedRefMix + airR) * 0.92
 
             // 16D modes: the binaural stage does the movement
-            if (SuroSpatial16D.isActive) SuroSpatial16D.process(chainL, chainR)
-            val stageL = if (SuroSpatial16D.isActive) SuroSpatial16D.outLeft else chainL
-            val stageR = if (SuroSpatial16D.isActive) SuroSpatial16D.outRight else chainR
+            if (spatial16D.isActive) spatial16D.process(chainL, chainR)
+            val stageL = if (spatial16D.isActive) spatial16D.outLeft else chainL
+            val stageR = if (spatial16D.isActive) spatial16D.outRight else chainR
 
             // Smooth knee that stays under 0.90, so the old tanh() jump below can no longer crackle
             val wetRawL =
@@ -446,8 +448,11 @@ class Suro4DAudioEngine {
             val wetR = if (wetRawR > 0.90 || wetRawR < -0.90) tanh(wetRawR) else wetRawR
 
             val dry = 1.0 - currentWet
-            frames[base] = min(1.0, max(-1.0, inL * dry + wetL * currentWet))
-            frames[base + 1] = min(1.0, max(-1.0, inR * dry + wetR * currentWet))
+            val rawL = inL * dry + wetL * currentWet; val rawR = inR * dry + wetR * currentWet
+            if (pendingPopCapture) { popOffsetL = prevOutL - rawL; popOffsetR = prevOutR - rawR; pendingPopCapture = false }
+            val outL = min(1.0, max(-1.0, rawL + popOffsetL)); val outR = min(1.0, max(-1.0, rawR + popOffsetR))
+            popOffsetL *= 0.994; popOffsetR *= 0.994; prevOutL = outL; prevOutR = outR
+            frames[base] = outL; frames[base + 1] = outR
 
             wIdx = (wIdx + 1) and mask
             iwIdx = (iwIdx + 1) and iMask

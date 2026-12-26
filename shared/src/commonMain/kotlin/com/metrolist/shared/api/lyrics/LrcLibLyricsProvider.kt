@@ -109,7 +109,7 @@ class LrcLibLyricsProvider(
                 !candidate.instrumental &&
                     titleMatchesCandidate(queryTitle, normTitle, coreTitle, candidate.name) &&
                     artistMatchesCandidate(normArtist, artistTokens, candidate.artistName) &&
-                    (knownDuration == null || abs(candidate.duration * 1000 - knownDuration) <= 10_000) &&
+                    (knownDuration == null || abs(candidate.duration * 1000 - knownDuration) <= 3_000) &&
                     (
                         (candidate.hasWordSync && !candidate.lyricsfile.isNullOrBlank()) ||
                             !candidate.syncedLyrics.isNullOrBlank() ||

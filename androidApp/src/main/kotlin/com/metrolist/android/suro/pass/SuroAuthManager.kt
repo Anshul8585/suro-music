@@ -180,10 +180,8 @@ object SuroAuthManager {
         runCatching { FirebaseAuth.getInstance().signOut() }
     }
 
-    private fun resolveWebClientId(context: Context): String? {
-        val resId = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
-        if (resId == 0) return null
-        return runCatching { context.getString(resId) }.getOrNull()?.takeIf { it.isNotBlank() }
+    fun resolveWebClientId(context: Context): String? {
+        return runCatching { context.getString(com.metrolist.android.R.string.default_web_client_id) }.getOrNull()?.takeIf { it.isNotBlank() }
     }
 
     private fun mapAuthError(error: Throwable): String =

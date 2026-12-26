@@ -90,6 +90,7 @@ object SuroCustomizationStore {
             SuroCustomizationState.activeIntro =
                 if (savedIntro.isPassOnly) SuroPassIntroId.OBSIDIAN_ORBIT else savedIntro
             SuroCustomizationState.activeIcon = SuroPassIconId.DEFAULT
+            runCatching { IconUtils.setPassIconAlias(context.applicationContext, null) }
             SuroCustomizationState.activeBadge = SuroProfileBadgeId.NONE
             SuroCustomizationState.brassProfileRingEnabled = false
             SuroCustomizationState.activeHapticStyle = SuroHapticStyle.OFF

@@ -42,10 +42,11 @@ object SuroBlendManager {
     private val firestore: FirebaseFirestore get() = FirebaseFirestore.getInstance()
     private const val MIN_SONGS_FOR_MATCH = 10
 
+    private var lastTasteUploadMs = 0L
     suspend fun recordSongPlay(song: SuroTasteSong) {
-        val user = auth.currentUser ?: return
+        val user = auth.currentUser ?: return; val now = System.currentTimeMillis(); if (lastTasteUploadMs > 0L && now - lastTasteUploadMs < 1_800_000L) return
         val docRef = firestore.collection("user_taste").document(user.uid)
-        val snap = runCatching { docRef.get().await() }.getOrNull()
+        val snap = runCatching { docRef.get().await() }.getOrNull() ?: return
         val existing = parseTaste(user.uid, snap?.data)
 
         val updatedSongs =
@@ -70,7 +71,7 @@ object SuroBlendManager {
                 "timeBuckets" to buckets,
                 "updatedAt" to FieldValue.serverTimestamp(),
             )
-        docRef.set(payload, SetOptions.merge()).await()
+        docRef.set(payload, SetOptions.merge()).await(); lastTasteUploadMs = now
     }
 
     suspend fun createBlendInvite(): String {
@@ -104,6 +105,7 @@ object SuroBlendManager {
         val creatorName = blendDoc.getString("creatorName").orEmpty().ifBlank { "Friend" }
         var partnerUid = blendDoc.getString("partnerUid").orEmpty()
         var partnerName = blendDoc.getString("partnerName").orEmpty()
+        require(creatorUid != user.uid) { "Use a friend's Blend code." }
 
         if (partnerUid.isBlank() && creatorUid != user.uid) {
             partnerUid = user.uid

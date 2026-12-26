@@ -200,7 +200,7 @@ fun SuroPassHost(
         }
     }
 
-    if (showFreeVsPass) {
+    if (showFreeVsPass && !snapshot.hasPassAccess) {
         SuroFreeVsPassSheet(
             snapshot = snapshot,
             onStartTrial = {

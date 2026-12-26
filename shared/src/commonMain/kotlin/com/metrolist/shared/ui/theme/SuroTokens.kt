@@ -143,9 +143,8 @@ fun suroDisplayFontFamily(fontId: SuroPassFontId = SuroCustomizationState.active
 @Composable
 fun suroUiFontFamily(fontId: SuroPassFontId = SuroCustomizationState.activeFont): FontFamily =
     when (fontId) {
+        SuroPassFontId.FRAUNCES_MANROPE, SuroPassFontId.PLAYFAIR_EDITORIAL -> suroDisplayFontFamily(fontId)
         SuroPassFontId.MANROPE_DEFAULT,
-        SuroPassFontId.FRAUNCES_MANROPE,
-        SuroPassFontId.PLAYFAIR_EDITORIAL,
         ->
             FontFamily(
                 Font(Res.font.manrope_regular, weight = FontWeight.Normal),

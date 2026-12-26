@@ -132,7 +132,7 @@ jobs:
     with:
       variant: ${{ needs.resolve.outputs.is_prerelease == 'true' && 'beta' || 'foss' }}
       app-version: ${{ needs.resolve.outputs.version }}
-      run-verification: false
+      run-verification: true
       upload-artifact: true
       artifact-name: suro-release-apk
       require-signing: true

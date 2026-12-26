@@ -193,8 +193,10 @@ object SuroIntroHandoffState {
 fun SuroIntroOverlay(
     onboardingComplete: Boolean = true,
     onDocked: () -> Unit = {},
+    previewIntro: SuroPassIntroId? = null,
 ) {
-    val shouldSkip = remember { SuroIntroSession.completed }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val shouldSkip = remember(previewIntro) { previewIntro == null && (SuroIntroSession.completed || runCatching { android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false)) }
     if (shouldSkip) {
         LaunchedEffect(Unit) { onDocked() }
         return
@@ -355,7 +357,7 @@ fun SuroIntroOverlay(
                 .zIndex(99f)
                 .onSizeChanged { stageSize = it },
     ) {
-        val lockedIntro = remember { SuroCustomizationState.activeIntro }
+        val lockedIntro = remember(previewIntro) { previewIntro ?: SuroCustomizationState.activeIntro }
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height

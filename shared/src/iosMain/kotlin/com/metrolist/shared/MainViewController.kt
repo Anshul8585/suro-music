@@ -532,6 +532,7 @@ private fun MetrolistIOSContent() {
     }
 
     Box(Modifier.fillMaxSize()) {
+        com.metrolist.shared.suro.IosSuroHost()
         if (showOnboarding) {
             Settings.shared.systemInDarkTheme = isSystemInDarkTheme()
             MetrolistTheme(

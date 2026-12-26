@@ -669,7 +669,7 @@ private fun SettingsHomeList(
 @Composable
 private fun SuroSettingsStudioHeaderCard(modifier: Modifier = Modifier) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().clickable { com.metrolist.shared.suro.SuroPassGate.openCustomizeStudio() },
         shape = RoundedCornerShape(20.dp),
         color = com.metrolist.shared.ui.theme.SuroColors.SurfaceGlass,
         border = androidx.compose.foundation.BorderStroke(1.dp, com.metrolist.shared.ui.theme.SuroColors.Divider.copy(alpha = 0.72f)),
@@ -687,7 +687,7 @@ private fun SuroSettingsStudioHeaderCard(modifier: Modifier = Modifier) {
                     color = com.metrolist.shared.ui.theme.SuroColors.GoldLight,
                 )
                 Text(
-                    text = "Suro Music • v14.2.0",
+                    text = "Suro Music • v${com.metrolist.shared.BuildConfig.APP_VERSION}",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = com.metrolist.shared.ui.theme.SuroColors.TextPrimary,

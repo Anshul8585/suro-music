@@ -73,6 +73,7 @@ object SuroPassManager {
         val cache = localCache ?: SuroPassLocalCache(appContext).also { localCache = it }
         val deviceHash = cachedDeviceHash ?: computeDeviceHash(appContext).also { cachedDeviceHash = it }
 
+        if (syncMutex.isLocked) return mutablePassState.value
         return withContext(Dispatchers.IO) {
             syncMutex.withLock {
                 if (!SuroAuthManager.isFirebaseAvailable(appContext)) {
@@ -381,6 +382,7 @@ object SuroPassManager {
                     isCurrentDevice = doc.id == deviceHash,
                 )
             }
+        if (existing.none { it.deviceHash == deviceHash } && existing.size >= maxAllowed) return existing
         val incoming =
             SuroRegisteredDevice(
                 deviceHash = deviceHash,

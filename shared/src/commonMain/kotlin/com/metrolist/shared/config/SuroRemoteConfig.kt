@@ -16,6 +16,7 @@ import kotlin.concurrent.Volatile
 
 @Serializable
 data class SuroFeatureFlags(
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class) @kotlinx.serialization.json.JsonNames("audio16dEnabled")
     val audio16DEnabled: Boolean = true,
     val buddyEnabled: Boolean = true,
     val cassetteDeckEnabled: Boolean = true,
@@ -54,6 +55,7 @@ data class SuroRemoteConfigData(
     val minRecommendedVersion: String = "",
     val announcementBanner: String = "",
     val features: SuroFeatureFlags = SuroFeatureFlags(),
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class) @kotlinx.serialization.json.JsonNames("audio16d")
     val audio16D: SuroAudioTuning = SuroAudioTuning(),
     val buddy: SuroBuddyRemoteTuning = SuroBuddyRemoteTuning(),
 )

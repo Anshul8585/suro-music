@@ -95,3 +95,12 @@ HANDOFF.md
 .opencode
 .mcp.json
 /*.flatpak
+
+# Suro Secret Guards
+.env
+.env.*
+*.jks
+*.keystore
+*service-account*.json
+*.p12
+*.mobileprovision

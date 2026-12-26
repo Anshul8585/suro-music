@@ -430,7 +430,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onResume() { super.onResume(); if (BuildConfig.IS_BETA_BUILD) { runCatching { com.google.firebase.appdistribution.FirebaseAppDistribution.getInstance().updateIfNewReleaseAvailable() } } }
+    override fun onResume() { super.onResume(); if (BuildConfig.IS_BETA_BUILD) { runCatching { com.google.firebase.appdistribution.FirebaseAppDistribution.getInstance().updateIfNewReleaseAvailable() } }; kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { runCatching { com.metrolist.android.suro.pass.SuroPassManager.refresh(this@MainActivity) } } }
     override fun onStop() {
         super.onStop()
         com.metrolist.android.suro.pass.SuroCustomizationStore.applyPendingIconAliasIfNeeded(this)
