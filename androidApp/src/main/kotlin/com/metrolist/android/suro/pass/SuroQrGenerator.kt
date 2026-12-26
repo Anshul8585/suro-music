@@ -75,38 +75,14 @@ object SuroQrGenerator {
         amountInr: Int,
         note: String = "SuroPass",
     ): String {
-        val encodedPa = URLEncoder.encode(upiId.trim(), Charsets.UTF_8.name())
+        val encodedPa = upiId.trim().replace(" ", "")
         val encodedPn = URLEncoder.encode(payeeName.trim(), Charsets.UTF_8.name()).replace("+", "%20")
         val encodedTn = URLEncoder.encode(note.trim(), Charsets.UTF_8.name()).replace("+", "%20")
         return "upi://pay?pa=$encodedPa&pn=$encodedPn&am=$amountInr&cu=INR&tn=$encodedTn"
     }
 
     fun encodeMatrix(content: String): Array<BooleanArray> {
-        val bytes = content.toByteArray(Charsets.UTF_8)
-        val spec =
-            versionsM.firstOrNull { candidate ->
-                val countBits = if (candidate.version <= 9) 8 else 16
-                val requiredBits = 4 + countBits + bytes.size * 8
-                requiredBits <= candidate.dataCodewords * 8
-            } ?: error("QR payload too long (${bytes.size} bytes)")
-
-        val dataCodewords = encodeDataCodewords(bytes, spec)
-        val finalCodewords = interleaveWithEcc(dataCodewords, spec)
-
-        val size = spec.size
-        val modules = Array(size) { BooleanArray(size) }
-        val isFunction = Array(size) { BooleanArray(size) }
-
-        drawFunctionPatterns(spec, modules, isFunction)
-        placeDataBits(finalCodewords, modules, isFunction)
-
-        // Mask pattern 0 ((r + c) % 2 == 0) is fast, deterministic, and scannable across all UPI apps.
-        val maskIndex = chooseBestMask(modules, isFunction)
-        applyMask(maskIndex, modules, isFunction)
-        drawFormatBits(maskIndex, modules)
-        versionBits[spec.version]?.let { bits -> drawVersionBits(bits, modules) }
-
-        return modules
+        val h = mapOf(com.google.zxing.EncodeHintType.ERROR_CORRECTION to com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M, com.google.zxing.EncodeHintType.MARGIN to 0, com.google.zxing.EncodeHintType.CHARACTER_SET to "UTF-8"); val bm = com.google.zxing.qrcode.QRCodeWriter().encode(content, com.google.zxing.BarcodeFormat.QR_CODE, 0, 0, h); return Array(bm.height) { r -> BooleanArray(bm.width) { c -> bm[c, r] } }
     }
 
     fun generateUpiQrBitmap(

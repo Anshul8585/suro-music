@@ -550,6 +550,7 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.zxing:core:3.5.3")
     implementation("com.google.firebase:firebase-appdistribution-api:16.0.0-beta21")
     "betaImplementation"("com.google.firebase:firebase-appdistribution:16.0.0-beta21")
     implementation("androidx.credentials:credentials:1.5.0")
