@@ -710,6 +710,8 @@ private fun SuroSettingsStudioHeaderCard(modifier: Modifier = Modifier) {
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = com.metrolist.shared.ui.theme.SuroColors.Accent,
+                    maxLines = 1,
+                    softWrap = false,
                 )
             }
         }

@@ -534,6 +534,7 @@ class MusicService :
     private val audioDeviceCallback =
         object : AudioDeviceCallback() {
             override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
+                com.metrolist.android.suro.pass.SuroAudioRouteGuard.syncWithRoute(audioManager)
                 val newOutputs =
                     addedDevices.filter { it.isSink && connectedAudioOutputs.add(it.id) }.filter { device ->
                         device.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
@@ -557,6 +558,7 @@ class MusicService :
             }
 
             override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) {
+                com.metrolist.android.suro.pass.SuroAudioRouteGuard.syncWithRoute(audioManager)
                 removedDevices.forEach { connectedAudioOutputs.remove(it.id) }
                 if (pendingBluetoothResume?.outputs?.none { it in connectedAudioOutputs } == true) pendingBluetoothResume = null
             }

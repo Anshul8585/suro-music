@@ -55,10 +55,10 @@ import java.util.Date
 import java.util.Locale
 
 private enum class AdminTab(val label: String) {
-    ORDERS("Pending Orders"),
-    USERS_KEYS("Users & Pass Keys"),
-    CONFIG_BUILD("Live Config & Build"),
-    MESSAGES("Messages"),
+    ORDERS("Orders"),
+    USERS_KEYS("Users"),
+    CONFIG_BUILD("Config"),
+    MESSAGES("Support"), FEEDBACK("Feedback"),
 }
 
 /**
@@ -136,7 +136,7 @@ fun SuroAdminDashboardSheet(
             AdminTab.ORDERS -> reloadOrders()
             AdminTab.USERS_KEYS -> reloadUsersAndKeys()
             AdminTab.CONFIG_BUILD -> Unit
-            AdminTab.MESSAGES -> Unit
+            AdminTab.MESSAGES -> Unit; AdminTab.FEEDBACK -> Unit
         }
     }
 
@@ -182,22 +182,22 @@ fun SuroAdminDashboardSheet(
                         border = BorderStroke(1.dp, if (selected) SuroColors.Brass else SuroColors.Divider.copy(alpha = 0.6f)),
                     ) {
                         Box(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 9.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 text = tab.label,
                                 color = if (selected) SuroColors.GoldLight else SuroColors.TextSecondary,
-                                fontSize = 11.sp,
+                                fontSize = 10.sp,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                maxLines = 1,
+                                maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             )
                         }
                     }
                 }
             }
 
-            if (feedbackMessage != null) {
+            val lastCrashLog = remember { com.metrolist.android.suro.pass.SuroCrashRecorder.readLastCrash(context) }; if (lastCrashLog != null) { Surface(modifier = Modifier.fillMaxWidth().clickable { (context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)?.setPrimaryClip(ClipData.newPlainText("suro_crash", lastCrashLog)); feedbackMessage = "Last crash log copied to clipboard ✓" }, shape = RoundedCornerShape(14.dp), color = SuroColors.SurfaceRaised, border = BorderStroke(1.dp, SuroColors.Brass)) { Text(text = "⚠ Crash log captured — tap to copy stacktrace", color = SuroColors.GoldLight, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) } }; if (feedbackMessage != null) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
@@ -357,7 +357,7 @@ fun SuroAdminDashboardSheet(
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                 )
-                                SuroPassBrassBadge(text = "OWNER • PERMANENT ✦")
+                                SuroPassBrassBadge(text = "OWNER ✦")
                             }
                             SuroPassTextField(
                                 value = lifetimeEmailInput,
@@ -651,7 +651,7 @@ fun SuroAdminDashboardSheet(
                     }
                 }
 
-                AdminTab.MESSAGES -> { SuroAdminSupportInboxPanel() }
+                AdminTab.MESSAGES -> { SuroAdminSupportInboxPanel() }; AdminTab.FEEDBACK -> { SuroAdminFeedbackPanel() }
                 AdminTab.CONFIG_BUILD -> {
                     SuroAdminUpiWarningAndBroadcastPanel(currentUpiId = upiId)
                     Text(

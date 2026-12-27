@@ -7,7 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,8 +54,8 @@ fun SuroReceiptSheet(
         withContext(Dispatchers.IO) {
             val sevenDaysAgo = System.currentTimeMillis() - 7L * 24L * 60L * 60L * 1000L
             val weekly = runCatching { database.dao().mostPlayedSongs(sevenDaysAgo, limit = 5).first() }.getOrDefault(emptyList())
-            val source = if (weekly.size >= 3) weekly else runCatching { database.dao().mostPlayedSongs(0L, limit = 5).first() }.getOrDefault(emptyList())
-            val totalMins = (source.sumOf { it.song.totalPlayTime } / 60_000L).toInt().coerceAtLeast(1)
+            val allTime = if (weekly.size >= 3) weekly else runCatching { database.dao().mostPlayedSongs(0L, limit = 5).first() }.getOrDefault(emptyList()); val source = if (allTime.isNotEmpty()) allTime else runCatching { database.dao().events().first().map { it.song }.distinctBy { it.id }.take(5) }.getOrDefault(emptyList())
+            val rawMins = (source.sumOf { it.song.totalPlayTime } / 60_000L).toInt(); val totalMins = if (source.isEmpty()) 0 else rawMins.coerceAtLeast(1)
             totalLabel = if (totalMins >= 60) "${totalMins / 60}h ${totalMins % 60}m" else "${totalMins}m"
             topArtist = source.firstOrNull()?.let { s -> s.song.customArtist?.takeIf { it.isNotBlank() } ?: s.orderedArtists.joinToString(", ") { it.name }.ifBlank { "Suro Artist" } } ?: "Suro Music"
             tracks = source.mapIndexed { idx, s ->
@@ -67,20 +67,21 @@ fun SuroReceiptSheet(
     }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.64f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss), contentAlignment = Alignment.BottomCenter) {
-            Box(modifier = Modifier.navigationBarsPadding().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})) {
+            Box(modifier = Modifier.systemBarsPadding().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})) {
                 SuroReceiptV3(
                     listenerName = listenerName.ifBlank { "SURO LISTENER" },
-                    ogTag = ogBadgeText ?: "SURO PASS",
+                    ogTag = if (hasPassAccess) (ogBadgeText ?: "SURO PASS") else "FREE LISTENER",
                     monthLabel = monthLabel,
                     topTracks = tracks,
                     totalListeningLabel = totalLabel,
                     topArtist = topArtist,
                     signatureStage = SuroCustomizationState.activeTheme.displayName,
                     onShareReceiptBitmap = { imgBmp ->
-                        if (!hasPassAccess) { onRequestUnlock(SuroGatedFeature.entries.first()); return@SuroReceiptV3 }
-                        val saved = SuroQrGenerator.saveQrBitmapToGallery(context, imgBmp.asAndroidBitmap(), "suro_receipt_${System.currentTimeMillis()}.png")
+                        if (!hasPassAccess) { onRequestUnlock(SuroGatedFeature.SURO_RECEIPT); return@SuroReceiptV3 }
+                        val saved = SuroQrGenerator.saveQrBitmapToGallery(context, com.metrolist.android.suro.pass.SuroStoryReceiptExporter.composeStoryBitmap(imgBmp.asAndroidBitmap()), "suro_receipt_${System.currentTimeMillis()}.png")
                         saved.onSuccess { uri -> context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "image/png"; putExtra(Intent.EXTRA_STREAM, uri); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }, "Share Suro Receipt")) }.onFailure { Toast.makeText(context, "Could not export receipt", Toast.LENGTH_SHORT).show() }
                     },
+                    onDismiss = onDismiss, isLocked = !hasPassAccess, onLockedClick = { onRequestUnlock(SuroGatedFeature.SURO_RECEIPT) },
                 )
             }
         }

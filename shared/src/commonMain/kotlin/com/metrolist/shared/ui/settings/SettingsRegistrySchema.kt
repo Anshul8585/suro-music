@@ -140,6 +140,15 @@ data class SharedSettingsHost(
     val refreshablePages: Set<SettingsPageId> = emptySet(),
     val onPageRefresh: (SettingsPageId) -> Unit = {},
     val rememberMetroEqProfilePicker: (@Composable (onPicked: (fileName: String, content: String) -> Unit) -> () -> Unit)? = null,
+    val onSuroThemeSelected: ((String) -> Unit)? = null,
+    val onSuroFontSelected: ((String) -> Unit)? = null,
+    val onSuroIconSelected: ((String) -> Unit)? = null,
+    val onSuroIntroSelected: ((String) -> Unit)? = null,
+    val onSuroIntroPreview: ((String) -> Unit)? = null,
+    val onSuroBadgeSelected: ((String) -> Unit)? = null,
+    val onSuroBrassRingChanged: ((Boolean) -> Unit)? = null,
+    val onSuroDayNightChanged: ((Boolean) -> Unit)? = null,
+    val onSuroResetDefaults: (() -> Unit)? = null,
 )
 
 enum class SettingsControl {

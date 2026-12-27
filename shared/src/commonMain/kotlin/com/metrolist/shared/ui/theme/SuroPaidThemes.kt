@@ -244,7 +244,7 @@ object SuroPaidThemes {
     val allThemes: List<SuroThemePalette> = listOf(ObsidianOlive) + paidThemes
 
     fun byId(id: String?): SuroThemePalette =
-        allThemes.firstOrNull { it.id == id } ?: ObsidianOlive
+        (allThemes + com.metrolist.shared.suro.SuroLiveConfig.remoteThemes.value).firstOrNull { it.id == id } ?: ObsidianOlive
 }
 
 enum class SuroPassFontId(

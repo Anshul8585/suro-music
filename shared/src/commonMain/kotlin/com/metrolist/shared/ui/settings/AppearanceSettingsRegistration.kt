@@ -188,6 +188,7 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                 )
             }
         }
+        registerSuroPassAppearanceGroup(host)
         group("listAppearance", stringResource(Res.string.appearance_misc)) {
             switch(
                 id = "multilineSongTitles",
@@ -195,6 +196,7 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                 description = stringResource(Res.string.multiline_song_titles_description),
                 checked = settings.multilineSongTitles,
             ) { settings.multilineSongTitles = it }
+            registerSuroLaunchIntroInMisc(host)
         }
         if (host.platform == SettingsPlatform.DESKTOP) {
             group("libraryGrid", stringResource(Res.string.library)) {

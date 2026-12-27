@@ -68,7 +68,7 @@ object SuroBuddyPrefs {
 
     fun getDailyCap(context: Context): Int {
         val rawCap = prefs(context).getInt(KEY_DAILY_CAP, 3).coerceIn(1, 8)
-        return if (SuroPassGate.hasPassAccess.value) rawCap else rawCap.coerceAtMost(2)
+        return rawCap
     }
 
     fun setDailyCap(context: Context, cap: Int) {
@@ -244,7 +244,7 @@ object SuroBuddyEngine {
         val isWeekend = dayCode == "SAT" || dayCode == "SUN"
 
         // 1. Prefer hand-crafted core pack (~55% weight) or modular natural engine (~45% weight)
-        val hasFullBuddy = SuroPassGate.hasPassAccess.value
+        val hasFullBuddy = true
         val passOnlyBuckets =
             setOf(
                 NotificationBucket.RECENT_SONG,

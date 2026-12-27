@@ -129,6 +129,15 @@ service cloud.firestore {
       allow write: if isOwner(uid) || isAdmin();
     }
 
+    // Problem reports & feedback (signed-in + guest create; Admin-only read/update/delete).
+    match /support_messages/{docId} {
+      allow create: if request.resource.data.message is string
+        && request.resource.data.message.size() >= 2
+        && request.resource.data.message.size() <= 1500
+        && (!('kind' in request.resource.data) || request.resource.data.kind in ['problem', 'feedback', 'support']);
+      allow read, update, delete: if isAdmin();
+    }
+
     match /blends/{code} {
       allow get: if isSignedIn();
       allow create: if isSignedIn() && request.resource.data.creatorUid==request.auth.uid;

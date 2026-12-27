@@ -238,7 +238,7 @@ fun SuroPassHost(
         )
     }
 
-    if (showCustomizeStudio) {
+    SuroFeedbackOverlaysHost(); if (showCustomizeStudio) {
         SuroCustomizeStudioSheet(
             hasPassAccess = snapshot.hasPassAccess,
             userDisplayName = userDisplayName,

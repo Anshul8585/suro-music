@@ -181,37 +181,6 @@ fun AccountMenu(
                 }
             }
 
-            Spacer(Modifier.height(8.dp))
-            Surface(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
-                        .clickable {
-                            dismiss { SuroPassUiController.openCustomizeStudio() }
-                        },
-                shape = RoundedCornerShape(18.dp),
-                color = SuroColors.Surface,
-                border = BorderStroke(1.dp, SuroColors.Divider.copy(alpha = 0.8f)),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "Customize Suro ✦",
-                        color = SuroColors.TextPrimary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = "Vibes • Themes • Fonts",
-                        color = SuroColors.TextSecondary,
-                        fontSize = 11.sp,
-                    )
-                }
-            }
 
             Spacer(Modifier.height(8.dp))
             Surface(
@@ -281,6 +250,26 @@ fun AccountMenu(
                 }
             }
 
+            Spacer(Modifier.height(8.dp))
+            Surface(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable { dismiss { com.metrolist.android.suro.pass.SuroFeedbackController.openReportProblem() } }, shape = RoundedCornerShape(18.dp), color = SuroColors.BgSecondary, border = BorderStroke(1.dp, SuroColors.Divider)) {
+                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Report a Problem", color = SuroColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Bug or issue? Tell the Suro team", color = SuroColors.TextSecondary, fontSize = 11.sp)
+                    }
+                    Text("Report", color = SuroColors.Brass, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Surface(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable { dismiss { com.metrolist.android.suro.pass.SuroFeedbackController.openFeedback() } }, shape = RoundedCornerShape(18.dp), color = SuroColors.BgSecondary, border = BorderStroke(1.dp, SuroColors.Divider)) {
+                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Feedback", color = SuroColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Share ideas or rate Suro", color = SuroColors.TextSecondary, fontSize = 11.sp)
+                    }
+                    Text("Send", color = SuroColors.Brass, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
             if (BuildConfig.DEBUG) {
                 Spacer(Modifier.height(8.dp))
                 Surface(

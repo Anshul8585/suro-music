@@ -73,6 +73,7 @@ fun SuroReceiptSheet(
     topArtist: String,
     signatureStage: String,
     onShareReceiptBitmap: (ImageBitmap) -> Unit,
+    onDismiss: () -> Unit = {}, isLocked: Boolean = false, onLockedClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var printKey by remember { mutableIntStateOf(0) }
@@ -108,7 +109,7 @@ fun SuroReceiptSheet(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                 Text(
                     text = "Suro Listening Receipt",
                     color = SuroLuxuryColors.BoneWhite,
@@ -130,8 +131,9 @@ fun SuroReceiptSheet(
                     .clickable { printKey += 1 }
                     .padding(horizontal = 10.dp, vertical = 5.dp)
             ) {
-                Text("Replay Print", color = SuroLuxuryColors.Champagne, fontSize = SuroLuxuryTypography.MinLegibleFloor)
+                Text("Replay", color = SuroLuxuryColors.Champagne, fontSize = SuroLuxuryTypography.MinLegibleFloor, maxLines = 1, softWrap = false)
             }
+            Box(modifier = Modifier.padding(start = 6.dp).suroPressScale().clip(RoundedCornerShape(50)).background(SuroLuxuryColors.ObsidianOlive).suroBrassHairlineBorder(RoundedCornerShape(50), width = 0.75.dp).clickable { onDismiss() }.padding(horizontal = 10.dp, vertical = 5.dp)) { Text("✕", color = SuroLuxuryColors.BoneWhite, fontSize = SuroLuxuryTypography.MinLegibleFloor, maxLines = 1, softWrap = false) }
         }
 
         Spacer(modifier = Modifier.height(14.dp))
@@ -181,7 +183,7 @@ fun SuroReceiptSheet(
                     fontSize = 11.sp,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
+                    textAlign = TextAlign.Center, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -210,14 +212,14 @@ fun SuroReceiptSheet(
                             fontSize = 11.5.sp,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            modifier = Modifier.weight(1f)
+                            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).padding(end = 10.dp)
                         )
                         Text(
                             text = row.durationLabel,
                             color = inkDark,
                             fontSize = 11.5.sp,
-                            fontFamily = FontFamily.Monospace
+                            fontFamily = FontFamily.Monospace, maxLines = 1, softWrap = false
                         )
                     }
                 }
@@ -267,10 +269,10 @@ fun SuroReceiptSheet(
         Spacer(modifier = Modifier.height(14.dp))
 
         SuroBrassPrimaryButton(
-            text = "Share 9:16 Story Receipt ✦",
+            text = if (isLocked) "Unlock Suro Pass to Share ✦" else "Share 9:16 Story Receipt ✦",
             onClick = {
                 scope.launch {
-                    onShareReceiptBitmap(graphicsLayer.toImageBitmap())
+                    if (isLocked) onLockedClick() else runCatching { onShareReceiptBitmap(graphicsLayer.toImageBitmap()) }
                 }
             },
             modifier = Modifier.fillMaxWidth()
@@ -286,15 +288,15 @@ private fun ReceiptSummaryLine(k: String, v: String, inkDark: Color, inkMuted: C
             .padding(vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(k, color = inkMuted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-        Text(v, color = inkDark, fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+        Text(k, color = inkMuted, fontSize = 11.sp, fontFamily = FontFamily.Monospace, maxLines = 1, softWrap = false, modifier = Modifier.padding(end = 12.dp))
+        Text(v, color = inkDark, fontSize = 11.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
     }
 }
 
 @Composable
 private fun ReceiptDashedLine(color: Color) {
     Text(
-        text = "----------------------------------------",
+        text = "----------------------------------------------------------------", softWrap = false,
         color = color.copy(alpha = 0.55f),
         fontSize = 10.sp,
         fontFamily = FontFamily.Monospace,

@@ -46,7 +46,7 @@ object IosSuroPlatform {
         SuroCustomizationState.activeIntro = SuroPassIntroId.byId(defs.stringForKey("suro_intro"))
         SuroCustomizationState.activeIcon = SuroPassIconId.byId(defs.stringForKey("suro_icon"))
         SuroCustomizationState.activeHapticStyle = SuroHapticStyle.byId(defs.stringForKey("suro_haptic"))
-        SuroPassGate.updateAccess(defs.doubleForKey("suro_pass_until_ms").toLong() > nowMs())
+        SuroPassGate.updateAccess(defs.doubleForKey("suro_pass_until_ms").toLong() > nowMs()); SuroCustomizationState.activeBadge = com.metrolist.shared.ui.theme.SuroProfileBadgeId.byId(defs.stringForKey("suro_badge")); SuroCustomizationState.brassProfileRingEnabled = defs.boolForKey("suro_brass_ring"); SuroCustomizationState.dayNightSchedule = SuroCustomizationState.dayNightSchedule.copy(enabled = defs.boolForKey("suro_day_night")); registerIosSuroBridge()
     }
     fun saveCustomization(theme: SuroThemePalette, font: SuroPassFontId, intro: SuroPassIntroId, icon: SuroPassIconId, haptic: SuroHapticStyle) {
         defs.setObject(theme.id, forKey = "suro_theme"); defs.setObject(font.id, forKey = "suro_font")
@@ -91,4 +91,15 @@ object IosSuroPlatform {
         val bytes = ByteArray(png.length.toInt()).apply { usePinned { memcpy(it.addressOf(0), png.bytes, png.length) } }
         org.jetbrains.skia.Image.makeFromEncoded(bytes).toComposeImageBitmap()
     }.getOrNull()
+}
+internal fun registerIosSuroBridge() {
+    val defs = NSUserDefaults.standardUserDefaults
+    SuroPlatformBridge.onApplyTheme = { id -> val t = SuroPaidThemes.byId(id); defs.setObject(t.id, forKey = "suro_theme"); SuroCustomizationState.activeTheme = t }
+    SuroPlatformBridge.onApplyFont = { id -> val f = SuroPassFontId.byId(id); defs.setObject(f.id, forKey = "suro_font"); SuroCustomizationState.activeFont = f }
+    SuroPlatformBridge.onApplyIntro = { id -> val i = SuroPassIntroId.byId(id); defs.setObject(i.id, forKey = "suro_intro"); SuroCustomizationState.activeIntro = i }
+    SuroPlatformBridge.onApplyIcon = { id -> val ic = SuroPassIconId.byId(id); defs.setObject(ic.id, forKey = "suro_icon"); SuroCustomizationState.activeIcon = ic; val alt = if (ic == SuroPassIconId.DEFAULT) null else "AURUM_DARK"; val app = UIApplication.sharedApplication; if (app.supportsAlternateIcons) app.setAlternateIconName(alt, completionHandler = null) }
+    SuroPlatformBridge.onApplyBadge = { id -> val b = com.metrolist.shared.ui.theme.SuroProfileBadgeId.byId(id); defs.setObject(b.id, forKey = "suro_badge"); SuroCustomizationState.activeBadge = b }
+    SuroPlatformBridge.onApplyBrassRing = { en -> defs.setBool(en, forKey = "suro_brass_ring"); SuroCustomizationState.brassProfileRingEnabled = en }
+    SuroPlatformBridge.onApplyDayNight = { en -> defs.setBool(en, forKey = "suro_day_night"); SuroCustomizationState.dayNightSchedule = SuroCustomizationState.dayNightSchedule.copy(enabled = en) }
+    SuroPlatformBridge.onResetDefaults = { IosSuroPlatform.saveCustomization(SuroPaidThemes.ObsidianOlive, SuroPassFontId.MANROPE_DEFAULT, SuroPassIntroId.OBSIDIAN_ORBIT, SuroPassIconId.DEFAULT, SuroHapticStyle.OFF); SuroPlatformBridge.onApplyBadge?.invoke(com.metrolist.shared.ui.theme.SuroProfileBadgeId.NONE.id); SuroPlatformBridge.onApplyBrassRing?.invoke(false); SuroPlatformBridge.onApplyDayNight?.invoke(false) }
 }

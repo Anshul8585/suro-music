@@ -65,7 +65,7 @@ object SuroPassV2Repository {
                         .limit(50)
                         .get()
                         .await()
-                snap.documents.map { doc ->
+                snap.documents.filter { it.getString("kind") != "feedback" }.map { doc ->
                     SuroSupportTicket(
                         id = doc.id,
                         uid = doc.getString("uid").orEmpty(),

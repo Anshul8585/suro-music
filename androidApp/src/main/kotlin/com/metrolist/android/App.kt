@@ -300,7 +300,7 @@ class App :
     }
 
     private fun initializeApp(appStart: Long) {
-        checkAndroidDatabaseVersion(this)
+        com.metrolist.android.suro.pass.SuroCrashRecorder.install(this); checkAndroidDatabaseVersion(this)
         LastFM.initialize(SharedBuildConfig.LASTFM_API_KEY, SharedBuildConfig.LASTFM_SECRET)
         LastFM.renderedPageLoader = LastFmGalleryBrowser::load
         playbackNetworkMonitor.start()
@@ -351,7 +351,7 @@ class App :
         }
 
         get<CoroutineScope>().launch {
-            IconUtils.syncWithPreference(this@App)
+            IconUtils.syncWithPreference(this@App); com.metrolist.shared.suro.SuroLiveConfig.refresh()
         }
 
         get<CoroutineScope>().launch {

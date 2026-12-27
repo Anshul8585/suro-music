@@ -558,6 +558,8 @@ internal fun ThemeSeedColorSetting(
         }
         val hexText = hex.text.toString()
         val isFullValidHex = hexText.length == 6 && hexText.toLongOrNull(16) != null
+        val canUseCustomHex = rememberHasSuroPassAccess()
+        if (!canUseCustomHex) { Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.55f), onClick = { com.metrolist.shared.suro.SuroPassGate.requestUnlock(com.metrolist.shared.suro.SuroGatedFeature.PAID_THEMES) }) { Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text(text = "${stringResource(Res.string.settings_color_hex)} (#$hexText)", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(text = "Suro Pass ✦", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) } } } else
 
         OutlinedTextField(
             state = hex,

@@ -166,22 +166,23 @@ class SuroBuddyWorker(
 
             val builder =
                 NotificationCompat.Builder(context, CHANNEL_ID)
-                    .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                    .setSmallIcon(R.drawable.ic_suro_notif_small)
                     .setColor(SURO_BRASS_ACCENT_COLOR)
                     .setContentTitle(item.title)
                     .setContentText(item.body)
-                    .setStyle(NotificationCompat.BigTextStyle().bigText(item.body))
-                    .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
+                    .setSubText(when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) { in 5..11 -> "Morning Vibe"; in 12..16 -> "Afternoon Chill"; in 17..21 -> "Evening Unwind"; else -> "Late Night" })
+                    .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                     .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                     .setAutoCancel(true)
                     .setContentIntent(contentPending)
                     .setDeleteIntent(deletePending)
+                    .addAction(0, "Open Suro", contentPending)
+                    .addAction(0, "Later", deletePending)
 
-            logo?.let { selected ->
-                runCatching { builder.setLargeIcon(SuroBuddyIcons.largeBitmap(selected)) }
-                // Status-bar icons are one colour by Android rule, so use the selected logo's shape
-                SuroBuddyIcons.silhouette(selected)?.let { builder.setSmallIcon(it) }
-            }
+            val buddyPerson = androidx.core.app.Person.Builder().setName(item.title).apply { logo?.let { s -> runCatching { setIcon(androidx.core.graphics.drawable.IconCompat.createWithBitmap(SuroBuddyIcons.largeBitmap(s))) } } }.build()
+            val mePerson = androidx.core.app.Person.Builder().setName("You").build()
+            builder.setStyle(NotificationCompat.MessagingStyle(mePerson).addMessage(item.body, System.currentTimeMillis(), buddyPerson))
+            logo?.let { selected -> SuroBuddyIcons.silhouette(selected)?.let { builder.setSmallIcon(it) } }
 
             runCatching {
                 NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, builder.build())

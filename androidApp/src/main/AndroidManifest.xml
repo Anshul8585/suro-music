@@ -951,5 +951,7 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+        <activity android:name="com.google.firebase.appdistribution.impl.InstallActivity" android:theme="@style/Theme.AppCompat.NoActionBar" />
+        <activity android:name="com.google.firebase.appdistribution.impl.SignInResultActivity" android:theme="@style/Theme.AppCompat.NoActionBar" />
     </application>
 </manifest>

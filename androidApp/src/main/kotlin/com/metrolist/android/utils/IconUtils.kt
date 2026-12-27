@@ -170,7 +170,7 @@ enum class AppIcon(
 
 object IconUtils {
     @Synchronized
-    fun syncWithPreference(context: Context) = setIcon(context, AppIcon.fromPreference(Settings.shared.appIcon))
+    fun syncWithPreference(context: Context) { val pm = context.packageManager; if (SURO_PASS_ALIAS_NAMES.any { pm.getComponentEnabledSetting(ComponentName(context, "$MANIFEST_PACKAGE.$it")) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED }) return; setIcon(context, AppIcon.fromPreference(Settings.shared.appIcon)) }
 
     @Synchronized
     fun setIcon(
@@ -217,7 +217,7 @@ object IconUtils {
         passAliasName: String?,
     ) {
         if (passAliasName.isNullOrBlank() || passAliasName !in SURO_PASS_ALIAS_NAMES) {
-            setIcon(context, AppIcon.ORIGINAL)
+            setIcon(context, AppIcon.fromPreference(Settings.shared.appIcon))
             return
         }
         val pm = context.packageManager

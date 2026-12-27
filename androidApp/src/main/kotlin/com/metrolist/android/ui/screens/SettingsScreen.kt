@@ -395,11 +395,22 @@ fun SettingsScreen(
         context.startActivitySafely(fallback)
     }
 
+    var suroPreviewIntro by remember { mutableStateOf(null as com.metrolist.shared.ui.theme.SuroPassIntroId?) }
+    suroPreviewIntro?.let { preview -> androidx.compose.ui.window.Dialog(onDismissRequest = { suroPreviewIntro = null }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { com.metrolist.android.ui.SuroIntroOverlay(onboardingComplete = true, onDocked = { suroPreviewIntro = null }, previewIntro = preview) } }
     Box(Modifier.fillMaxSize()) {
         SharedSettingsScreen(
             host =
                 SharedSettingsHost(
                     platform = SettingsPlatform.ANDROID,
+                    onSuroThemeSelected = { id -> com.metrolist.android.suro.pass.SuroCustomizationStore.applyTheme(context, com.metrolist.shared.ui.theme.SuroPaidThemes.byId(id)) },
+                    onSuroFontSelected = { id -> com.metrolist.android.suro.pass.SuroCustomizationStore.applyFont(context, com.metrolist.shared.ui.theme.SuroPassFontId.byId(id)) },
+                    onSuroIconSelected = { id -> com.metrolist.android.suro.pass.SuroCustomizationStore.applyIcon(context, com.metrolist.shared.ui.theme.SuroPassIconId.byId(id)); android.widget.Toast.makeText(context, "Icon queued — applies on app exit ✓", android.widget.Toast.LENGTH_SHORT).show() },
+                    onSuroIntroSelected = { id -> com.metrolist.android.suro.pass.SuroCustomizationStore.applyIntro(context, com.metrolist.shared.ui.theme.SuroPassIntroId.byId(id)) },
+                    onSuroIntroPreview = { id -> suroPreviewIntro = com.metrolist.shared.ui.theme.SuroPassIntroId.byId(id) },
+                    onSuroBadgeSelected = { id -> com.metrolist.android.suro.pass.SuroCustomizationStore.applyProfileFlex(context, com.metrolist.shared.ui.theme.SuroProfileBadgeId.byId(id), com.metrolist.shared.ui.theme.SuroCustomizationState.brassProfileRingEnabled) },
+                    onSuroBrassRingChanged = { enabled -> com.metrolist.android.suro.pass.SuroCustomizationStore.applyProfileFlex(context, com.metrolist.shared.ui.theme.SuroCustomizationState.activeBadge, enabled) },
+                    onSuroDayNightChanged = { enabled -> com.metrolist.android.suro.pass.SuroCustomizationStore.updateDayNightSchedule(context, com.metrolist.shared.ui.theme.SuroCustomizationState.dayNightSchedule.copy(enabled = enabled), com.metrolist.shared.suro.SuroPassGate.hasPassAccess.value) },
+                    onSuroResetDefaults = { com.metrolist.android.suro.pass.SuroCustomizationStore.applyTheme(context, com.metrolist.shared.ui.theme.SuroPaidThemes.ObsidianOlive); com.metrolist.android.suro.pass.SuroCustomizationStore.applyFont(context, com.metrolist.shared.ui.theme.SuroPassFontId.MANROPE_DEFAULT); com.metrolist.android.suro.pass.SuroCustomizationStore.applyIntro(context, com.metrolist.shared.ui.theme.SuroPassIntroId.OBSIDIAN_ORBIT); com.metrolist.android.suro.pass.SuroCustomizationStore.applyIcon(context, com.metrolist.shared.ui.theme.SuroPassIconId.DEFAULT); com.metrolist.android.suro.pass.SuroCustomizationStore.applyProfileFlex(context, com.metrolist.shared.ui.theme.SuroProfileBadgeId.NONE, false); com.metrolist.android.suro.pass.SuroCustomizationStore.updateDayNightSchedule(context, com.metrolist.shared.ui.theme.SuroCustomizationState.dayNightSchedule.copy(enabled = false), com.metrolist.shared.suro.SuroPassGate.hasPassAccess.value); android.widget.Toast.makeText(context, "Restored Suro defaults ✓", android.widget.Toast.LENGTH_SHORT).show() },
                     lyricsPreview = { modifier ->
                         val viewModel: PlayerViewModel = koinInject()
                         val castState = playerConnection?.castState?.collectAsState()?.value

@@ -149,7 +149,7 @@ fun SuroContextualUnlockSheet(
         Spacer(modifier = Modifier.height(14.dp))
 
         // Adaptive Living Jewel-Box Hero Stage
-        JewelBoxHeroStage(
+        JewelBoxHeroStage(featureName = featureName, 
             modifier = Modifier
                 .fillMaxWidth()
                 .height(126.dp)
@@ -249,7 +249,7 @@ fun SuroContextualUnlockSheet(
 }
 
 @Composable
-private fun JewelBoxHeroStage(modifier: Modifier = Modifier) {
+private fun JewelBoxHeroStage(featureName: String = "", modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "jewel_hero")
     val orbit by transition.animateFloat(
         initialValue = 0f,
@@ -274,6 +274,7 @@ private fun JewelBoxHeroStage(modifier: Modifier = Modifier) {
     ) {
         // 60fps Orbital Spatial Acoustics Canvas
         Canvas(modifier = Modifier.fillMaxSize()) {
+            val fn = featureName.lowercase(); if (fn.contains("theme") || fn.contains("hex") || fn.contains("vibe")) { listOf(0xFFE5B869L, 0xFFD8C7A8L, 0xFF7EC8A4L, 0xFF90B8F8L, 0xFFA7C3DBL, 0xFFE88F9FL).forEachIndexed { idx, hex -> val x = size.width * (0.14f + idx * 0.144f); val y = center.y + sin((orbit * PI / 180.0) + idx).toFloat() * 10f; drawCircle(Color(hex), radius = 14.dp.toPx(), center = Offset(x, y)); drawCircle(SuroLuxuryColors.RimGold.copy(alpha = 0.6f), radius = 14.dp.toPx(), center = Offset(x, y), style = Stroke(1.2.dp.toPx())) }; return@Canvas } else if (fn.contains("vinyl") || fn.contains("stage") || fn.contains("cassette")) { for (g in 1..5) { drawCircle(SuroLuxuryColors.WarmBrass.copy(alpha = 0.16f + g * 0.06f), radius = (14 + g * 9).dp.toPx(), center = center, style = Stroke(1.1.dp.toPx())) }; rotate(orbit) { drawLine(SuroLuxuryColors.RimGold, center, Offset(center.x + 54.dp.toPx(), center.y - 18.dp.toPx()), strokeWidth = 2.dp.toPx()) }; return@Canvas } else if (fn.contains("icon")) { listOf(0xFF1D150DL, 0xFF0F221AL, 0xFF101A30L).forEachIndexed { idx, bg -> val cx = size.width * (0.25f + idx * 0.25f); val sz = 36.dp.toPx(); drawRoundRect(Color(bg), topLeft = Offset(cx - sz / 2f, center.y - sz / 2f), size = androidx.compose.ui.geometry.Size(sz, sz), cornerRadius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx(), 10.dp.toPx())); drawRoundRect(SuroLuxuryColors.RimGold.copy(alpha = 0.65f), topLeft = Offset(cx - sz / 2f, center.y - sz / 2f), size = androidx.compose.ui.geometry.Size(sz, sz), cornerRadius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx(), 10.dp.toPx()), style = Stroke(1.2.dp.toPx())) }; return@Canvas }
             val rx = size.width * 0.34f
             val ry = size.height * 0.34f
             for (i in 0 until 3) {

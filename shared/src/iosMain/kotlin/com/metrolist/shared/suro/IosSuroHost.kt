@@ -54,12 +54,12 @@ fun IosSuroHost() {
     val showStudio by SuroPassGate.showCustomizeStudio.collectAsState()
     val unlockFeature by SuroPassGate.pendingUnlockFeature.collectAsState()
     var showLaunchIntro by remember { mutableStateOf(!SharedSuroIntroSession.completed) }
-    var previewIntroFs by remember { mutableStateOf(null as SuroPassIntroId?) }
+    var previewIntroFs by remember { mutableStateOf(null as SuroPassIntroId?) }; val bridgePreview by SuroPlatformBridge.previewIntro.collectAsState()
     var upiCfg by remember { mutableStateOf(IosUpiConfig()) }
-    LaunchedEffect(Unit) { upiCfg = IosSuroPlatform.fetchLiveUpiConfig() }
-    if (showLaunchIntro || previewIntroFs != null) {
+    LaunchedEffect(Unit) { upiCfg = IosSuroPlatform.fetchLiveUpiConfig(); SuroLiveConfig.refresh() }
+    if (showLaunchIntro || previewIntroFs != null || bridgePreview != null) {
         Box(Modifier.fillMaxSize().zIndex(99f)) {
-            SharedSuroIntroOverlay(previewIntro = previewIntroFs, onFinished = { showLaunchIntro = false; previewIntroFs = null })
+            SharedSuroIntroOverlay(previewIntro = previewIntroFs ?: bridgePreview, onFinished = { showLaunchIntro = false; previewIntroFs = null; SuroPlatformBridge.clearIntroPreview() })
         }
     }
     if (showStudio) {
@@ -101,35 +101,38 @@ fun IosSuroHost() {
         var quarterly by remember { mutableStateOf(false) }
         val amt = if (quarterly) upiCfg.quarterlyInr else upiCfg.monthlyInr
         val qr = remember(upiCfg.upiId, upiCfg.payeeName, amt) { IosSuroPlatform.generateUpiQrBitmap(upiCfg.upiId, upiCfg.payeeName, amt) }
-        AlertDialog(
-            onDismissRequest = { SuroPassGate.consumePendingUnlock() },
-            containerColor = SuroColors.Surface,
-            title = { Text("Suro Pass", color = SuroColors.GoldLight, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(feat.title, color = SuroColors.TextPrimary, fontWeight = FontWeight.SemiBold)
-                    Text(feat.subtitle, color = SuroColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
+        Box(Modifier.fillMaxSize().zIndex(98f).background(Color.Black.copy(alpha = 0.68f)).clickable { SuroPassGate.consumePendingUnlock() }, contentAlignment = Alignment.BottomCenter) {
+            Surface(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), color = SuroColors.Surface, border = BorderStroke(1.dp, SuroColors.Brass.copy(alpha = 0.55f))) {
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.size(width = 40.dp, height = 4.dp).clip(RoundedCornerShape(50)).background(SuroColors.Brass.copy(alpha = 0.55f)))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("SURO PASS ✦", color = SuroColors.GoldLight, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                            Text(feat.title, color = SuroColors.TextPrimary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        }
+                        TextButton(onClick = { SuroPassGate.consumePendingUnlock() }) { Text("✕", color = SuroColors.TextSecondary) }
+                    }
+                    Text(feat.subtitle, color = SuroColors.TextSecondary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth())
                     if (!IosSuroPlatform.isTrialClaimed()) {
-                        Button(modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = SuroColors.Brass, contentColor = Color(0xFF14120E)), onClick = {
+                        Button(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = SuroColors.Brass, contentColor = Color(0xFF14120E)), onClick = {
                             IosSuroPlatform.claimFreeTrial(upiCfg.trialDays); SuroPassGate.consumePendingUnlock()
-                        }) { Text("Start ${upiCfg.trialDays}-Day Free Trial") }
+                        }) { Text("Start ${upiCfg.trialDays}-Day Free Trial ✦", fontWeight = FontWeight.SemiBold) }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { quarterly = false }, modifier = Modifier.weight(1f)) { Text("30d Rs.${upiCfg.monthlyInr}", color = if (!quarterly) SuroColors.GoldLight else SuroColors.TextSecondary) }
-                        OutlinedButton(onClick = { quarterly = true }, modifier = Modifier.weight(1f)) { Text("90d Rs.${upiCfg.quarterlyInr}", color = if (quarterly) SuroColors.GoldLight else SuroColors.TextSecondary) }
+                        OutlinedButton(onClick = { quarterly = false }, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, if (!quarterly) SuroColors.Brass else SuroColors.Divider), modifier = Modifier.weight(1f)) { Text("30d Rs.${upiCfg.monthlyInr}", color = if (!quarterly) SuroColors.GoldLight else SuroColors.TextSecondary) }
+                        OutlinedButton(onClick = { quarterly = true }, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, if (quarterly) SuroColors.Brass else SuroColors.Divider), modifier = Modifier.weight(1f)) { Text("90d Rs.${upiCfg.quarterlyInr}", color = if (quarterly) SuroColors.GoldLight else SuroColors.TextSecondary) }
                     }
                     if (qr != null) {
-                        Box(Modifier.size(180.dp).clip(RoundedCornerShape(14.dp)).background(Color.White).padding(8.dp)) { Image(bitmap = qr, contentDescription = "Suro Pass UPI QR", modifier = Modifier.fillMaxSize()) }
+                        Box(Modifier.size(180.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).padding(8.dp)) { Image(bitmap = qr, contentDescription = "Suro Pass UPI QR", modifier = Modifier.fillMaxSize()) }
                         Text(upiCfg.upiId, color = SuroColors.GoldLight, style = MaterialTheme.typography.labelMedium)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = { IosSuroPlatform.copyText(upiCfg.upiId) }, modifier = Modifier.weight(1f)) { Text("Copy UPI", color = SuroColors.TextPrimary) }
-                            OutlinedButton(onClick = { runCatching { uriHandler.openUri("mailto:arlegend887@gmail.com?subject=Suro%20Pass%20iOS%20UTR") } }, modifier = Modifier.weight(1f)) { Text("Send UTR", color = SuroColors.TextPrimary) }
+                            OutlinedButton(onClick = { IosSuroPlatform.copyText(upiCfg.upiId) }, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f)) { Text("Copy UPI", color = SuroColors.TextPrimary) }
+                            OutlinedButton(onClick = { runCatching { uriHandler.openUri("mailto:arlegend887@gmail.com?subject=Suro%20Pass%20iOS%20UTR") } }, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f)) { Text("Send UTR", color = SuroColors.TextPrimary) }
                         }
                     }
                 }
-            },
-            confirmButton = { TextButton(onClick = { SuroPassGate.consumePendingUnlock() }) { Text("Close", color = SuroColors.TextSecondary) } },
-        )
+            }
+        }
     }
 }
 @Composable

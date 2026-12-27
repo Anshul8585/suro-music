@@ -1495,7 +1495,7 @@ fun MobileApp(
                                     }
                                 SharedSettingsScreen(
                                     SharedSettingsHost(
-                                        platform = SettingsPlatform.IOS,
+                                        platform = SettingsPlatform.IOS, onSuroThemeSelected = { id -> com.metrolist.shared.suro.SuroPlatformBridge.onApplyTheme?.invoke(id); appRevision++ }, onSuroFontSelected = { id -> com.metrolist.shared.suro.SuroPlatformBridge.onApplyFont?.invoke(id); appRevision++ }, onSuroIconSelected = { id -> com.metrolist.shared.suro.SuroPlatformBridge.onApplyIcon?.invoke(id); onSwipeFeedback("App icon updated ✓") }, onSuroIntroSelected = { id -> com.metrolist.shared.suro.SuroPlatformBridge.onApplyIntro?.invoke(id) }, onSuroIntroPreview = { id -> com.metrolist.shared.suro.SuroPlatformBridge.requestIntroPreview(id) }, onSuroBadgeSelected = { id -> com.metrolist.shared.suro.SuroPlatformBridge.onApplyBadge?.invoke(id) }, onSuroBrassRingChanged = { en -> com.metrolist.shared.suro.SuroPlatformBridge.onApplyBrassRing?.invoke(en) }, onSuroDayNightChanged = { en -> com.metrolist.shared.suro.SuroPlatformBridge.onApplyDayNight?.invoke(en) }, onSuroResetDefaults = { com.metrolist.shared.suro.SuroPlatformBridge.onResetDefaults?.invoke(); appRevision++; onSwipeFeedback("Restored Suro defaults ✓") },
                                         bottomContentPadding = playerContentPadding,
                                         lyricsPreview = { modifier -> PlayerLyricsSettingsPreview(playerViewModel, modifier) },
                                         initialPage = route.initialPage,
