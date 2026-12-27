@@ -773,7 +773,7 @@ fun MetrolistApp(
             playerConnection.currentSong.collect { song ->
                 if (song != null && song.id.isNotBlank() && song.id != lastRecordedId) {
                     lastRecordedId = song.id
-                    runCatching { com.metrolist.android.buddy.SuroBuddyEngine.recordLastPlayed(context, song.title, song.artists.joinToString(", ") { it.name }) }
+                    runCatching { com.metrolist.android.buddy.SuroBuddyPrefs.recordLastPlayed(context, song.title, song.artists.joinToString(", ") { it.name }) }
                     runCatching {
                         SuroBlendManager.recordSongPlay(
                             SuroTasteSong(
