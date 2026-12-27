@@ -201,6 +201,15 @@ fun SuroIntroOverlay(
         LaunchedEffect(Unit) { onDocked() }
         return
     }
+    val resolvedIntro = remember(previewIntro) { previewIntro ?: SuroCustomizationState.activeIntro }
+    if (resolvedIntro != SuroPassIntroId.OBSIDIAN_ORBIT) {
+        val isHomeNow by SuroIntroHandoffState.isHomeRouteVisible.collectAsState()
+        var v3Done by remember(resolvedIntro) { mutableStateOf(false) }
+        if (v3Done) return
+        val v3Intro = if (resolvedIntro.id == "intro_pass_aurum_noir") music.suro.pass.core.SuroPassIntroId.TAAR else if (resolvedIntro.id == "intro_pass_liquid_mercury") music.suro.pass.core.SuroPassIntroId.PAARA else if (resolvedIntro.id == "intro_pass_monolith_ceramic") music.suro.pass.core.SuroPassIntroId.SYAHI else if (resolvedIntro.id == "intro_pass_raat_resham") music.suro.pass.core.SuroPassIntroId.RESHAM else if (resolvedIntro.id == "intro_pass_studio_hardware") music.suro.pass.core.SuroPassIntroId.NAAD else music.suro.pass.core.SuroPassIntroId.NAKSHATRA
+        music.suro.pass.intro.SuroIntroOverlay(introId = v3Intro, navTabSwitched = !isHomeNow, onDocked = { onDocked() }, onFinished = { if (previewIntro == null) SuroIntroSession.completed = true; v3Done = true })
+        return
+    }
 
     var tIntro by remember { mutableFloatStateOf(0f) }
     var bgClutter by remember { mutableFloatStateOf(1f) }

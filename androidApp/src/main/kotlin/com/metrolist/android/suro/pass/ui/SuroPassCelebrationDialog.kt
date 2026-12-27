@@ -1,45 +1,28 @@
 package com.metrolist.android.suro.pass.ui
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.window.Dialog
-import com.metrolist.shared.ui.theme.SuroColors
-import com.metrolist.shared.ui.theme.SuroMotion
-import com.metrolist.shared.ui.theme.suroDisplayFontFamily
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import androidx.compose.ui.window.DialogProperties
+import com.metrolist.android.suro.pass.SuroPassManager
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import music.suro.pass.chrome.SuroGoldConfettiOverlay
+import music.suro.pass.core.SuroCelebrationType
+import music.suro.pass.core.SuroOverlayEvent
+import music.suro.pass.core.SuroPassStore
+import music.suro.pass.core.SuroPassUiState
+import music.suro.pass.sheets.SuroPassCelebrationDialog as SuroPassCelebrationDialogV3
 
 enum class SuroCelebrationKind {
     TRIAL_ACTIVATED,
@@ -55,131 +38,24 @@ fun SuroPassCelebrationDialog(
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    var visible by remember { mutableStateOf(false) }
-    var dismissing by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { visible = true }
-
-    fun requestSmoothDismiss() {
-        if (dismissing) return
-        dismissing = true
-        visible = false
-        scope.launch {
-            delay(190L)
-            onDismiss()
+    val snapshot by SuroPassManager.passState.collectAsState()
+    val store = remember(snapshot.hasPassAccess) {
+        SuroPassStore(scope = scope, initialState = SuroPassUiState(isPassActive = snapshot.hasPassAccess))
+    }
+    LaunchedEffect(store) {
+        store.events.collect {
+            if (it is SuroOverlayEvent.OpenCustomizeStudio) { onDismiss(); SuroPassUiController.openCustomizeStudio() }
+            else if (it is SuroOverlayEvent.OpenUpgradeSheet) { onDismiss(); SuroPassUiController.openUpgrade() }
         }
     }
-
-    val cardAlpha by animateFloatAsState(
-        targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(durationMillis = 190, easing = SuroMotion.EaseOutExpo),
-        label = "suroCelebrationAlpha",
-    )
-    val cardScale by animateFloatAsState(
-        targetValue = if (visible) 1f else 0.92f,
-        animationSpec = SuroPassMotion.dampedSpring(),
-        label = "suroCelebrationCardScale",
-    )
-    val emblemScale by animateFloatAsState(
-        targetValue = if (visible) 1f else 0.72f,
-        animationSpec = SuroPassMotion.dampedSpring(),
-        label = "suroCelebrationEmblem",
-    )
-
-    val badgeText =
-        when (kind) {
-            SuroCelebrationKind.TRIAL_ACTIVATED -> "3-DAY TRIAL ACTIVE ✦"
-            SuroCelebrationKind.PASS_KEY_REDEEMED -> "SURO PASS ACTIVE ✦"
-            SuroCelebrationKind.UTR_SUBMITTED -> "UTR SUBMITTED ✓"
-            SuroCelebrationKind.PASS_ACTIVATED -> "SURO PASS UNLOCKED ✦"
-        }
-    val title =
-        when (kind) {
-            SuroCelebrationKind.TRIAL_ACTIVATED -> "Welcome to Suro Pass"
-            SuroCelebrationKind.PASS_KEY_REDEEMED -> "Pass Key Activated"
-            SuroCelebrationKind.UTR_SUBMITTED -> "Verification Underway"
-            SuroCelebrationKind.PASS_ACTIVATED -> "Welcome to Suro Pass"
-        }
-    val ctaLabel =
-        when (kind) {
-            SuroCelebrationKind.UTR_SUBMITTED -> "Got It"
-            else -> "Start Listening"
-        }
-
-    Dialog(onDismissRequest = ::requestSmoothDismiss) {
-        Surface(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .graphicsLayer {
-                        alpha = cardAlpha
-                        scaleX = cardScale
-                        scaleY = cardScale
-                    },
-            shape = RoundedCornerShape(24.dp),
-            color = SuroColors.Surface,
-            border = BorderStroke(1.dp, SuroColors.Brass.copy(alpha = 0.65f)),
-            shadowElevation = 12.dp,
-        ) {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    SuroColors.SurfaceRaised.copy(alpha = 0.7f),
-                                    SuroColors.Background,
-                                ),
-                            ),
-                        ).padding(horizontal = 22.dp, vertical = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(60.dp)
-                            .graphicsLayer {
-                                scaleX = emblemScale
-                                scaleY = emblemScale
-                            }.clip(CircleShape)
-                            .background(SuroColors.Brass.copy(alpha = 0.22f))
-                            .border(1.5.dp, SuroColors.GoldLight.copy(alpha = 0.7f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = if (kind == SuroCelebrationKind.UTR_SUBMITTED) "✓" else "✦",
-                        color = SuroColors.GoldLight,
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-
-                SuroPassBadge(text = badgeText)
-
-                Text(
-                    text = title,
-                    fontFamily = suroDisplayFontFamily(),
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = SuroColors.TextPrimary,
-                    textAlign = TextAlign.Center,
-                )
-
-                Text(
-                    text = detailLine,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = SuroColors.TextSecondary,
-                    textAlign = TextAlign.Center,
-                )
-
-                Spacer(Modifier.height(6.dp))
-
-                SuroPrimaryCtaButton(
-                    text = ctaLabel,
-                    onClick = ::requestSmoothDismiss,
-                )
-            }
+    val v3Type = if (kind == SuroCelebrationKind.TRIAL_ACTIVATED) SuroCelebrationType.TRIAL_STARTED else if (kind == SuroCelebrationKind.UTR_SUBMITTED) SuroCelebrationType.UTR_SUBMITTED else SuroCelebrationType.PASS_ACTIVATED
+    val fmt = remember { SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()) }
+    val startedLabel = remember(kind) { if (kind == SuroCelebrationKind.UTR_SUBMITTED) null else fmt.format(Date()) }
+    val validTillLabel = remember(kind, snapshot.expiryTimestampMs) { if (kind == SuroCelebrationKind.UTR_SUBMITTED || snapshot.expiryTimestampMs == 0L) null else fmt.format(Date(snapshot.expiryTimestampMs)) }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.72f))) {
+            SuroPassCelebrationDialogV3(type = v3Type, store = store, planLabel = detailLine.ifBlank { "Suro Pass" }, startedAtLabel = startedLabel, validTillLabel = validTillLabel, onDismiss = onDismiss)
+            if (kind != SuroCelebrationKind.UTR_SUBMITTED) { SuroGoldConfettiOverlay(triggerKey = 1) }
         }
     }
 }

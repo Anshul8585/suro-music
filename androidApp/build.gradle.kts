@@ -271,7 +271,7 @@ android {
         applicationId = "app.suro.music"
         minSdk = 24
         targetSdk = 37
-        versionCode = 167
+        versionCode = 168
         versionName = appVersion
         buildConfigField("Boolean", "IS_BETA_BUILD", "false")
 

@@ -172,6 +172,7 @@ fun SuroVinylStage(
     modifier: Modifier = Modifier,
     artworkContent: @Composable () -> Unit,
 ) {
+    SuroV3PlayerHooks.vinylStageRenderer?.let { it(isPlaying, modifier); return }
     var rotationDeg by remember { mutableFloatStateOf(0f) }
     var angularVelocity by remember { mutableFloatStateOf(0f) }
 
@@ -426,6 +427,7 @@ fun SuroCassetteStage(
     modifier: Modifier = Modifier,
     artworkContent: @Composable () -> Unit,
 ) {
+    SuroV3PlayerHooks.cassetteStageRenderer?.let { it(isPlaying, modifier); return }
     var reelAngle by remember { mutableFloatStateOf(0f) }
     var reelVelocity by remember { mutableFloatStateOf(0f) }
 

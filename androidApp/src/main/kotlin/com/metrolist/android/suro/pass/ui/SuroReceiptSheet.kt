@@ -1,49 +1,39 @@
 package com.metrolist.android.suro.pass.ui
 
-import android.graphics.Bitmap
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
+import android.content.Intent
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.metrolist.android.suro.pass.SuroPassHaptics
-import com.metrolist.android.suro.pass.SuroReceiptData
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.metrolist.android.suro.pass.SuroQrGenerator
 import com.metrolist.android.suro.pass.SuroReceiptFormatter
-import com.metrolist.android.suro.pass.SuroReceiptGenerator
-import com.metrolist.android.suro.pass.SuroReceiptTrack
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.suro.SuroGatedFeature
-import com.metrolist.shared.ui.theme.SuroColors
 import com.metrolist.shared.ui.theme.SuroCustomizationState
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import music.suro.pass.share.SuroReceiptSheet as SuroReceiptV3
+import music.suro.pass.share.SuroReceiptTrackRow
 import org.koin.compose.koinInject
 
 @Composable
@@ -55,151 +45,44 @@ fun SuroReceiptSheet(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    val view = LocalView.current
-    val scope = rememberCoroutineScope()
     val database: MusicDatabase = koinInject()
-
-    var receiptBitmap by remember { mutableStateOf<Bitmap?>(null) }
-    var statusText by remember { mutableStateOf<String?>(null) }
-    var isSharing by remember { mutableStateOf(false) }
-
-    LaunchedEffect(listenerName, ogBadgeText) {
-        val data =
-            withContext(Dispatchers.IO) {
-                val nowMs = System.currentTimeMillis()
-                val sevenDaysAgo = nowMs - 7L * 24L * 60L * 60L * 1000L
-                val weeklySongs =
-                    runCatching {
-                        database.dao().mostPlayedSongs(sevenDaysAgo, limit = 5).first()
-                    }.getOrDefault(emptyList())
-                val useWeekly = weeklySongs.size >= 3
-                val sourceSongs =
-                    if (useWeekly) {
-                        weeklySongs
-                    } else {
-                        runCatching {
-                            database.dao().mostPlayedSongs(0L, limit = 5).first()
-                        }.getOrDefault(emptyList())
-                    }
-                val tracks =
-                    sourceSongs.map { song ->
-                        val title = song.song.customTitle?.takeIf { it.isNotBlank() } ?: song.song.title
-                        val artist =
-                            song.song.customArtist?.takeIf { it.isNotBlank() }
-                                ?: song.orderedArtists.joinToString(", ") { it.name }.ifBlank { "Suro Artist" }
-                        val mins = ((song.song.totalPlayTime / 60_000L).toInt()).coerceAtLeast(1)
-                        val durLabel =
-                            if (song.song.duration > 0) {
-                                SuroReceiptFormatter.formatDurationLabel(song.song.duration)
-                            } else {
-                                "${mins}m"
-                            }
-                        SuroReceiptTrack(
-                            title = title,
-                            artist = artist,
-                            durationLabel = durLabel,
-                            minutesPlayed = mins,
-                        )
-                    }
-                val totalMinutes =
-                    sourceSongs.sumOf { (it.song.totalPlayTime / 60_000L).toInt() }.coerceAtLeast(tracks.size * 3)
-                SuroReceiptData(
-                    listenerName = listenerName.ifBlank { "Suro Listener" },
-                    periodLabel = if (useWeekly) "Weekly Listening Receipt" else "All-Time Listening Receipt",
-                    ogBadgeText = ogBadgeText,
-                    activeVibeName = SuroCustomizationState.activeTheme.displayName,
-                    totalMinutes = totalMinutes,
-                    tracks = tracks,
-                )
-            }
-        receiptBitmap =
-            withContext(Dispatchers.Default) {
-                SuroReceiptGenerator.renderThermalReceiptBitmap(data)
-            }
+    var tracks by remember { mutableStateOf<List<SuroReceiptTrackRow>>(emptyList()) }
+    var totalLabel by remember { mutableStateOf("0m") }
+    var topArtist by remember { mutableStateOf("Suro Listener") }
+    val monthLabel = remember { SimpleDateFormat("MMM yyyy", Locale.US).format(Date()).uppercase(Locale.US) }
+    LaunchedEffect(listenerName) {
+        withContext(Dispatchers.IO) {
+            val sevenDaysAgo = System.currentTimeMillis() - 7L * 24L * 60L * 60L * 1000L
+            val weekly = runCatching { database.dao().mostPlayedSongs(sevenDaysAgo, limit = 5).first() }.getOrDefault(emptyList())
+            val source = if (weekly.size >= 3) weekly else runCatching { database.dao().mostPlayedSongs(0L, limit = 5).first() }.getOrDefault(emptyList())
+            val totalMins = (source.sumOf { it.song.totalPlayTime } / 60_000L).toInt().coerceAtLeast(1)
+            totalLabel = if (totalMins >= 60) "${totalMins / 60}h ${totalMins % 60}m" else "${totalMins}m"
+            topArtist = source.firstOrNull()?.let { s -> s.song.customArtist?.takeIf { it.isNotBlank() } ?: s.orderedArtists.joinToString(", ") { it.name }.ifBlank { "Suro Artist" } } ?: "Suro Music"
+            tracks = source.mapIndexed { idx, s ->
+                val t = s.song.customTitle?.takeIf { it.isNotBlank() } ?: s.song.title
+                val dur = if (s.song.duration > 0) SuroReceiptFormatter.formatDurationLabel(s.song.duration) else "${(s.song.totalPlayTime / 60_000L).coerceAtLeast(1)}m"
+                SuroReceiptTrackRow(rank = "0${idx + 1}", title = t, durationLabel = dur)
+            }.ifEmpty { listOf(SuroReceiptTrackRow("01", "Play songs to print receipt", "0:00")) }
+        }
     }
-
-    SuroPassSheetContainer(onDismiss = onDismiss) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            SuroPassSheetHeader(
-                title = "Suro Listening Receipt",
-                subtitle = "9:16 Instagram Story thermal card • Real listening history",
-                badgeText = if (hasPassAccess) "PASS ✦" else "PREVIEW",
-                onClose = onDismiss,
-            )
-
-            Surface(
-                modifier =
-                    Modifier
-                        .fillMaxWidth(0.72f)
-                        .aspectRatio(9f / 16f),
-                shape = RoundedCornerShape(18.dp),
-                color = SuroColors.SurfaceRaised,
-                border = BorderStroke(1.dp, SuroColors.Brass.copy(alpha = 0.55f)),
-            ) {
-                val bmp = receiptBitmap
-                if (bmp != null) {
-                    Image(
-                        bitmap = bmp.asImageBitmap(),
-                        contentDescription = "Weekly Suro Listening Receipt",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.clip(RoundedCornerShape(18.dp)),
-                    )
-                } else {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "Printing your receipt…",
-                            color = SuroColors.TextSecondary,
-                            fontSize = 12.sp,
-                        )
-                    }
-                }
-            }
-
-            if (statusText != null) {
-                Text(
-                    text = statusText.orEmpty(),
-                    color = SuroColors.Sage,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(horizontal = 6.dp),
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.64f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss), contentAlignment = Alignment.BottomCenter) {
+            Box(modifier = Modifier.navigationBarsPadding().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})) {
+                SuroReceiptV3(
+                    listenerName = listenerName.ifBlank { "SURO LISTENER" },
+                    ogTag = ogBadgeText ?: "SURO PASS",
+                    monthLabel = monthLabel,
+                    topTracks = tracks,
+                    totalListeningLabel = totalLabel,
+                    topArtist = topArtist,
+                    signatureStage = SuroCustomizationState.activeTheme.displayName,
+                    onShareReceiptBitmap = { imgBmp ->
+                        if (!hasPassAccess) { onRequestUnlock(SuroGatedFeature.entries.first()); return@SuroReceiptV3 }
+                        val saved = SuroQrGenerator.saveQrBitmapToGallery(context, imgBmp.asAndroidBitmap(), "suro_receipt_${System.currentTimeMillis()}.png")
+                        saved.onSuccess { uri -> context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "image/png"; putExtra(Intent.EXTRA_STREAM, uri); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }, "Share Suro Receipt")) }.onFailure { Toast.makeText(context, "Could not export receipt", Toast.LENGTH_SHORT).show() }
+                    },
                 )
             }
-
-            SuroPassPrimaryButton(
-                text =
-                    when {
-                        !hasPassAccess -> "Unlock Story Receipt ✦"
-                        isSharing -> "Preparing 9:16 PNG…"
-                        else -> "Share 9:16 Story Receipt ✦"
-                    },
-                enabled = receiptBitmap != null && !isSharing,
-                onClick = {
-                    SuroPassHaptics.performPrimaryPulse(view)
-                    if (!hasPassAccess) {
-                        onRequestUnlock(SuroGatedFeature.SURO_RECEIPT)
-                        return@SuroPassPrimaryButton
-                    }
-                    val bmp = receiptBitmap ?: return@SuroPassPrimaryButton
-                    scope.launch {
-                        isSharing = true
-                        runCatching {
-                            SuroReceiptGenerator.shareReceiptPng(context, bmp)
-                        }.onSuccess {
-                            statusText = "Ready! Choose Instagram Stories or WhatsApp."
-                        }.onFailure {
-                            statusText = "Could not open share sheet. Try again."
-                        }
-                        isSharing = false
-                    }
-                },
-            )
         }
     }
 }
