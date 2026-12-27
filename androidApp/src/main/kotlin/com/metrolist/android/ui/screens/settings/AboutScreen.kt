@@ -14,7 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import com.metrolist.android.suro.pass.SuroPassManager
 import com.metrolist.android.suro.pass.SuroQrGenerator
-import com.metrolist.shared.ui.theme.LocalMiniPlayerBottomInset
+import com.metrolist.android.LocalMiniPlayerBottomInset
 import music.suro.pass.sheets.AboutScreen as AboutScreenV3
 
 @Composable
