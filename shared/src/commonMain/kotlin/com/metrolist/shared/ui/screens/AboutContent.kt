@@ -472,3 +472,5 @@ fun AuthorInfoSheet(
         }
     }
 }
+
+internal fun contributorShape(contributor: Any): androidx.compose.ui.graphics.Shape = androidx.compose.foundation.shape.CircleShape
