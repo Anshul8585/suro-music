@@ -49,7 +49,7 @@ fun SuroCustomizeStudioSheet(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     fun toV3Theme(name: String) = V3Theme.entries.firstOrNull { it.name.replace("_", " ").equals(name, true) } ?: V3Theme.OBSIDIAN_OLIVE
-    fun toSharedTheme(t: V3Theme) = SuroPaidThemes.all.firstOrNull { it.displayName.equals(t.name.replace("_", " "), true) } ?: SuroPaidThemes.ObsidianOlive
+    fun toSharedTheme(t: V3Theme) = listOf(SuroPaidThemes.ObsidianOlive, SuroPaidThemes.RaatResham, SuroPaidThemes.AMOLEDTitanium, SuroPaidThemes.KyotoEspresso, SuroPaidThemes.MidnightSapphire, SuroPaidThemes.HardwareSlate, SuroPaidThemes.CrimsonVelvet).firstOrNull { it.displayName.equals(t.name.replace("_", " "), true) } ?: SuroPaidThemes.ObsidianOlive
     fun toV3Font(f: SharedFont) = V3Font.entries.firstOrNull { f.displayName.contains(it.name.substringBefore("_"), true) } ?: V3Font.MANROPE_DEFAULT
     fun toSharedFont(f: V3Font) = SharedFont.entries.firstOrNull { it.displayName.contains(f.name.substringBefore("_"), true) } ?: SharedFont.MANROPE_DEFAULT
     fun toV3Intro(i: SharedIntro) = V3Intro.entries.firstOrNull { it.name.equals(i.displayName, true) } ?: V3Intro.OBSIDIAN_ORBIT
