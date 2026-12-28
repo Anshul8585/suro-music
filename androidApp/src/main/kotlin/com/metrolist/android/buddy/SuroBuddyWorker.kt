@@ -23,6 +23,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.launch
 import com.metrolist.android.MainActivity
 import com.metrolist.android.R
 import com.metrolist.android.suro.pass.SuroCustomizationStore
@@ -37,6 +38,7 @@ class SuroBuddyWorker(
         val ctx = applicationContext
         if (WATCHDOG_WORK_NAME in tags) {
             // Watchdog only revives a lost ping: it never sends and never resets the timer
+            runCatching { checkAndDeliverBroadcast(ctx) }
             scheduleNext(ctx, fromWorker = false)
             return Result.success()
         }
@@ -47,6 +49,7 @@ class SuroBuddyWorker(
             val hasPass = com.metrolist.android.suro.pass.SuroPassManager.passState.value.hasPassAccess
             com.metrolist.shared.suro.SuroPassGate.updateAccess(hasPass)
             runCatching { SuroCustomizationStore.hydrate(ctx, hasPass) }
+            runCatching { checkAndDeliverBroadcast(ctx) }
             if (!SuroBuddyPrefs.isEnabled(ctx) || !com.metrolist.shared.config.SuroRemoteConfig.isBuddyAllowed) {
                 return Result.success()
             }
@@ -106,6 +109,8 @@ class SuroBuddyWorker(
         const val WORK_NAME = "suro_buddy_next_ping"
         const val WATCHDOG_WORK_NAME = "suro_buddy_watchdog_v2"
         const val NOTIFICATION_ID = 141801
+        const val BROADCAST_CHANNEL_ID = "suro_broadcast_channel"
+        const val BROADCAST_NOTIFICATION_ID = 141802
         const val EXTRA_BUDDY_ID = "suro_buddy_id"
         const val EXTRA_BUDDY_FEATURE = "suro_buddy_feature"
         private const val SURO_BRASS_ACCENT_COLOR = 0xFFD49A5B.toInt()
@@ -179,9 +184,8 @@ class SuroBuddyWorker(
                     .addAction(0, "Open Suro", contentPending)
                     .addAction(0, "Later", deletePending)
 
-            val buddyPerson = androidx.core.app.Person.Builder().setName(item.title).apply { logo?.let { s -> runCatching { setIcon(androidx.core.graphics.drawable.IconCompat.createWithBitmap(SuroBuddyIcons.largeBitmap(s))) } } }.build()
-            val mePerson = androidx.core.app.Person.Builder().setName("You").build()
-            builder.setStyle(NotificationCompat.MessagingStyle(mePerson).addMessage(item.body, System.currentTimeMillis(), buddyPerson))
+            logo?.let { s -> runCatching { builder.setLargeIcon(SuroBuddyIcons.largeBitmap(s)) } }
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText(item.body).setBigContentTitle(item.title))
             logo?.let { selected -> SuroBuddyIcons.silhouette(selected)?.let { builder.setSmallIcon(it) } }
 
             runCatching {
@@ -205,12 +209,39 @@ class SuroBuddyWorker(
                 }
             }
         }
+        fun ensureBroadcastChannel(context: Context) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val m = context.getSystemService(NotificationManager::class.java) ?: return
+                if (m.getNotificationChannel(BROADCAST_CHANNEL_ID) == null) {
+                    m.createNotificationChannel(NotificationChannel(BROADCAST_CHANNEL_ID, "Suro Announcements", NotificationManager.IMPORTANCE_HIGH).apply { description = "Important announcements and updates from Suro" })
+                }
+            }
+        }
+        suspend fun checkAndDeliverBroadcast(context: Context) {
+            val ctx = context.applicationContext
+            if (!hasNotificationPermission(ctx)) return
+            val msg = com.metrolist.android.suro.pass.SuroPassV2Repository.fetchLatestBroadcast() ?: return
+            if (msg.id.isBlank() || msg.title.isBlank() || msg.body.isBlank()) return
+            if (SuroBuddyPrefs.getLastBroadcastId(ctx) == msg.id) return
+            if (msg.sentAtMs > 0L && System.currentTimeMillis() - msg.sentAtMs > 604800000L) return
+            com.metrolist.android.suro.pass.SuroPassManager.initialize(ctx)
+            val hasPass = com.metrolist.android.suro.pass.SuroPassManager.passState.value.hasPassAccess
+            val t = msg.target.trim().lowercase()
+            if ((t == "pass" && !hasPass) || (t == "free" && hasPass)) return
+            SuroBuddyPrefs.setLastBroadcastId(ctx, msg.id)
+            ensureBroadcastChannel(ctx)
+            val open = PendingIntent.getActivity(ctx, msg.id.hashCode(), Intent(ctx, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val b = NotificationCompat.Builder(ctx, BROADCAST_CHANNEL_ID).setSmallIcon(R.drawable.ic_suro_notif_small).setColor(SURO_BRASS_ACCENT_COLOR).setContentTitle(msg.title).setContentText(msg.body).setSubText("Suro Announcement").setStyle(NotificationCompat.BigTextStyle().bigText(msg.body).setBigContentTitle(msg.title)).setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).setContentIntent(open)
+            SuroBuddyIcons.selectedLogo(ctx)?.let { s -> runCatching { b.setLargeIcon(SuroBuddyIcons.largeBitmap(s)) }; SuroBuddyIcons.silhouette(s)?.let { b.setSmallIcon(it) } }
+            runCatching { NotificationManagerCompat.from(ctx).notify(BROADCAST_NOTIFICATION_ID, b.build()) }
+        }
 
         fun scheduleNext(
             context: Context,
             fromWorker: Boolean = false,
             shortRetry: Boolean = false,
         ) {
+            if (!fromWorker) { kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { runCatching { checkAndDeliverBroadcast(context.applicationContext) } } }
             if (!SuroBuddyPrefs.isEnabled(context)) return
             ensureChannel(context)
             val appCtx = context.applicationContext

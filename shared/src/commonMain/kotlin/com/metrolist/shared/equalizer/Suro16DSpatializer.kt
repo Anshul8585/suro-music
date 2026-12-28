@@ -428,7 +428,7 @@ class Suro16DSpatializer {
         val dt = CONTROL.toDouble() / sr
         val live = mode == Suro4DMode.LIVE
         // whole bars: about 14 s per orbit (Theatre), 18 s per sway (Live)
-        val beats = (((if (live) 18.0 else 14.0) * tempo / 240.0).roundToInt() * 4).coerceAtLeast(4)
+        val beats = (((if (live) 18.0 else 10.0) * tempo / 240.0).roundToInt() * 4).coerceAtLeast(4)
         if (moving) theta = (theta + 2.0 * PI * dt * speed / (beats * 60.0 / tempo)) % (2.0 * PI)
 
         // "drop" detector: the stage opens up when the song suddenly gets bigger
@@ -454,12 +454,12 @@ class Suro16DSpatializer {
             aim(rearR, 128.0, 12.0, 1.0)
         } else {
             val deg = theta * DEG
-            aim(vocal, 35.0 * one * depth, 8.0 + 9.0 * two, 0.95 - 0.08 * max(0.0, two))
-            aim(drums, 105.0 * two * depth, 12.0 + 18.0 * max(0.0, cos(theta)), 1.02 - 0.14 * punch)
-            aim(lowL, deg - 90.0, 12.0 * one + 10.0 * bloom, 1.05 - 0.08 * punch)
-            aim(lowR, deg + 90.0, -12.0 * one + 10.0 * bloom, 1.05 - 0.08 * punch)
-            aim(highL, -deg - 45.0, 30.0 + 28.0 * two + 18.0 * bloom, 1.0)
-            aim(highR, -deg + 135.0, 30.0 - 28.0 * two + 18.0 * bloom, 1.0)
+            aim(vocal, deg, 6.0 + 10.0 * two, 0.90 - 0.08 * max(0.0, cos(theta)))
+            aim(drums, deg + 20.0 * two * depth, 10.0 + 14.0 * max(0.0, cos(theta)), 0.98 - 0.14 * punch)
+            aim(lowL, deg - 32.0, 10.0 * one + 8.0 * bloom, 1.00 - 0.08 * punch)
+            aim(lowR, deg + 32.0, -10.0 * one + 8.0 * bloom, 1.00 - 0.08 * punch)
+            aim(highL, deg - 55.0, 24.0 + 22.0 * two + 14.0 * bloom, 0.96)
+            aim(highR, deg + 55.0, 24.0 - 22.0 * two + 14.0 * bloom, 0.96)
         }
         for (source in allSources) source.glide()
     }
@@ -476,10 +476,11 @@ class Suro16DSpatializer {
         val lateral = sin(az / DEG) * cos(el / DEG)
         val front = cos(az / DEG)
         val level = 1.0 / distance.coerceIn(0.8, 1.45).pow(0.6)
-        source.gainL = level * (1.0 - 0.18 * depth * lateral)
-        source.gainR = level * (1.0 + 0.18 * depth * lateral)
+        val pan = if (mode == Suro4DMode.THEATRE) 0.58 else 0.18
+        source.gainL = level * (1.0 - pan * depth * lateral)
+        source.gainR = level * (1.0 + pan * depth * lateral)
         // air damping behind the head
-        source.shade = if (front < 0) -front * 0.45 * depth else 0.0
+        source.shade = if (front < 0) -front * (if (mode == Suro4DMode.THEATRE) 0.62 else 0.45) * depth else 0.0
     }
 
     /** Bilinear interpolation of the four nearest measured directions. */

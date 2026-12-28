@@ -119,7 +119,7 @@ internal fun Suro4DAudioSheetContent(
 
                 Column {
                     Text(
-                        text = "Suro 16D Ultra Audio",
+                        text = "Suro Spatial Audio",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = SuroColors.TextPrimary,
@@ -129,7 +129,7 @@ internal fun Suro4DAudioSheetContent(
                             if (activeMode.isEnabled) {
                                 "${activeMode.title} • Active"
                             } else {
-                                "Studio spatial engine • No dizzy spinning"
+                                "Best experienced with headphones"
                             },
                         style = MaterialTheme.typography.bodySmall,
                         color = if (activeMode.isEnabled) SuroColors.GoldLight else SuroColors.TextSecondary,
@@ -278,7 +278,7 @@ internal fun Suro4DAudioSheetContent(
         Spacer(modifier = Modifier.height(4.dp))
 
         Text(
-            text = "64-bit mono sub-bass crossover • Haas acoustic stage • Click-free 35ms transition",
+            text = "Headphone-tuned • Auto-pauses on phone speaker",
             style = MaterialTheme.typography.labelSmall,
             color = SuroColors.TextSecondary.copy(alpha = 0.72f),
             modifier = Modifier.align(Alignment.CenterHorizontally),

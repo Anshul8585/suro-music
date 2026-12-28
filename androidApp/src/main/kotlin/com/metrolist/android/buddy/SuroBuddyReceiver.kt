@@ -11,7 +11,7 @@ import android.content.Intent
 class SuroBuddyReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         when (intent?.action) {
-            ACTION_DISMISSED -> SuroBuddyPrefs.recordDismissed(context)
+            ACTION_DISMISSED -> { SuroBuddyPrefs.recordDismissed(context); runCatching { androidx.core.app.NotificationManagerCompat.from(context).cancel(SuroBuddyWorker.NOTIFICATION_ID) } }
             ACTION_OPENED -> SuroBuddyPrefs.recordAppOpened(context)
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,

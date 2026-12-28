@@ -23,7 +23,7 @@ object SuroPassV2Repository {
             runCatching {
                 !FirebaseFirestore
                     .getInstance()
-                    .collection("pass_orders")
+                    .collection("orders")
                     .whereEqualTo("utr", clean)
                     .limit(1)
                     .get()
@@ -78,6 +78,7 @@ object SuroPassV2Repository {
                 }
             }.getOrDefault(emptyList())
         }
+    suspend fun fetchSupportTicketsResult(): Result<List<SuroSupportTicket>> = withContext(Dispatchers.IO) { runCatching { val snap = FirebaseFirestore.getInstance().collection("support_messages").orderBy("createdAtMs", Query.Direction.DESCENDING).limit(50).get().await(); snap.documents.filter { it.getString("kind") != "feedback" }.map { doc -> SuroSupportTicket(id = doc.id, uid = doc.getString("uid").orEmpty(), email = doc.getString("email").orEmpty(), message = doc.getString("message").orEmpty(), utr = doc.getString("utr").orEmpty(), status = doc.getString("status") ?: "open", createdAtMs = doc.getLong("createdAtMs") ?: 0L) } } }
 
     suspend fun markTicketResolved(ticketId: String): Result<Unit> =
         withContext(Dispatchers.IO) {
@@ -98,7 +99,7 @@ object SuroPassV2Repository {
             runCatching {
                 val db = FirebaseFirestore.getInstance()
                 val pendingOrders =
-                    db.collection("pass_orders").whereEqualTo("status", "PENDING").get().await().size()
+                    db.collection("orders").whereEqualTo("status", "PENDING").get().await().size()
                 val openMsgs =
                     db.collection("support_messages").whereEqualTo("status", "open").get().await().size()
                 SuroOwnerAlertSummary(pendingOrdersCount = pendingOrders, openMessagesCount = openMsgs)

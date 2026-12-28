@@ -81,6 +81,8 @@ service cloud.firestore {
         && request.resource.data.amountInr is int
         && request.resource.data.amountInr > 0
         && request.resource.data.durationDays is int
+        && orderId == request.resource.data.utr
+        && !exists(/databases/$(database)/documents/orders/$(orderId))
         && isValidOrderPlan(request.resource.data);
       allow update, delete: if isAdmin();
     }

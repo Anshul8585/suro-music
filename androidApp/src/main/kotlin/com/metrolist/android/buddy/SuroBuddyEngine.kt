@@ -51,6 +51,7 @@ object SuroBuddyPrefs {
     private const val KEY_SENT_TODAY_DAY = "buddy_sent_today_day"
     private const val KEY_LAST_SONG = "buddy_last_song"
     private const val KEY_LAST_ARTIST = "buddy_last_artist"
+    private const val KEY_LAST_BROADCAST_ID = "buddy_last_broadcast_id"
     private const val MAX_HISTORY_IDS = 150
 
     @Volatile
@@ -79,6 +80,7 @@ object SuroBuddyPrefs {
         prefs(context).edit()
             .putLong(KEY_LAST_OPEN_MS, System.currentTimeMillis())
             .putInt(KEY_DISMISS_STREAK, 0)
+            .putLong(KEY_SILENT_UNTIL_MS, 0L)
             .apply()
     }
 
@@ -95,6 +97,8 @@ object SuroBuddyPrefs {
 
     fun getLastArtist(context: Context): String? =
         prefs(context).getString(KEY_LAST_ARTIST, null)?.takeIf { it.isNotBlank() }
+    fun getLastBroadcastId(context: Context): String? = prefs(context).getString(KEY_LAST_BROADCAST_ID, null)
+    fun setLastBroadcastId(context: Context, id: String) { prefs(context).edit().putString(KEY_LAST_BROADCAST_ID, id).apply() }
 
     fun getInactiveDays(context: Context, nowMs: Long = System.currentTimeMillis()): Int {
         val lastOpen = prefs(context).getLong(KEY_LAST_OPEN_MS, nowMs)
@@ -207,11 +211,7 @@ object SuroBuddyEngine {
     fun pickTestNotification(context: Context): SuroNotification {
         val now = Calendar.getInstance()
         val picked =
-            if (!isQuietHours(now)) {
-                pickNotification(context, now)
-            } else {
-                null
-            }
+            pickNotification(context, now, ignoreQuietHours = true)
         if (picked != null) return picked
         val lastSong = SuroBuddyPrefs.getLastSong(context)
         val body =
@@ -232,8 +232,9 @@ object SuroBuddyEngine {
         context: Context,
         now: Calendar = Calendar.getInstance(),
         random: Random = Random.Default,
+        ignoreQuietHours: Boolean = false,
     ): SuroNotification? {
-        if (isQuietHours(now)) return null
+        if (!ignoreQuietHours && isQuietHours(now)) return null
 
         val recentIds = SuroBuddyPrefs.getRecentSentIds(context).toSet()
         val inactiveDays = SuroBuddyPrefs.getInactiveDays(context, now.timeInMillis)

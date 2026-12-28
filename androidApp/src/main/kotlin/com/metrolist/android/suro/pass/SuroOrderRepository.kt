@@ -57,7 +57,7 @@ object SuroOrderRepository {
                     OrderSubmissionGate.ALLOWED -> Unit
                 }
 
-                val orderRef = firestore.collection(COLLECTION_ORDERS).document()
+                val orderRef = firestore.collection(COLLECTION_ORDERS).document(normalizedUtr)
                 val amount = plan.priceInr(config)
                 val durationDays = plan.durationDays(config)
                 val payload =
@@ -425,10 +425,10 @@ object SuroOrderRepository {
                     FirebaseFirestore
                         .getInstance()
                         .collection(COLLECTION_USERS)
-                        .limit(60)
+                        .limit(250)
                         .get()
                         .await()
-                snapshot.documents
+                ((if (query.contains("@")) runCatching { FirebaseFirestore.getInstance().collection(COLLECTION_USERS).whereEqualTo("email", query).get().await().documents }.getOrDefault(emptyList()) else emptyList()) + snapshot.documents).distinctBy { it.id }
                     .mapNotNull { doc ->
                         val email = doc.getString("email").orEmpty()
                         if (query.isNotEmpty() && !email.lowercase().contains(query)) return@mapNotNull null

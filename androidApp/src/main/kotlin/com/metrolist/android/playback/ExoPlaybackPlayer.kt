@@ -471,7 +471,7 @@ class ExoPlaybackPlayer(
             .setRenderersFactory(silence.renderersFactory)
             .setLoadControl(createPlaybackLoadControl(bufferForPlaybackMs, bufferForPlaybackAfterRebufferMs))
             .setAudioAttributes(playbackAudioAttributes, handleAudioFocus)
-            .setWakeMode(C.WAKE_MODE_LOCAL)
+            .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
             .apply {
                 createdPlayer = this
@@ -1132,7 +1132,7 @@ class ExoPlaybackPlayer(
                     Settings.shared.skipSilence to Settings.shared.crossfadeEnabled,
                     Settings.shared.audioNormalization to Settings.shared.loudnessLevel,
                 )
-            }.combine(AudioSpectrumMeter.hasConsumers) { _, _ -> Unit }
+            }.combine(AudioSpectrumMeter.hasConsumers) { _, _ -> Unit }.combine(com.metrolist.shared.equalizer.Suro4DAudioState.mode) { _, _ -> Unit }
                 .collect { applyAudioPreferences() }
         }
         attachPlayerListeners(exo)
@@ -2321,6 +2321,7 @@ class ExoPlaybackPlayer(
                     pitch = parameters.pitch,
                     crossfade = Settings.shared.crossfadeEnabled,
                     meterActive = AudioSpectrumMeter.hasConsumers.value,
+                    spatialActive = com.metrolist.shared.equalizer.Suro4DAudioState.isActive,
                     audioResourceAvailable = resource != null,
                     outputFailed = offloadFailed,
                 ).canOffload

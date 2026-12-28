@@ -205,9 +205,10 @@ fun SuroIntroOverlay(
     if (resolvedIntro != SuroPassIntroId.OBSIDIAN_ORBIT) {
         val isHomeNow by SuroIntroHandoffState.isHomeRouteVisible.collectAsState()
         var v3Done by remember(resolvedIntro) { mutableStateOf(false) }
+        androidx.compose.runtime.DisposableEffect(resolvedIntro, v3Done) { if (previewIntro == null && !v3Done) SuroIntroHandoffState.isIntroOverlayActive.value = true; onDispose { if (previewIntro == null) SuroIntroHandoffState.isIntroOverlayActive.value = false } }
         if (v3Done) return
         val v3Intro = if (resolvedIntro.id == "intro_pass_aurum_noir") music.suro.pass.core.SuroPassIntroId.TAAR else if (resolvedIntro.id == "intro_pass_liquid_mercury") music.suro.pass.core.SuroPassIntroId.PAARA else if (resolvedIntro.id == "intro_pass_monolith_ceramic") music.suro.pass.core.SuroPassIntroId.SYAHI else if (resolvedIntro.id == "intro_pass_raat_resham") music.suro.pass.core.SuroPassIntroId.RESHAM else if (resolvedIntro.id == "intro_pass_studio_hardware") music.suro.pass.core.SuroPassIntroId.NAAD else music.suro.pass.core.SuroPassIntroId.NAKSHATRA
-        music.suro.pass.intro.SuroIntroOverlay(introId = v3Intro, navTabSwitched = !isHomeNow, onDocked = { onDocked() }, onFinished = { if (previewIntro == null) SuroIntroSession.completed = true; v3Done = true })
+        music.suro.pass.intro.SuroIntroOverlay(introId = v3Intro, navTabSwitched = !isHomeNow, onDocked = { onDocked() }, onFinished = { if (previewIntro == null) { SuroIntroHandoffState.isIntroOverlayActive.value = false; SuroIntroSession.completed = true }; v3Done = true })
         return
     }
 

@@ -26,12 +26,12 @@ import kotlinx.coroutines.launch
             if (!isProblem) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { (1..5).forEach { s -> Text(if (s <= rating) "★" else "☆", color = if (s <= rating) SuroColors.Brass else SuroColors.TextSecondary, fontSize = 26.sp, modifier = Modifier.clickable { rating = s }) } } }
             OutlinedTextField(value = text, onValueChange = { text = it }, minLines = 3, maxLines = 5, modifier = Modifier.fillMaxWidth(), placeholder = { Text(if (isProblem) "What happened?" else "Write your feedback...") })
         } },
-        confirmButton = { TextButton(enabled = !sending && text.isNotBlank(), onClick = { sending = true; scope.launch { val res = if (isProblem) SuroFeedbackRepository.submitProblem(text) else SuroFeedbackRepository.submitFeedback(rating, text); sending = false; Toast.makeText(ctx, if (res.isSuccess) (if (isProblem) "Report sent. Thank you!" else "Feedback sent. Thank you!") else "Failed to send", Toast.LENGTH_SHORT).show(); if (res.isSuccess) SuroFeedbackController.dismiss() } }) { Text(if (sending) "Sending..." else "Submit", color = SuroColors.Brass, fontWeight = FontWeight.Bold) } },
+        confirmButton = { TextButton(enabled = !sending && text.isNotBlank(), onClick = { sending = true; scope.launch { val res = if (isProblem) SuroFeedbackRepository.submitProblem(text) else SuroFeedbackRepository.submitFeedback(rating, text); sending = false; Toast.makeText(ctx, if (res.isSuccess) (if (isProblem) "Report sent. Thank you!" else "Feedback sent. Thank you!") else (res.exceptionOrNull()?.message ?: "Failed to send"), Toast.LENGTH_SHORT).show(); if (res.isSuccess) SuroFeedbackController.dismiss() } }) { Text(if (sending) "Sending..." else "Submit", color = SuroColors.Brass, fontWeight = FontWeight.Bold) } },
         dismissButton = { TextButton(onClick = { if (!sending) SuroFeedbackController.dismiss() }) { Text("Cancel", color = SuroColors.TextSecondary) } })
 }
 @Composable fun SuroAdminFeedbackPanel() {
-    val scope = rememberCoroutineScope(); var items by remember { mutableStateOf(emptyList<SuroFeedbackItem>()) }; var loading by remember { mutableStateOf(true) }
-    fun reload() { scope.launch { loading = true; items = SuroFeedbackRepository.fetchAndPruneFeedback(); loading = false } }
+    val scope = rememberCoroutineScope(); var items by remember { mutableStateOf(emptyList<SuroFeedbackItem>()) }; var loading by remember { mutableStateOf(true) }; var errorMsg by remember { mutableStateOf<String?>(null) }
+    fun reload() { scope.launch { loading = true; SuroFeedbackRepository.fetchAndPruneFeedbackResult().onSuccess { items = it; errorMsg = null }.onFailure { errorMsg = it.message ?: "Failed to load feedback" }; loading = false } }
     LaunchedEffect(Unit) { reload() }; val unseen = items.count { !it.seen }; val seen = items.size - unseen
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = SuroColors.BgSecondary, border = BorderStroke(1.dp, SuroColors.Divider)) {
@@ -40,7 +40,7 @@ import kotlinx.coroutines.launch
                 TextButton(onClick = { reload() }) { Text("Refresh", color = SuroColors.Brass, fontWeight = FontWeight.Bold) }
             }
         }
-        if (loading) { Text("Loading feedback...", color = SuroColors.TextSecondary, fontSize = 12.sp) } else if (items.isEmpty()) { Text("No active feedback right now.", color = SuroColors.TextSecondary, fontSize = 12.sp) } else {
+        if (loading) { Text("Loading feedback...", color = SuroColors.TextSecondary, fontSize = 12.sp) } else if (errorMsg != null) { Text("Error: $errorMsg", color = SuroColors.Error, fontSize = 12.sp) } else if (items.isEmpty()) { Text("No active feedback right now.", color = SuroColors.TextSecondary, fontSize = 12.sp) } else {
             items.forEach { item -> Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = SuroColors.BgSecondary, border = BorderStroke(1.dp, if (item.seen) SuroColors.Divider else SuroColors.Brass.copy(alpha = 0.55f))) {
                 Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

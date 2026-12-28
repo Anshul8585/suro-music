@@ -32,6 +32,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun SuroAdminUpiWarningAndBroadcastPanel(currentUpiId: String) {
     val scope = rememberCoroutineScope()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     var title by remember { mutableStateOf("") }
     var body by remember { mutableStateOf("") }
     var target by remember { mutableStateOf("all") }
@@ -70,10 +71,9 @@ fun SuroAdminUpiWarningAndBroadcastPanel(currentUpiId: String) {
                     modifier = Modifier.fillMaxWidth().clickable(enabled = !sending && title.isNotBlank() && body.isNotBlank()) {
                         scope.launch {
                             sending = true
-                            val ok = SuroPassV2Repository.publishBroadcast(title, body, target).isSuccess
+                            val res = SuroPassV2Repository.publishBroadcast(title, body, target)
                             sending = false
-                            status = if (ok) "Broadcast published to ${target.uppercase()} users!" else "Failed to publish broadcast."
-                            if (ok) { title = ""; body = "" }
+                            if (res.isSuccess) { status = "Broadcast published to ${target.uppercase()} users!"; title = ""; body = ""; runCatching { com.metrolist.android.buddy.SuroBuddyWorker.checkAndDeliverBroadcast(ctx) } } else { status = "Failed: ${res.exceptionOrNull()?.message ?: "Check Firestore rules"}" }
                         }
                     },
                     shape = RoundedCornerShape(12.dp),
@@ -94,11 +94,12 @@ fun SuroAdminSupportInboxPanel() {
     val scope = rememberCoroutineScope()
     var tickets by remember { mutableStateOf<List<SuroSupportTicket>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
 
     fun reload() {
         scope.launch {
             loading = true
-            tickets = SuroPassV2Repository.fetchSupportTickets()
+            SuroPassV2Repository.fetchSupportTicketsResult().onSuccess { tickets = it; errorMsg = null }.onFailure { errorMsg = it.message ?: "Failed to load support messages" }
             loading = false
         }
     }
@@ -112,6 +113,8 @@ fun SuroAdminSupportInboxPanel() {
         }
         if (loading) {
             Text(text = "Loading support inbox...", color = SuroColors.TextSecondary, fontSize = 12.sp)
+        } else if (errorMsg != null) {
+            Text(text = "Error: $errorMsg", color = SuroColors.Error, fontSize = 12.sp)
         } else if (tickets.isEmpty()) {
             Text(text = "No support messages yet.", color = SuroColors.TextSecondary, fontSize = 12.sp)
         } else {

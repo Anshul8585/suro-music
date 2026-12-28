@@ -41,8 +41,8 @@ enum class Suro4DMode(
     OFF(
         id = "off",
         badge = "OFF",
-        title = "Pure Studio Direct",
-        subtitle = "Bit-perfect original signal with zero spatial processing",
+        title = "Original",
+        subtitle = "Clean, untouched sound just as released",
         stageTag = "Original",
         sideGain = 1.0,
         subGain = 1.0,
@@ -54,8 +54,8 @@ enum class Suro4DMode(
     STUDIO(
         id = "studio",
         badge = "4D",
-        title = "4D Studio Warmth",
-        subtitle = "Warm studio speakers in front of you • no spinning",
+        title = "4D Studio",
+        subtitle = "Warm, rich front-stage clarity • no spinning",
         stageTag = "4D • Studio",
         sideGain = 1.0,
         subGain = 1.0,
@@ -67,8 +67,8 @@ enum class Suro4DMode(
     THEATRE(
         id = "theatre",
         badge = "16D",
-        title = "16D Ultra Theatre",
-        subtitle = "Instruments orbit 360° around a front-and-centre voice",
+        title = "16D 360° Orbit",
+        subtitle = "Full 360° sound moving around your head",
         stageTag = "360° • Binaural",
         sideGain = 1.12,
         subGain = 1.12,
@@ -80,8 +80,8 @@ enum class Suro4DMode(
     LIVE(
         id = "live",
         badge = "LIVE",
-        title = "16D Live Arena",
-        subtitle = "Stadium stage, delayed big hall and punchy live kick",
+        title = "Live Concert",
+        subtitle = "Big stadium depth with punchy live bass",
         stageTag = "Arena • Live",
         sideGain = 1.18,
         subGain = 1.15,
