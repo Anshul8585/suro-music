@@ -183,7 +183,13 @@ fun SuroIntroOverlay(
 
             // 2. Hero S-Monogram + 3D Orbiting Rings (center -> Top-Left dock -> 10s hold -> 0.87s dissolve)
             val centerStart = center
-            val topLeftDock = Offset(x = 34.dp.toPx(), y = 52.dp.toPx())
+            val measuredX = com.metrolist.android.ui.SuroIntroHandoffState.dockLogoCenterXPx
+            val measuredY = com.metrolist.android.ui.SuroIntroHandoffState.dockLogoCenterYPx
+            val shiftY = com.metrolist.android.ui.SuroIntroHandoffState.topBarTranslationYPx
+            val topLeftDock = Offset(
+                x = if (measuredX > 0f) measuredX else 40.dp.toPx(),
+                y = (if (measuredY > 0f) measuredY else 56.dp.toPx()) + shiftY
+            )
             val currentPos = Offset(
                 x = centerStart.x + (topLeftDock.x - centerStart.x) * easedGlide,
                 y = centerStart.y + (topLeftDock.y - centerStart.y) * easedGlide

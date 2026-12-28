@@ -4,7 +4,7 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.SongShareLink
 
 object ShareUrls {
-    private const val MUSIC_DOMAIN = "https://music.youtube.com"
+    private const val MUSIC_DOMAIN = "https://suromusic.vercel.app"
 
     /** Link for sharing a song in the format chosen in settings. song.link has no timestamps, so those stay on YouTube Music. */
     fun song(
@@ -12,7 +12,7 @@ object ShareUrls {
         startSeconds: Long? = null,
     ): String =
         if (startSeconds == null && Settings.shared.songShareLink == SongShareLink.SONG_LINK.name) {
-            "https://song.link/y/$videoId"
+            "https://suromusic.vercel.app/watch?v=$videoId"
         } else {
             youtubeMusicSong(videoId, startSeconds)
         }
@@ -27,9 +27,9 @@ object ShareUrls {
         usePartyParam: Boolean = true,
     ): String =
         if (usePartyParam) {
-            "https://metrolist.cc/party?r=$roomCode"
+            "https://suromusic.vercel.app/party?r=$roomCode"
         } else {
-            "https://metrolist.cc/listen?code=$roomCode"
+            "https://suromusic.vercel.app/listen?code=$roomCode"
         }
 
     fun playlist(playlistId: String): String = "$MUSIC_DOMAIN/playlist?list=${playlistId.removePrefix("VL")}"

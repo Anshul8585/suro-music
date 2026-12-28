@@ -338,8 +338,8 @@ class Settings(
     }
 
     private val sleepTimerDefaultMinutes by preference(SleepTimerDefaultMinutesKey, 15)
-    private val sleepTimerDefaultFinishCurrentSong by preference(SleepTimerDefaultFinishCurrentSongKey, false)
-    private val sleepTimerDefaultFadeOut by preference(SleepTimerDefaultFadeOutKey, false)
+    private val sleepTimerDefaultFinishCurrentSong by preference(SleepTimerDefaultFinishCurrentSongKey, true)
+    private val sleepTimerDefaultFadeOut by preference(SleepTimerDefaultFadeOutKey, true)
 
     val sleepTimerDefaults: SleepTimerDefaults
         get() =
@@ -510,7 +510,7 @@ var themeMode by preference(ThemeMode.PURE_BLACK)
         get() = isCanvasEnabled || enableAnimatedCovers
 
     var audioQuality by preference("AUTO")
-    var audioNormalization by preference(false)
+    var audioNormalization by preference(true)
     var loudnessLevel by preference(LoudnessLevelKey, LoudnessLevel.BALANCED)
     var volume by preference(0.7f)
 
@@ -744,8 +744,8 @@ var themeMode by preference(ThemeMode.PURE_BLACK)
     var discordButton1Text by preference("Listen on YouTube Music")
     var discordButton1Url by preference("{song.url}")
     var discordButton2Enabled by preference(true)
-    var discordButton2Text by preference("Visit Metrolist")
-    var discordButton2Url by preference("https://github.com/MetrolistGroup/Metrolist")
+    var discordButton2Text by preference("Visit Suro Music")
+    var discordButton2Url by preference("https://github.com/Anshul8585/suro-releases")
     var discordUsername by preference("")
     var discordName by preference("")
     var discordAvatar by preference("")

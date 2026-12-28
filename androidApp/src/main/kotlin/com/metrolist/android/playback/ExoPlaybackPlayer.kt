@@ -940,6 +940,7 @@ class ExoPlaybackPlayer(
                     }
                     currentResource = currentResource?.withClientPlaybackNonce(generateClientPlaybackNonce())
                     _currentPlaybackResource.value = currentResource
+                    com.metrolist.shared.ui.player.SuroAudioFormatState.update(currentResource?.codecs, currentResource?.mimeType, currentResource?.bitrate, currentResource?.sampleRate)
                     currentInstance = instanceCounter.incrementAndGet()
                     eofInstance = currentInstance
                     lastEofInstance = 0L
@@ -1340,6 +1341,7 @@ class ExoPlaybackPlayer(
         _bufferedPosition.value = 0L
         _duration.value = 0L
         _currentPlaybackResource.value = null
+        com.metrolist.shared.ui.player.SuroAudioFormatState.clear()
         _loadError.value = null
         if (stoppedInstance > 0L) playbackReporter.onPlaybackStopped(stoppedInstance, stoppedPosition)
     }
@@ -2698,6 +2700,7 @@ class ExoPlaybackPlayer(
         nextPlaybackReporter = null
         currentResource = resource
         _currentPlaybackResource.value = resource
+        com.metrolist.shared.ui.player.SuroAudioFormatState.update(resource.codecs, resource.mimeType, resource.bitrate, resource.sampleRate)
         currentInstance = token.playerInstanceId
         playbackReporter = incomingReporter
         eofInstance = currentInstance

@@ -71,7 +71,7 @@ fun SuroCustomizeStudioSheet(
     LaunchedEffect(ui.hapticStyle) { if (hasPassAccess || ui.hapticStyle == V3Haptic.OFF) SuroCustomizationStore.applyHapticStyle(context, toSharedHaptic(ui.hapticStyle)) }
     LaunchedEffect(store) {
         store.events.collect { ev ->
-            if (ev is SuroOverlayEvent.OpenContextualUnlock || ev is SuroOverlayEvent.OpenUpgradeSheet) onRequestUnlock(SuroGatedFeature.entries.first())
+            if (ev is SuroOverlayEvent.OpenContextualUnlock || ev is SuroOverlayEvent.OpenUpgradeSheet) onRequestUnlock(SuroGatedFeature.PAID_THEMES)
         }
     }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -79,7 +79,7 @@ fun SuroCustomizeStudioSheet(
             Box(modifier = Modifier.navigationBarsPadding().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})) {
                 SuroCustomizeStudioV3(
                     store = store,
-                    onApplyAppIcon = { icon -> if (hasPassAccess || icon == V3Icon.DEFAULT) SuroCustomizationStore.applyIcon(context, toSharedIcon(icon)) else onRequestUnlock(SuroGatedFeature.entries.first()) },
+                    onApplyAppIcon = { icon -> if (hasPassAccess || icon == V3Icon.DEFAULT) SuroCustomizationStore.applyIcon(context, toSharedIcon(icon)) else onRequestUnlock(SuroGatedFeature.CUSTOM_ICONS) },
                     onDismiss = onDismiss,
                 )
             }

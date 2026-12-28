@@ -255,10 +255,10 @@ internal class AndroidQueueTransitions(
                 player.currentMediaItemIndex,
                 player.songQueue,
                 queue.repeatMode,
-                PlaybackNetworkStateStore.state.map { it.connected },
-            ) { reached, currentIndex, songs, repeatMode, connected ->
+                PlaybackNetworkStateStore.state.map { it.connected to it.isCellular },
+            ) { reached, currentIndex, songs, repeatMode, net ->
                 val upcomingIds =
-                    if (!reached || !connected) {
+                    if (!reached || !net.first) {
                         emptyList()
                     } else {
                         upcomingPreCacheSongs(
@@ -266,7 +266,7 @@ internal class AndroidQueueTransitions(
                             currentIndex = currentIndex,
                             repeatMode = repeatMode,
                             hasMore = queue.playlistPage?.hasMore == true,
-                            maxCount = PLAYBACK_FORWARD_PRE_CACHE_COUNT,
+                            maxCount = if (net.second) PLAYBACK_FORWARD_PRE_CACHE_COUNT else 5,
                         ).map { it.id }
                     }
                 ForwardPreCacheKey(
@@ -468,7 +468,7 @@ internal class AndroidQueueTransitions(
                 currentIndex = player.currentMediaItemIndex.value,
                 repeatMode = queue.repeatMode.value,
                 hasMore = queue.playlistPage?.hasMore == true,
-                maxCount = PLAYBACK_FORWARD_PRE_CACHE_COUNT,
+                maxCount = if (PlaybackNetworkStateStore.current.isCellular) PLAYBACK_FORWARD_PRE_CACHE_COUNT else 5,
             )
         if (upcoming.isEmpty()) return
         val quality =

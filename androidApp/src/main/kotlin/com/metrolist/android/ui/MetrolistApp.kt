@@ -2,6 +2,7 @@
 
 package com.metrolist.android.ui
 
+import androidx.compose.ui.layout.onGloballyPositioned
 import android.app.SearchManager
 import android.content.Context
 import android.content.Intent
@@ -1569,7 +1570,21 @@ fun MetrolistApp(
                                                             animationSpec = androidx.compose.animation.core.tween(220),
                                                             label = "suroBrandHandoffAlpha",
                                                         )
-                                                        SuroBrandLockup(modifier = Modifier.graphicsLayer { alpha = brandAlpha })
+                                                        val dockDensity = androidx.compose.ui.platform.LocalDensity.current
+                                                        SuroBrandLockup(
+                                                            modifier =
+                                                                Modifier
+                                                                    .onGloballyPositioned { coords ->
+                                                                        val pos = coords.localToRoot(androidx.compose.ui.geometry.Offset.Zero)
+                                                                        val emblemPx = with(dockDensity) { 30.dp.toPx() }
+                                                                        val gapPx = with(dockDensity) { 7.dp.toPx() }
+                                                                        SuroIntroHandoffState.dockLogoCenterXPx = pos.x + emblemPx * 0.5f
+                                                                        SuroIntroHandoffState.dockLogoCenterYPx = pos.y + coords.size.height * 0.5f - SuroIntroHandoffState.topBarTranslationYPx
+                                                                        SuroIntroHandoffState.dockWordStartXPx = pos.x + emblemPx + gapPx
+                                                                        SuroIntroHandoffState.dockLogoRadiusPx = emblemPx * 0.48f
+                                                                    }
+                                                                    .graphicsLayer { alpha = brandAlpha },
+                                                        )
                                                     } else {
                                                         AppTitleWithUpdateWarning(
                                                             title =

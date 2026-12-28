@@ -153,6 +153,13 @@ fun SuroPassHost(
         SuroCustomizationStore.evaluateDayNightShiftIfNeeded(context, snapshot.hasPassAccess)
     }
 
+    LaunchedEffect(snapshot.hasPassAccess, com.metrolist.shared.ui.theme.SuroCustomizationState.dayNightSchedule.enabled) {
+        while (snapshot.hasPassAccess && com.metrolist.shared.ui.theme.SuroCustomizationState.dayNightSchedule.enabled) {
+            SuroCustomizationStore.evaluateDayNightShiftIfNeeded(context, true)
+            delay(60_000L)
+        }
+    }
+
     LaunchedEffect(snapshot.tier, snapshot.expiryTimestampMs, snapshot.isAdmin, isIntroVisible) {
         if (!isIntroVisible && snapshot.tier == SuroPassTier.ACTIVE_PASS && !snapshot.isAdmin && snapshot.expiryTimestampMs > 0L) {
             delay(450L)
@@ -238,7 +245,7 @@ fun SuroPassHost(
         )
     }
 
-    SuroFeedbackOverlaysHost(); if (showCustomizeStudio) {
+    SuroFeedbackOverlaysHost(); SuroHtmlNoticeOverlay(); if (showCustomizeStudio) {
         SuroCustomizeStudioSheet(
             hasPassAccess = snapshot.hasPassAccess,
             userDisplayName = userDisplayName,

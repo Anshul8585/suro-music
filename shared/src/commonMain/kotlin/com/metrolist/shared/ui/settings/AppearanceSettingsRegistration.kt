@@ -11,6 +11,8 @@
 
 package com.metrolist.shared.ui.settings
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -99,7 +101,11 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
             ) { id ->
                 settings.themeMode = ThemeMode.valueOf(id)
             }
-            val appIconChoices = host.hostChoices[SettingsHostChoice.APP_ICON].orEmpty()
+            registerSuroThemesInThemeGroup(host)
+            if (host.onSuroIconSelected != null) {
+                registerUnifiedAppIconChoice(host)
+            } else {
+                val appIconChoices = host.hostChoices[SettingsHostChoice.APP_ICON].orEmpty()
             if (appIconChoices.isNotEmpty()) {
                 val selectedIconLabel =
                     host.hostChoiceLabels[SettingsHostChoice.APP_ICON]
@@ -124,6 +130,7 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     ) { host.onHostChoiceSelected(SettingsHostChoice.APP_ICON, it) }
                 }
             }
+            }
             if (host.platform == SettingsPlatform.DESKTOP) {
                 switch(
                     id = "matugen",
@@ -133,12 +140,13 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                 ) { settings.matugenTheme = it }
             }
             val matugenActive = host.platform == SettingsPlatform.DESKTOP && settings.matugenTheme
+            val materialYouAllowed by com.metrolist.shared.suro.SuroLiveConfig.materialYouAllowed.collectAsState()
             switch(
                 id = "materialYou",
                 title = stringResource(Res.string.material_you),
                 description = stringResource(Res.string.material_you_description),
                 checked = settings.materialYouEnabled,
-                enabled = !matugenActive,
+                enabled = !matugenActive && materialYouAllowed,
             ) { settings.materialYouEnabled = it }
             switch(
                 id = "uiEnhancements",
@@ -608,7 +616,7 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
         }
     }
 
-    if (SettingsPageId.FONTS in host.availablePages && (host.fontPrimaryActions.isNotEmpty() || host.fontDownloadActions.isNotEmpty())) {
+    if (SettingsPageId.FONTS in host.availablePages && (host.fontPrimaryActions.isNotEmpty() || host.fontDownloadActions.isNotEmpty() || host.onSuroFontSelected != null)) {
         page(
             id = SettingsPageId.FONTS,
             title = stringResource(Res.string.fonts),
@@ -616,6 +624,7 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
             icon = MetrolistIcons.Outlined.Tune,
             tone = SettingsTone.ORANGE,
         ) {
+            registerSuroFontsInFontsPage(host)
             if (host.fontPrimaryActions.isNotEmpty()) {
                 group("fonts", stringResource(Res.string.fonts)) {
                     host.fontPrimaryActions.forEach { item ->
@@ -630,7 +639,7 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     }
                 }
             }
-            if (host.fontDownloadActions.isNotEmpty()) {
+            if (host.fontDownloadActions.isNotEmpty() || host.onSuroFontSelected != null) {
                 group("downloads", stringResource(Res.string.app_font_downloads)) {
                     host.fontDownloadActions.forEach { item ->
                         action(

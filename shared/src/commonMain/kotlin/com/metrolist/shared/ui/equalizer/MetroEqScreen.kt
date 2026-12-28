@@ -576,7 +576,16 @@ private data class MeterReadout(
 
 @Composable
 private fun presetName(preset: EqualizerPreset): String =
-    stringResource(
+    when (preset) {
+        EqualizerPreset.BOLLYWOOD_VOCAL -> "Bollywood Vocal"
+        EqualizerPreset.LATE_NIGHT -> "Late Night Warm"
+        EqualizerPreset.AIRPODS_PRO -> "AirPods Pro"
+        EqualizerPreset.ONEPLUS_BUDS -> "OnePlus Buds"
+        EqualizerPreset.NOTHING_EAR -> "Nothing Ear"
+        EqualizerPreset.SONY_XM -> "Sony XM4/XM5"
+        EqualizerPreset.BOAT_CLEAN -> "boAt Clean"
+        EqualizerPreset.IEM_STUDIO -> "IEM Studio"
+        else -> stringResource(
         when (preset) {
             EqualizerPreset.FLAT -> Res.string.metroeq_preset_flat
             EqualizerPreset.COMMUTE -> Res.string.metroeq_preset_commute
@@ -589,8 +598,10 @@ private fun presetName(preset: EqualizerPreset): String =
             EqualizerPreset.ACOUSTIC -> Res.string.metroeq_preset_acoustic
             EqualizerPreset.LOUDNESS -> Res.string.metroeq_preset_loudness
             EqualizerPreset.V_SHAPE -> Res.string.metroeq_preset_v_shape
+            else -> Res.string.metroeq_preset_flat
         },
     )
+    }
 
 @Composable
 private fun EqualizerGraph(

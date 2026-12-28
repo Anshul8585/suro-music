@@ -41,7 +41,7 @@ import com.metrolist.shared.utils.artworkColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-val DefaultThemeColor = SuroColors.Accent
+val DefaultThemeColor: Color get() = SuroColors.Accent
 
 val LocalPlayerDarkThemeColorScheme = staticCompositionLocalOf<ColorScheme?> { null }
 
@@ -146,12 +146,34 @@ fun themeColorScheme(
 ): ColorScheme {
     val seed = if (seedColor.isOpaqueAndFinite()) seedColor else seedColor.copy(alpha = 1f).takeIf { it.isOpaqueAndFinite() }
     if (!seedFromArtwork && (seed == null || seed == DefaultThemeColor)) {
+    val activeSuro = SuroCustomizationState.activeTheme
+    if (isDark && activeSuro.id != SuroPaidThemes.ObsidianOlive.id) {
+        return activeSuro.toDarkColorScheme()
+    }
         return if (isDark) SuroDarkColorScheme else SuroLightColorScheme
     }
     val contrast = contrastLevel.takeIf { it.isFinite() }?.coerceIn(0.0, 1.0) ?: 0.0
     val style = resolvePaletteStyle(paletteStyle, seed ?: DefaultThemeColor, seedFromArtwork)
     val scheme = generatedColorScheme(seed ?: DefaultThemeColor, isDark, style, contrast)
-    if (scheme.isLegible(isDark)) return scheme
+    if (scheme.isLegible(isDark)) {
+        if (isDark) {
+            val base = SuroDarkColorScheme
+            return base.copy(
+                primary = scheme.primary,
+                onPrimary = scheme.onPrimary,
+                primaryContainer = scheme.primaryContainer,
+                onPrimaryContainer = scheme.onPrimaryContainer,
+                secondary = scheme.secondary,
+                onSecondary = scheme.onSecondary,
+                secondaryContainer = scheme.secondaryContainer,
+                onSecondaryContainer = scheme.onSecondaryContainer,
+                tertiary = scheme.tertiary,
+                onTertiary = scheme.onTertiary,
+                surfaceTint = scheme.primary,
+            )
+        }
+        return scheme
+    }
     Logger.w("Theme", "Generated $paletteStyle palette is illegible; using Suro default scheme")
     return if (isDark) SuroDarkColorScheme else SuroLightColorScheme
 }

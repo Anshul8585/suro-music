@@ -38,6 +38,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,6 +67,8 @@ internal fun Suro4DAudioSheetContent(
     val hasPassAccess by SuroPassGate.hasPassAccess.collectAsState()
     val activeTaste by SuroPassGate.activeTaste.collectAsState()
     val haptics = rememberMetrolistHaptics()
+    var abSavedMode by remember { mutableStateOf<Suro4DMode?>(null) }
+    val streamFormat by SuroAudioFormatState.label.collectAsState()
 
     Column(
         modifier =
@@ -127,9 +131,9 @@ internal fun Suro4DAudioSheetContent(
                     Text(
                         text =
                             if (activeMode.isEnabled) {
-                                "${activeMode.title} • Active"
+                                listOfNotNull("${activeMode.title} • Active", streamFormat).joinToString(" • ")
                             } else {
-                                "Best experienced with headphones"
+                                streamFormat ?: "Best experienced with headphones"
                             },
                         style = MaterialTheme.typography.bodySmall,
                         color = if (activeMode.isEnabled) SuroColors.GoldLight else SuroColors.TextSecondary,
@@ -137,7 +141,15 @@ internal fun Suro4DAudioSheetContent(
                 }
             }
 
-            Suro4DLiveBars(active = activeMode.isEnabled)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (activeMode.isEnabled || abSavedMode != null) {
+                    val comparingRaw = abSavedMode != null
+                    Box(modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (comparingRaw) SuroColors.Brass.copy(alpha = 0.25f) else SuroColors.SurfaceRaised).border(1.dp, if (comparingRaw) SuroColors.GoldLight else SuroColors.Divider, RoundedCornerShape(10.dp)).clickable { haptics.perform(HapticEvent.PRESS); val saved = abSavedMode; if (saved != null) { abSavedMode = null; Suro4DAudioState.setMode(saved) } else if (activeMode.isEnabled) { abSavedMode = activeMode; Suro4DAudioState.setMode(Suro4DMode.OFF) } }.padding(horizontal = 10.dp, vertical = 5.dp)) {
+                        Text(text = if (comparingRaw) "A/B RAW" else "A/B", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = if (comparingRaw) SuroColors.GoldLight else SuroColors.TextSecondary)
+                    }
+                }
+                Suro4DLiveBars(active = activeMode.isEnabled)
+            }
         }
 
         Spacer(modifier = Modifier.height(2.dp))
@@ -178,6 +190,7 @@ internal fun Suro4DAudioSheetContent(
                             indication = null,
                         ) {
                             haptics.perform(HapticEvent.PRESS)
+                            abSavedMode = null
                             val gatedFeature =
                                 when (mode) {
                                     Suro4DMode.OFF, Suro4DMode.STUDIO -> null

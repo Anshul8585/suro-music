@@ -201,9 +201,18 @@ object SuroCustomizationStore {
         if (!force && p.getString(KEY_LAST_AUTO_SHIFT_BUCKET, null) == bucketKey) return
 
         val presetId = schedule.activePresetIdForHour(hour24)
-        val preset = SuroVibePresets.all.firstOrNull { it.presetId == presetId } ?: return
-        applyVibePreset(context, preset, updateLauncherIcon = false)
+        val themeId = SuroVibePresets.all.firstOrNull { it.presetId == presetId }?.themeId ?: presetId
+        val theme = SuroPaidThemes.byId(themeId)
+        applyTheme(context, theme)
         p.edit().putString(KEY_LAST_AUTO_SHIFT_BUCKET, bucketKey).apply()
+        if (force && android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            val label = if (isNight) "Night" else "Day"
+            android.widget.Toast.makeText(
+                context,
+                "Auto Day / Night: $label (${theme.displayName})",
+                android.widget.Toast.LENGTH_SHORT,
+            ).show()
+        }
     }
 
     fun saveCustomVibeSlot(

@@ -1,4 +1,5 @@
 package com.metrolist.shared.suro
+
 import androidx.compose.ui.graphics.Color
 import com.metrolist.shared.ui.theme.SuroThemePalette
 import io.ktor.client.HttpClient
@@ -12,24 +13,48 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+
 data class SuroLiveAnnouncement(val id: String, val badge: String, val title: String, val body: String)
+
 object SuroLiveConfig {
     private const val LIVE_URL = "https://firestore.googleapis.com/v1/projects/suro-music-e098a/databases/(default)/documents/suro_config/live"
+
     private val _remoteThemes = MutableStateFlow<List<SuroThemePalette>>(emptyList())
     val remoteThemes = _remoteThemes.asStateFlow()
+
+    private val _hiddenThemeIds = MutableStateFlow<Set<String>>(emptySet())
+    val hiddenThemeIds = _hiddenThemeIds.asStateFlow()
+
+    private val _hiddenFontIds = MutableStateFlow<Set<String>>(emptySet())
+    val hiddenFontIds = _hiddenFontIds.asStateFlow()
+
+    private val _hiddenIconIds = MutableStateFlow<Set<String>>(emptySet())
+    val hiddenIconIds = _hiddenIconIds.asStateFlow()
+
+    private val _materialYouAllowed = MutableStateFlow(true)
+    val materialYouAllowed = _materialYouAllowed.asStateFlow()
+
     private val _announcement = MutableStateFlow<SuroLiveAnnouncement?>(null)
     val announcement = _announcement.asStateFlow()
+
     fun dismissAnnouncement() { _announcement.value = null }
+
     private fun parseHex(hex: String?, fallback: Long): Color {
         val c = hex?.trim()?.removePrefix("#") ?: return Color(fallback)
         val v = c.toLongOrNull(16) ?: return Color(fallback)
         return Color(if (c.length == 6) (0xFF000000L or v) else v)
     }
+
+    private fun parseCsvSet(raw: String): Set<String> =
+        raw.split(",").map { it.trim() }.filter { it.isNotBlank() }.toSet()
+
     suspend fun refresh() {
         runCatching {
             val raw = withTimeout(8_000L) { HttpClient().use { it.get(LIVE_URL).bodyAsText() } }
             val f = Json.parseToJsonElement(raw).jsonObject["fields"]?.jsonObject ?: return@runCatching
             fun str(k: String) = f[k]?.jsonObject?.get("stringValue")?.jsonPrimitive?.content.orEmpty()
+            fun bool(k: String, def: Boolean) = f[k]?.jsonObject?.get("booleanValue")?.jsonPrimitive?.booleanOrNull ?: def
+
             val themesRaw = str("remoteThemesJson")
             if (themesRaw.isNotBlank()) {
                 val parsed = Json.parseToJsonElement(themesRaw).jsonArray.mapNotNull { el ->
@@ -41,13 +66,45 @@ object SuroLiveConfig {
                     val raised = parseHex(o["surfaceRaised"]?.jsonPrimitive?.content, 0xFF1D2420)
                     val acc = parseHex(o["accent"]?.jsonPrimitive?.content, 0xFFC9A96E)
                     val accLt = parseHex(o["accentLight"]?.jsonPrimitive?.content, 0xFFE6D2A2)
-                    SuroThemePalette(id = id, displayName = name, tagline = o["tagline"]?.jsonPrimitive?.content ?: "Suro Live Drop", isPassOnly = o["passOnly"]?.jsonPrimitive?.booleanOrNull ?: true, bg = bg, bgSecondary = surf, surface = surf, surfaceRaised = raised, surfaceHighest = raised, surfaceGlass = surf.copy(alpha = 0.82f), accentPrimary = acc, accentLight = accLt, accentSecondary = accLt, accentSuccess = acc, textPrimary = Color(0xFFF3EFE6), textSecondary = Color(0xFFA8A399), onAccentPrimary = Color(0xFF14120E), divider = acc.copy(alpha = 0.22f))
+                    SuroThemePalette(
+                        id = id,
+                        displayName = name,
+                        tagline = o["tagline"]?.jsonPrimitive?.content ?: "Suro Live Drop",
+                        isPassOnly = o["passOnly"]?.jsonPrimitive?.booleanOrNull ?: true,
+                        bg = bg,
+                        bgSecondary = surf,
+                        surface = surf,
+                        surfaceRaised = raised,
+                        surfaceHighest = raised,
+                        surfaceGlass = surf.copy(alpha = 0.82f),
+                        accentPrimary = acc,
+                        accentLight = accLt,
+                        accentSecondary = accLt,
+                        accentSuccess = acc,
+                        textPrimary = Color(0xFFF3EFE6),
+                        textSecondary = Color(0xFFA8A399),
+                        onAccentPrimary = Color(0xFF14120E),
+                        divider = acc.copy(alpha = 0.22f),
+                    )
                 }
-                if (parsed.isNotEmpty()) _remoteThemes.value = parsed
+                _remoteThemes.value = parsed
+            } else {
+                _remoteThemes.value = emptyList()
             }
+
+            _hiddenThemeIds.value = parseCsvSet(str("hiddenThemeIdsCsv"))
+            _hiddenFontIds.value = parseCsvSet(str("hiddenFontIdsCsv"))
+            _hiddenIconIds.value = parseCsvSet(str("hiddenIconIdsCsv"))
+            _materialYouAllowed.value = bool("materialYouAllowed", true)
+
             val aId = str("announcementId"); val aTitle = str("announcementTitle")
             if (aId.isNotBlank() && aTitle.isNotBlank()) {
-                _announcement.value = SuroLiveAnnouncement(id = aId, badge = str("announcementBadge").ifBlank { "SURO LIVE ✦" }, title = aTitle, body = str("announcementBody"))
+                _announcement.value = SuroLiveAnnouncement(
+                    id = aId,
+                    badge = str("announcementBadge").ifBlank { "SURO LIVE ✦" },
+                    title = aTitle,
+                    body = str("announcementBody"),
+                )
             }
         }
     }

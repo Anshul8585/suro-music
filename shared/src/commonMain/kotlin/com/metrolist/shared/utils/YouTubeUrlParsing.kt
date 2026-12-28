@@ -37,7 +37,7 @@ fun normalizeMetrolistShareUrl(text: String): String {
 
     val host = url.host.lowercase().removeSuffix(".")
     val isMetrolistHost =
-        host == "metrolist.cc" || host.endsWith(".metrolist.cc")
+        host == "suromusic.vercel.app" || host == "metrolist.cc" || host.endsWith(".metrolist.cc")
 
     if (isMetrolistHost) {
         val path = url.encodedPath
@@ -113,7 +113,7 @@ fun extractListenTogetherRoomCode(value: String?): String? {
     if (url != null) {
         val host = url.host.lowercase().removeSuffix(".")
         val isMetrolistHost =
-            host == "metrolist.cc" || host.endsWith(".metrolist.cc")
+            host == "suromusic.vercel.app" || host == "metrolist.cc" || host.endsWith(".metrolist.cc")
 
         if (isMetrolistHost) {
             val path = url.encodedPath.trim('/')

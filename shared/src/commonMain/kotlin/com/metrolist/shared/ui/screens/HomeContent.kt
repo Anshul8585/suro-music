@@ -2,6 +2,7 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.ui.components.SuroAnnouncementBanner
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.expandVertically
@@ -251,6 +252,7 @@ fun HomeContent(
             verticalArrangement = Arrangement.spacedBy(if (isWide) 16.dp else 8.dp),
         ) {
             header?.invoke(this, horizontalShelves)
+            item(key = "suro_announcement_banner") { SuroAnnouncementBanner() }
 
             renderHomeShelves(
                 shelves = effectiveShelves,

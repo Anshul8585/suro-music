@@ -15,6 +15,9 @@ import com.metrolist.shared.model.isPodcast
 import com.metrolist.shared.model.isQuickPicksSection
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.viewmodels.HomeViewModel.HomeUiState
+import kotlin.time.Clock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 internal class HomeShelfTitles(
     val keepListening: String,
@@ -198,6 +201,25 @@ object HomeShelfBuilder {
                 }
             }
 
+            val nowInstant = Clock.System.now(); val localHour = nowInstant.toLocalDateTime(TimeZone.currentSystemDefault()).hour
+            val daylistTitle = when (localHour) {
+                in 5..10 -> "Morning Suro"
+                in 11..16 -> "Afternoon Focus"
+                in 17..21 -> "Evening Drive"
+                else -> "Late Night Suro"
+            }
+            if (isVisible("suro_daylist", daylistTitle)) {
+                val mixPool = when (localHour) {
+                    in 5..10 -> state.quickPicks + state.keepListening
+                    in 11..16 -> state.keepListening + state.forgottenFavorites + state.quickPicks
+                    in 17..21 -> state.quickPicks + state.trending + state.keepListening
+                    else -> state.forgottenFavorites + state.keepListening + state.quickPicks
+                }
+                val daylistSongs = mixPool.filterIsInstance<SongItem>().distinctBy(::canonicalHomeItemId).filterNot { canonicalHomeItemId(it) in heardInShortsIds }.shuffled(kotlin.random.Random(nowInstant.epochSeconds / 21600L)).take(12)
+                if (daylistSongs.size >= MIN_KEEP_LISTENING_ITEMS && seenShelfTitles.add(daylistTitle.lowercase())) {
+                    add(HomeShelf(key = "suro_daylist", title = daylistTitle, items = daylistSongs, style = HomeShelfStyle.CAROUSEL, headerAction = HomeShelfHeaderAction.NONE))
+                }
+            }
             if (isVisible("quick_picks", text.quickPicks)) {
                 val uniqueQuickPicks =
                     state.quickPicks

@@ -196,7 +196,7 @@ internal fun resolveMobileDeepLink(callback: String): MobileDeepLink? {
     if (!callback.startsWith("metrolist://")) {
         val host = uri?.host?.lowercase()?.removeSuffix(".")
         val isMetrolistHost =
-            uri?.protocol == URLProtocol.HTTPS && (host == "metrolist.cc" || host?.endsWith(".metrolist.cc") == true)
+            uri?.protocol == URLProtocol.HTTPS && (host == "suromusic.vercel.app" || host == "metrolist.cc" || host?.endsWith(".metrolist.cc") == true)
         return if (isMetrolistHost) {
             when (path) {
                 "listen" -> listenTogetherInvitation(uri.parameters["code"])

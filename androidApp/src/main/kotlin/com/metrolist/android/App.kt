@@ -170,7 +170,7 @@ class App :
 
     @OptIn(ExperimentalResourceApi::class)
     override fun onCreate() {
-        super.onCreate()
+        super.onCreate(); com.metrolist.shared.ui.theme.SuroCustomizationState.activeTheme
         Timber.plant(AppFailureTree())
         instance = this
         AndroidContextProvider.applicationContext = applicationContext
@@ -211,6 +211,7 @@ class App :
                             AuthManager().restorePersistedSession()
                         }
                         if (onboardingManager.isComplete) startDatabaseDependentServices()
+                        withContext(Dispatchers.IO) {
                         runCatching {
                             com.metrolist.android.config.SuroRemoteConfigFetcher.loadCached(this@App)
                             com.metrolist.android.config.SuroRemoteConfigFetcher.refreshAsync(this@App)
@@ -218,6 +219,7 @@ class App :
                         runCatching {
                             com.metrolist.android.buddy.SuroBuddyPrefs.recordAppOpened(this@App)
                             com.metrolist.android.buddy.SuroBuddyWorker.scheduleNext(this@App)
+                        }
                         }
                     },
                 )

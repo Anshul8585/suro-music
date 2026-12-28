@@ -1,5 +1,7 @@
 package com.metrolist.shared.ui.settings
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.suro.SuroGatedFeature
@@ -17,28 +19,10 @@ internal fun SettingsPageRegistryBuilder.registerSuroPassAppearanceGroup(host: S
     val activeFont = SuroCustomizationState.activeFont
     val activeIcon = SuroCustomizationState.activeIcon
     val activeBadge = SuroCustomizationState.activeBadge
-    val fontChoices = SuroPassFontId.entries.map { f -> SettingsChoice(f.id, if (f.isPassOnly && !hasPass) "${f.displayName} ✦" else f.displayName) }
-    val iconChoices = SuroPassIconId.entries.map { ic -> SettingsChoice(ic.id, if (ic.isPassOnly && !hasPass) "${ic.displayName} ✦" else ic.displayName) }
+    val hiddenFonts by com.metrolist.shared.suro.SuroLiveConfig.hiddenFontIds.collectAsState(); val fontChoices = SuroPassFontId.entries.filter { it.id !in hiddenFonts || it == activeFont }.map { f -> SettingsChoice(f.id, if (f.isPassOnly && !hasPass) "${f.displayName} ✦" else f.displayName) }
+    val hiddenIcons by com.metrolist.shared.suro.SuroLiveConfig.hiddenIconIds.collectAsState(); val iconChoices = SuroPassIconId.entries.filter { it.id !in hiddenIcons || it == activeIcon }.map { ic -> SettingsChoice(ic.id, if (ic.isPassOnly && !hasPass) "${ic.displayName} ✦" else ic.displayName) }
     val badgeChoices = SuroProfileBadgeId.entries.map { b -> SettingsChoice(b.id, if (b.isPassOnly && !hasPass) "${b.label} ✦" else b.label) }
     group("suroPass", if (hasPass) "Suro Pass ✦" else "Suro Pass") {
-        custom(id = "suroThemes", title = "Suro themes", description = "Handcrafted Suro palettes") {
-            SuroThemesSwatchControl { theme ->
-                Settings.shared.materialYouEnabled = false
-                host.onSuroThemeSelected.invoke(theme.id)
-            }
-        }; custom(id = "suroVibePresets", title = "1-tap vibe presets", description = "Apply matching theme, font, and intro together") { SuroVibePresetsControl { t, f, i -> Settings.shared.materialYouEnabled = false; host.onSuroThemeSelected.invoke(t); host.onSuroFontSelected?.invoke(f); host.onSuroIntroSelected?.invoke(i) } }
-        switch(id = "suroAutoDayNight", title = if (hasPass) "Auto Day / Night" else "Auto Day / Night ✦", description = "Gently shifts your Suro palette between day and midnight", checked = SuroCustomizationState.dayNightSchedule.enabled) { enabled ->
-            if (enabled && !SuroPassGate.requireAccess(SuroGatedFeature.AUTO_DAY_NIGHT_VIBE)) return@switch
-            host.onSuroDayNightChanged?.invoke(enabled)
-        }
-        choice(id = "suroFonts", title = "Suro fonts", description = "Curated UI typography (Lyrics stays untouched)", valueLabel = activeFont.displayName, choices = fontChoices, selectedChoiceId = activeFont.id) { id ->
-            val f = SuroPassFontId.byId(id)
-            if (f.isPassOnly && !hasPass) SuroPassGate.requestUnlock(SuroGatedFeature.CUSTOM_FONTS) else host.onSuroFontSelected?.invoke(id)
-        }
-        choice(id = "suroCollectorIcons", title = "Collector app icons", description = "Handcrafted launcher icons (applies on exit)", valueLabel = activeIcon.displayName, choices = iconChoices, selectedChoiceId = activeIcon.id) { id ->
-            val ic = SuroPassIconId.byId(id)
-            if (ic.isPassOnly && !hasPass) SuroPassGate.requestUnlock(SuroGatedFeature.CUSTOM_ICONS) else host.onSuroIconSelected?.invoke(id)
-        }
         choice(id = "suroProfileBadge", title = "Profile badge", description = "Shown on your Profile menu and Weekly Suro Receipt", valueLabel = activeBadge.label, choices = badgeChoices, selectedChoiceId = activeBadge.id) { id ->
             val b = SuroProfileBadgeId.byId(id)
             if (b.isPassOnly && !hasPass) SuroPassGate.requestUnlock(SuroGatedFeature.PROFILE_FLEX) else host.onSuroBadgeSelected?.invoke(id)
@@ -65,5 +49,85 @@ internal fun SettingsGroupRegistryBuilder.registerSuroLaunchIntroInMisc(host: Sh
     }
     action(id = "suroLaunchIntroPreview", title = "Preview launch intro", description = "Play fullscreen 60fps preview of ${activeIntro.displayName}", valueLabel = "Play") {
         host.onSuroIntroPreview?.invoke(activeIntro.id)
+    }
+}
+
+@Composable
+internal fun SettingsPageRegistryBuilder.registerSuroFontsInFontsPage(host: SharedSettingsHost) {
+    if (host.onSuroFontSelected == null) return
+    val hasPass = rememberHasSuroPassAccess()
+    val activeFont = SuroCustomizationState.activeFont
+    val hiddenFonts by com.metrolist.shared.suro.SuroLiveConfig.hiddenFontIds.collectAsState(); val fontChoices = SuroPassFontId.entries.filter { it.id !in hiddenFonts || it == activeFont }.map { f ->
+        SettingsChoice(f.id, if (f.isPassOnly && !hasPass) "${f.displayName} ✦" else f.displayName)
+    }
+    group("suroFonts", if (hasPass) "Suro Fonts ✦" else "Suro Fonts") {
+        choice(
+            id = "suroFonts",
+            title = "Suro fonts",
+            description = "Curated UI typography (Lyrics stays untouched)",
+            valueLabel = activeFont.displayName,
+            choices = fontChoices,
+            selectedChoiceId = activeFont.id,
+        ) { id ->
+            val f = SuroPassFontId.byId(id)
+            if (f.isPassOnly && !hasPass) {
+                SuroPassGate.requestUnlock(SuroGatedFeature.CUSTOM_FONTS)
+            } else {
+                host.onSuroFontSelected.invoke(id)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SettingsGroupRegistryBuilder.registerUnifiedAppIconChoice(host: SharedSettingsHost) {
+    val onIconSelected = host.onSuroIconSelected ?: return
+    val hasPass = rememberHasSuroPassAccess()
+    val activeIcon = SuroCustomizationState.activeIcon
+    val hiddenIcons by com.metrolist.shared.suro.SuroLiveConfig.hiddenIconIds.collectAsState(); val iconChoices = SuroPassIconId.entries.filter { it.id !in hiddenIcons || it == activeIcon }.map { ic ->
+        SettingsChoice(ic.id, if (ic.isPassOnly && !hasPass) "${ic.displayName} ✦" else ic.displayName)
+    }
+    choice(
+        id = "appIcon",
+        title = "App icon",
+        description = "Default & handcrafted Suro collector icons (applies on exit)",
+        valueLabel = activeIcon.displayName,
+        choices = iconChoices,
+        selectedChoiceId = activeIcon.id,
+    ) { id ->
+        val ic = SuroPassIconId.byId(id)
+        if (ic.isPassOnly && !hasPass) {
+            SuroPassGate.requestUnlock(SuroGatedFeature.CUSTOM_ICONS)
+        } else {
+            onIconSelected.invoke(id)
+        }
+    }
+}
+
+@Composable
+internal fun SettingsGroupRegistryBuilder.registerSuroThemesInThemeGroup(host: SharedSettingsHost) {
+    val onThemeSelected = host.onSuroThemeSelected ?: return
+    val hasPass = rememberHasSuroPassAccess()
+    custom(id = "suroThemes", title = "Suro themes", description = "Handcrafted Suro palettes") {
+        SuroThemesSwatchControl { theme ->
+            Settings.shared.materialYouEnabled = false
+            onThemeSelected.invoke(theme.id)
+        }
+    }
+    val dayNight = SuroCustomizationState.dayNightSchedule
+    val dayNightDesc = if (dayNight.enabled) {
+        "Active: ${SuroCustomizationState.activeTheme.displayName} • Shifts at ${dayNight.dayStartHour}:00 & ${dayNight.nightStartHour}:00"
+    } else {
+        "Auto-switches theme: Day (${dayNight.dayStartHour}:00) & Night (${dayNight.nightStartHour}:00)"
+    }
+    switch(
+        id = "suroAutoDayNight",
+        title = if (hasPass) "Auto Day / Night" else "Auto Day / Night ✦",
+        description = dayNightDesc,
+        checked = dayNight.enabled,
+    ) { enabled ->
+        if (enabled && !SuroPassGate.requireAccess(SuroGatedFeature.AUTO_DAY_NIGHT_VIBE)) return@switch
+        if (enabled) Settings.shared.materialYouEnabled = false
+        host.onSuroDayNightChanged?.invoke(enabled)
     }
 }

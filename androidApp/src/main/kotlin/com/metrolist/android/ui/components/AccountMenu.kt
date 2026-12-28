@@ -133,7 +133,7 @@ fun AccountMenu(
                             dismiss {
                                 when {
                                     isExpiringSoon -> SuroPassUiController.openUpgrade()
-                                    passSnapshot.hasPassAccess -> SuroPassUiController.openFreeVsPass()
+                                    passSnapshot.hasPassAccess -> SuroPassUiController.openCustomizeStudio()
                                     else -> SuroPassUiController.openFreeVsPass()
                                 }
                             }

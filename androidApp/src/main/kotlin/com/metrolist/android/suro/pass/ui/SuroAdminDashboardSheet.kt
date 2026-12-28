@@ -1,5 +1,7 @@
 package com.metrolist.android.suro.pass.ui
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -22,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,7 +61,7 @@ private enum class AdminTab(val label: String) {
     ORDERS("Orders"),
     USERS_KEYS("Users"),
     CONFIG_BUILD("Config"),
-    MESSAGES("Support"), FEEDBACK("Feedback"),
+    MESSAGES("Support"), FEEDBACK("Feedback"), NOTICE("Notice"), STYLE("Style"),
 }
 
 /**
@@ -136,7 +139,7 @@ fun SuroAdminDashboardSheet(
             AdminTab.ORDERS -> reloadOrders()
             AdminTab.USERS_KEYS -> reloadUsersAndKeys()
             AdminTab.CONFIG_BUILD -> Unit
-            AdminTab.MESSAGES -> Unit; AdminTab.FEEDBACK -> Unit
+            AdminTab.MESSAGES -> Unit; AdminTab.FEEDBACK -> Unit; AdminTab.NOTICE -> Unit; AdminTab.STYLE -> Unit
         }
     }
 
@@ -145,6 +148,7 @@ fun SuroAdminDashboardSheet(
             modifier =
                 Modifier
                     .fillMaxWidth()
+                    .imePadding()
                     .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -155,18 +159,30 @@ fun SuroAdminDashboardSheet(
                 onClose = onDismiss,
             )
 
-            // 3 Suro-native tabs
+            // 4 clean grouped tabs + contextual sub-switcher
+            val adminGroup = when (activeTab) {
+                AdminTab.ORDERS, AdminTab.USERS_KEYS -> 0
+                AdminTab.MESSAGES, AdminTab.FEEDBACK -> 1
+                AdminTab.STYLE, AdminTab.NOTICE -> 2
+                AdminTab.CONFIG_BUILD -> 3
+            }
+            val groupMeta = listOf(
+                "Sales" to AdminTab.ORDERS,
+                "Inbox" to AdminTab.MESSAGES,
+                "Live" to AdminTab.STYLE,
+                "Config" to AdminTab.CONFIG_BUILD,
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                AdminTab.entries.forEach { tab ->
-                    val selected = activeTab == tab
+                groupMeta.forEachIndexed { idx, (label, defaultTab) ->
+                    val selected = adminGroup == idx
                     val interaction = remember { MutableInteractionSource() }
                     val bg by animateColorAsState(
                         targetValue = if (selected) SuroColors.SurfaceHighest else SuroColors.Surface,
                         animationSpec = SuroPassMotion.colorSpec(),
-                        label = "adminTabBg",
+                        label = "adminGroupBg_$idx",
                     )
                     Surface(
                         modifier =
@@ -175,28 +191,67 @@ fun SuroAdminDashboardSheet(
                                 .suroPressScale(interaction)
                                 .clip(RoundedCornerShape(14.dp))
                                 .clickable(interactionSource = interaction, indication = null) {
-                                    activeTab = tab
+                                    if (!selected) activeTab = defaultTab
                                 },
                         shape = RoundedCornerShape(14.dp),
                         color = bg,
                         border = BorderStroke(1.dp, if (selected) SuroColors.Brass else SuroColors.Divider.copy(alpha = 0.6f)),
                     ) {
                         Box(
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 9.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = tab.label,
+                                text = label,
                                 color = if (selected) SuroColors.GoldLight else SuroColors.TextSecondary,
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                maxLines = 1,
+                                softWrap = false,
                             )
                         }
                     }
                 }
             }
-
+            val subTabs = when (adminGroup) {
+                0 -> listOf(AdminTab.ORDERS, AdminTab.USERS_KEYS)
+                1 -> listOf(AdminTab.MESSAGES, AdminTab.FEEDBACK)
+                2 -> listOf(AdminTab.STYLE, AdminTab.NOTICE)
+                else -> emptyList()
+            }
+            if (subTabs.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    subTabs.forEach { tab ->
+                        val selected = activeTab == tab
+                        Surface(
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { activeTab = tab },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (selected) SuroColors.Accent.copy(alpha = 0.16f) else SuroColors.Surface.copy(alpha = 0.6f),
+                            border = BorderStroke(1.dp, if (selected) SuroColors.Accent else SuroColors.Divider.copy(alpha = 0.4f)),
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(vertical = 7.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = tab.label,
+                                    color = if (selected) SuroColors.GoldLight else SuroColors.TextSecondary,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
             val lastCrashLog = remember { com.metrolist.android.suro.pass.SuroCrashRecorder.readLastCrash(context) }; if (lastCrashLog != null) { Surface(modifier = Modifier.fillMaxWidth().clickable { (context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)?.setPrimaryClip(ClipData.newPlainText("suro_crash", lastCrashLog)); feedbackMessage = "Last crash log copied to clipboard ✓" }, shape = RoundedCornerShape(14.dp), color = SuroColors.SurfaceRaised, border = BorderStroke(1.dp, SuroColors.Brass)) { Text(text = "⚠ Crash log captured — tap to copy stacktrace", color = SuroColors.GoldLight, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) } }; if (feedbackMessage != null) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -651,7 +706,7 @@ fun SuroAdminDashboardSheet(
                     }
                 }
 
-                AdminTab.MESSAGES -> { SuroAdminSupportInboxPanel() }; AdminTab.FEEDBACK -> { SuroAdminFeedbackPanel() }
+                AdminTab.MESSAGES -> { SuroAdminSupportInboxPanel() }; AdminTab.FEEDBACK -> { SuroAdminFeedbackPanel() }; AdminTab.NOTICE -> { SuroAdminNoticePanel() }; AdminTab.STYLE -> { SuroAdminStylePanel() }
                 AdminTab.CONFIG_BUILD -> {
                     SuroAdminUpiWarningAndBroadcastPanel(currentUpiId = upiId)
                     Text(

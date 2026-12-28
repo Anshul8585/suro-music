@@ -183,6 +183,10 @@ private fun DrawScope.draw3DRingHalf(
  *    then unmounts completely.
  */
 object SuroIntroHandoffState {
+    var dockLogoCenterXPx: Float = -1f
+    var dockLogoCenterYPx: Float = -1f
+    var dockWordStartXPx: Float = -1f
+    var dockLogoRadiusPx: Float = -1f
     val isIntroOverlayActive = kotlinx.coroutines.flow.MutableStateFlow(false)
     val isHomeRouteVisible = kotlinx.coroutines.flow.MutableStateFlow(true)
     @Volatile var topBarTranslationYPx: Float = 0f
@@ -350,10 +354,10 @@ fun SuroIntroOverlay(
     val homeDocked = onboardingComplete && morphDone
     val homeShiftY = if (homeDocked) SuroIntroHandoffState.topBarTranslationYPx else 0f
     val homeAlpha = if (homeDocked) SuroIntroHandoffState.topBarAlpha.coerceIn(0f, 1f) else 1f
-    val dockLogoXPx = with(density) { 40.dp.toPx() }
-    val dockLogoYPx = statusTopPx + with(density) { 28.dp.toPx() } + homeShiftY
-    val dockWordStartPx = with(density) { 62.dp.toPx() }
-    val dockLogoRadiusPx = with(density) { 14.4.dp.toPx() }
+    val dockLogoXPx = if (SuroIntroHandoffState.dockLogoCenterXPx > 0f) SuroIntroHandoffState.dockLogoCenterXPx else with(density) { 40.dp.toPx() }
+    val dockLogoYPx = (if (SuroIntroHandoffState.dockLogoCenterYPx > 0f) SuroIntroHandoffState.dockLogoCenterYPx else statusTopPx + with(density) { 28.dp.toPx() }) + homeShiftY
+    val dockWordStartPx = if (SuroIntroHandoffState.dockWordStartXPx > 0f) SuroIntroHandoffState.dockWordStartXPx else with(density) { 62.dp.toPx() }
+    val dockLogoRadiusPx = if (SuroIntroHandoffState.dockLogoRadiusPx > 0f) SuroIntroHandoffState.dockLogoRadiusPx else with(density) { 14.4.dp.toPx() }
 
     val p = clampF(tIntro / 3.05f)
     val m = easeInOutCubic(morphT)

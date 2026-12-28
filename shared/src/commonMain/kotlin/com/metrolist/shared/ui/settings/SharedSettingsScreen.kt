@@ -208,7 +208,12 @@ internal fun SharedSettingsRegistryScreen(
         if (registry[pageId] == null) return
         val passGateFeature =
             when (pageId) {
-                SettingsPageId.APPEARANCE -> com.metrolist.shared.suro.SuroGatedFeature.SETTINGS_APPEARANCE
+                SettingsPageId.APPEARANCE,
+                SettingsPageId.APPEARANCE_NAVIGATION,
+                SettingsPageId.FONTS,
+                SettingsPageId.PLAYER_STYLE,
+                SettingsPageId.PLAYER_ARTWORK,
+                SettingsPageId.MINI_PLAYER_STYLE -> com.metrolist.shared.suro.SuroGatedFeature.SETTINGS_APPEARANCE
                 SettingsPageId.ANDROID_AUTO -> com.metrolist.shared.suro.SuroGatedFeature.SETTINGS_ANDROID_AUTO
                 SettingsPageId.CAR_LIGHTS -> com.metrolist.shared.suro.SuroGatedFeature.INTEGRATION_CAR_LIGHTS
                 SettingsPageId.REMOTE_API -> com.metrolist.shared.suro.SuroGatedFeature.INTEGRATION_REMOTE_API
@@ -247,7 +252,7 @@ internal fun SharedSettingsRegistryScreen(
     ) {
         val previousPageId = pageStack.dropLast(1).lastOrNull()?.let { runCatching { SettingsPageId.valueOf(it) }.getOrNull() }
         if (expanded) {
-            val detailPageId = selectedPageId ?: registry.pages.firstOrNull { !it.custom }?.id
+            val detailPageId = selectedPageId ?: registry.pages.firstOrNull { !it.custom && (com.metrolist.shared.suro.SuroPassGate.hasPassAccess.value || it.id != SettingsPageId.APPEARANCE) }?.id
             AdaptivePanes(
                 modifier =
                     Modifier
