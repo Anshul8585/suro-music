@@ -1,6 +1,7 @@
 package com.metrolist.android.suro.pass
 
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.AggregateSource
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
@@ -99,9 +100,9 @@ object SuroPassV2Repository {
             runCatching {
                 val db = FirebaseFirestore.getInstance()
                 val pendingOrders =
-                    db.collection("orders").whereEqualTo("status", "PENDING").get().await().size()
+                    db.collection("orders").whereEqualTo("status", "PENDING").count().get(AggregateSource.SERVER).await().count.toInt()
                 val openMsgs =
-                    db.collection("support_messages").whereEqualTo("status", "open").get().await().size()
+                    db.collection("support_messages").whereEqualTo("status", "open").count().get(AggregateSource.SERVER).await().count.toInt()
                 SuroOwnerAlertSummary(pendingOrdersCount = pendingOrders, openMessagesCount = openMsgs)
             }.getOrDefault(SuroOwnerAlertSummary())
         }

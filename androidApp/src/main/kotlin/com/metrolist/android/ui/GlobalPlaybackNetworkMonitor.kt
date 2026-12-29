@@ -24,7 +24,12 @@ class GlobalPlaybackNetworkMonitor(
     private val callback =
         object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
-                if (state.network != network) httpProxy = null
+                if (state.network != null && state.network != network) {
+                    httpProxy = null
+                    runCatching { com.metrolist.shared.network.sharedOkHttpClient.connectionPool.evictAll() }
+                } else if (state.network != network) {
+                    httpProxy = null
+                }
                 state.available(network)
             }
 

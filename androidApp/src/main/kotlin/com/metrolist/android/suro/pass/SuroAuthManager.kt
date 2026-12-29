@@ -178,6 +178,8 @@ object SuroAuthManager {
     fun signOut(context: Context) {
         if (!isFirebaseAvailable(context)) return
         runCatching { FirebaseAuth.getInstance().signOut() }
+        runCatching { SuroPassLocalCache(context).clearSnapshot() }
+        runCatching { SuroCustomizationStore.resetToDefault(context) }
     }
 
     fun resolveWebClientId(context: Context): String? {

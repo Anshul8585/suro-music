@@ -209,11 +209,21 @@ fun SuroHtmlNoticeOverlay() {
                                 setBackgroundColor(AndroidColor.TRANSPARENT)
                                 settings.javaScriptEnabled = true
                                 settings.domStorageEnabled = true
+                                settings.allowFileAccess = false
+                                settings.allowContentAccess = false
+                                settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
                                 settings.loadWithOverviewMode = true
                                 settings.useWideViewPort = true
                                 isVerticalScrollBarEnabled = false
                                 isHorizontalScrollBarEnabled = false
                                 webViewClient = object : WebViewClient() {
+                                    override fun shouldOverrideUrlLoading(view: WebView?, request: android.webkit.WebResourceRequest?): Boolean {
+                                        val uri = request?.url ?: return true
+                                        if (uri.scheme.equals("https", ignoreCase = true)) {
+                                            runCatching { view?.context?.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri)) }
+                                        }
+                                        return true
+                                    }
                                     override fun onPageFinished(view: WebView?, url: String?) {
                                         pageReady = true
                                     }

@@ -7,6 +7,14 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asImageBitmap
+import com.metrolist.android.suro.pass.SuroQrGenerator
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.metrolist.android.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -54,7 +63,7 @@ import music.suro.pass.core.suroPressScale
  * Features:
  * - Top bar ("←" + "About Suro")
  * - Hero card with glowing S monogram halo, "Suro Music", "v14.1.7 • Handcrafted Indie Audio", manifesto
- * - 2x2 Bento Grid (Community @suro.labs, Official Web app.suro.music, Release Notes, Fair Privacy)
+ * - 2x2 Bento Grid (Community @suro.labs, Official Web suromusic.vercel.app, Release Notes, Fair Privacy)
  * - Support the Indie Dev (UPI TIP ✦) card with ₹29 Chai / ₹49 Coffee / ₹99 Studio pills,
  *   animated laser-beam QR frame, Copy UPI, and Save QR
  */
@@ -62,6 +71,10 @@ import music.suro.pass.core.suroPressScale
 fun AboutScreen(
     appVersion: String = "v14.1.7",
     tipUpiId: String = "surolabs@upi",
+    tipPayeeName: String = "Suro Indie Dev",
+    appIconRes: Int = R.drawable.ic_launcher_foreground,
+    appIconBgRes: Int? = null,
+    appIconScale: Float = 1.5f,
     onBack: () -> Unit,
     onOpenCommunity: () -> Unit,
     onOpenWebsite: () -> Unit,
@@ -138,17 +151,28 @@ fun AboutScreen(
         ) {
             Box(
                 modifier = Modifier
-                    .size(64.dp)
+                    .size(68.dp)
                     .clip(CircleShape)
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(SuroLuxuryColors.Champagne, SuroLuxuryColors.WarmBrass)
-                        )
-                    )
+                    .background(SuroLuxuryColors.Void)
                     .suroBrassHairlineBorder(CircleShape, width = 1.2.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text("S", color = SuroLuxuryColors.Void, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                Image(
+                appIconBgRes?.let { bgRes ->
+                    Image(
+                        painter = painterResource(id = bgRes),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                Image(
+                    painter = painterResource(id = appIconRes),
+                    contentDescription = "Suro Music",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().scale(appIconScale)
+                )
+                )
             }
             Spacer(modifier = Modifier.height(12.dp))
             Text(
@@ -189,7 +213,7 @@ fun AboutScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             AboutBentoTile("Community", SuroPassPricing.SUPPORT_HANDLE, onOpenCommunity, Modifier.weight(1f))
-            AboutBentoTile("Official Web", "app.suro.music", onOpenWebsite, Modifier.weight(1f))
+            AboutBentoTile("Official Web", "suromusic.vercel.app", onOpenWebsite, Modifier.weight(1f))
         }
         Spacer(modifier = Modifier.height(10.dp))
         Row(
@@ -280,33 +304,32 @@ fun AboutScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // QR frame with scanning beam
+                // Real scannable UPI QR
+                val qrBitmap = remember(tipUpiId, tipPayeeName, selectedTipAmount) {
+                    runCatching {
+                        SuroQrGenerator.generateUpiQrBitmap(
+                            upiId = tipUpiId,
+                            payeeName = tipPayeeName,
+                            amountInr = selectedTipAmount,
+                            pixelSize = 512,
+                        ).asImageBitmap()
+                    }.getOrNull()
+                }
                 Box(
                     modifier = Modifier
-                        .size(82.dp)
+                        .size(104.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(SuroLuxuryColors.BoneWhite)
-                        .padding(6.dp)
+                        .background(Color.White)
+                        .padding(4.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val step = size.width / 7f
-                        for (r in 0 until 7) {
-                            for (c in 0 until 7) {
-                                if ((r < 2 && c < 2) || (r < 2 && c > 4) || (r > 4 && c < 2) || ((r * 3 + c * 5) % 2 == 0)) {
-                                    drawRect(
-                                        color = SuroLuxuryColors.Void,
-                                        topLeft = Offset(c * step + 1f, r * step + 1f),
-                                        size = androidx.compose.ui.geometry.Size(step - 2f, step - 2f)
-                                    )
-                                }
-                            }
-                        }
-                        val y = size.height * beamY
-                        drawLine(
-                            color = SuroLuxuryColors.WarmBrass,
-                            start = Offset(0f, y),
-                            end = Offset(size.width, y),
-                            strokeWidth = 2.dp.toPx()
+                    if (qrBitmap != null) {
+                        Image(
+                            bitmap = qrBitmap,
+                            contentDescription = "UPI Tip QR",
+                            contentScale = ContentScale.Fit,
+                            filterQuality = FilterQuality.None,
+                            modifier = Modifier.fillMaxSize()
                         )
                     }
                 }

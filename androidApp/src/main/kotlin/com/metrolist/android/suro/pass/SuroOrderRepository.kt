@@ -91,6 +91,10 @@ object SuroOrderRepository {
                     ),
                 )
             }.getOrElse { error ->
+                val existing = runCatching { FirebaseFirestore.getInstance().collection(COLLECTION_ORDERS).document(normalizedUtr).get().await() }.getOrNull()
+                if (existing != null && existing.exists() && existing.getString("uid") == user.uid) {
+                    return@withContext SuroOrderSubmitResult.Submitted(parseOrder(existing))
+                }
                 SuroOrderSubmitResult.Failure(
                     error.localizedMessage?.takeIf { it.isNotBlank() } ?: "Could not submit order. Please try again.",
                 )
@@ -120,15 +124,18 @@ object SuroOrderRepository {
                     .runTransaction { tx ->
                         val keySnap = tx.get(keyRef)
                         if (!keySnap.exists()) {
+                            if (++keyFailCount >= 5) { keyLockUntilMs = System.currentTimeMillis() + 300_000L; keyFailCount = 0 }
                             return@runTransaction SuroPassKeyResult.InvalidKey("Pass Key not found.")
                         }
                         val active = keySnap.getBoolean("active") ?: false
                         val redeemedBy = keySnap.getString("redeemedBy").orEmpty()
                         val keyExpiresAtMs = keySnap.getLong("expiresAtMs") ?: 0L
                         if (!active || redeemedBy.isNotBlank()) {
+                            if (++keyFailCount >= 5) { keyLockUntilMs = System.currentTimeMillis() + 300_000L; keyFailCount = 0 }
                             return@runTransaction SuroPassKeyResult.InvalidKey("This Pass Key has already been used.")
                         }
                         if (keyExpiresAtMs in 1..nowMs) {
+                            if (++keyFailCount >= 5) { keyLockUntilMs = System.currentTimeMillis() + 300_000L; keyFailCount = 0 }
                             return@runTransaction SuroPassKeyResult.InvalidKey("This Pass Key has expired.")
                         }
                         val durationDays = (keySnap.getLong("durationDays") ?: SuroPassConfig.DEFAULT_MONTHLY_DAYS.toLong()).toInt()
@@ -190,6 +197,7 @@ object SuroOrderRepository {
                     .getInstance()
                     .collection(COLLECTION_ORDERS)
                     .whereEqualTo("status", SuroOrderStatus.PENDING.name)
+                    .limit(50)
                     .get()
                     .await()
                     .documents
@@ -672,6 +680,7 @@ object SuroOrderRepository {
         firestore
             .collection(COLLECTION_ORDERS)
             .whereEqualTo("uid", uid)
+            .limit(25)
             .get()
             .await()
             .documents

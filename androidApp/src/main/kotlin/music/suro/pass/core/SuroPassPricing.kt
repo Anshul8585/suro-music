@@ -46,7 +46,7 @@ object SuroPassPricing {
     @Volatile var UPI_ID: String = "suromusic@upi"
     @Volatile var UPI_MERCHANT_NAME: String = "Suro Music"
     const val SUPPORT_HANDLE: String = "@suro.labs"
-    const val WEBSITE_URL: String = "https://app.suro.music"
+    const val WEBSITE_URL: String = "https://suromusic.vercel.app"
 
     /** A1–A5 vinyl tracklist shown on Tab 04 (SuroUpgradeSheet). */
     val vinylTracklistPerks: List<Pair<String, String>> = listOf(

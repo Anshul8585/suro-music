@@ -37,6 +37,12 @@ object SuroLiveConfig {
     private val _announcement = MutableStateFlow<SuroLiveAnnouncement?>(null)
     val announcement = _announcement.asStateFlow()
 
+    private val _releaseNotesTitle = MutableStateFlow("")
+    val releaseNotesTitle = _releaseNotesTitle.asStateFlow()
+
+    private val _releaseNotesBody = MutableStateFlow("")
+    val releaseNotesBody = _releaseNotesBody.asStateFlow()
+
     fun dismissAnnouncement() { _announcement.value = null }
 
     private fun parseHex(hex: String?, fallback: Long): Color {
@@ -96,6 +102,8 @@ object SuroLiveConfig {
             _hiddenFontIds.value = parseCsvSet(str("hiddenFontIdsCsv"))
             _hiddenIconIds.value = parseCsvSet(str("hiddenIconIdsCsv"))
             _materialYouAllowed.value = bool("materialYouAllowed", true)
+            _releaseNotesTitle.value = str("releaseNotesTitle")
+            _releaseNotesBody.value = str("releaseNotesBody")
 
             val aId = str("announcementId"); val aTitle = str("announcementTitle")
             if (aId.isNotBlank() && aTitle.isNotBlank()) {

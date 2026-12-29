@@ -4,7 +4,6 @@
 
 # Keep real class and method names so user-submitted crash reports are readable
 # without the private R8 mapping. Shrinking and optimization stay enabled.
--dontobfuscate
 
 # Ktor's optional IntelliJ debugger detector references desktop-only JMX APIs.
 -dontwarn java.lang.management.ManagementFactory
@@ -30,4 +29,11 @@
 # PrivilegedInstaller reaches Shizuku's private newProcess through reflection.
 -keepclassmembers class rikka.shizuku.Shizuku {
     private static rikka.shizuku.ShizukuRemoteProcess newProcess(java.lang.String[], java.lang.String[], java.lang.String);
+}
+
+# Strip verbose/debug/info logs in release builds to prevent Logcat PII leaks.
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
 }

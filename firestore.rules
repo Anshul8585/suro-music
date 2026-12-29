@@ -10,7 +10,7 @@ service cloud.firestore {
     function isAdmin() {
       return isSignedIn()
         && request.auth.token.email != null
-      && request.auth.token.email_verified == true
+        && request.auth.token.email_verified == true
         && request.auth.token.email.lower() == 'arlegend887@gmail.com';
     }
 
@@ -31,17 +31,22 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/pass_keys/$(request.resource.data.redeemedPassKey)).data.redeemedBy == uid;
     }
 
-    // Remote Suro Pass config: authenticated read, Admin-only write.
+    // Remote Suro Pass config: public read, Admin-only write.
     match /suro_config/{docId} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
     // User entitlement docs: owner can read own doc, cannot self-grant ACTIVE_PASS or extend expiry
-    // (except atomically alongside a verified single-use Pass Key redemption).
+    // (except atomically alongside a verified single-use Pass Key redemption, with protected fields locked).
     match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();
-      allow create: if isAdmin() || isValidPassKeyRedemption(uid) || (
+      allow create: if isAdmin() || (
+        isValidPassKeyRedemption(uid)
+        && !('cooldownUntilMs' in request.resource.data)
+        && !('memberNumber' in request.resource.data)
+        && !('streakMonths' in request.resource.data)
+      ) || (
         isOwner(uid)
         && !('passExpiresAtMs' in request.resource.data)
         && !('tier' in request.resource.data && request.resource.data.tier == 'ACTIVE_PASS')
@@ -50,7 +55,12 @@ service cloud.firestore {
         && !('streakMonths' in request.resource.data)
         && (!('trialExpiresAtMs' in request.resource.data) || request.resource.data.trialExpiresAtMs <= maxTrialMs())
       );
-      allow update: if isAdmin() || isValidPassKeyRedemption(uid) || (
+      allow update: if isAdmin() || (
+        isValidPassKeyRedemption(uid)
+        && request.resource.data.get('cooldownUntilMs', 0) == resource.data.get('cooldownUntilMs', 0)
+        && request.resource.data.get('memberNumber', 0) == resource.data.get('memberNumber', 0)
+        && request.resource.data.get('streakMonths', 0) == resource.data.get('streakMonths', 0)
+      ) || (
         isOwner(uid)
         && request.resource.data.get('passExpiresAtMs', 0) == resource.data.get('passExpiresAtMs', 0)
         && request.resource.data.get('tier', 'FREE') == resource.data.get('tier', 'FREE')
@@ -59,7 +69,7 @@ service cloud.firestore {
         && request.resource.data.get('streakMonths', 0) == resource.data.get('streakMonths', 0)
         && (
           // Allow 1-time trial claim only if trialClaimed was not already true.
-        (request.resource.data.get('trialClaimed',false)==resource.data.get('trialClaimed',false) && request.resource.data.get('trialExpiresAtMs',0)==resource.data.get('trialExpiresAtMs',0)) || (resource.data.get('trialClaimed',false)==false && request.resource.data.get('trialExpiresAtMs',0)<=maxTrialMs())
+          (request.resource.data.get('trialClaimed',false)==resource.data.get('trialClaimed',false) && request.resource.data.get('trialExpiresAtMs',0)==resource.data.get('trialExpiresAtMs',0)) || (resource.data.get('trialClaimed',false)==false && request.resource.data.get('trialExpiresAtMs',0)<=maxTrialMs())
         )
       );
       allow delete: if isAdmin();
@@ -83,7 +93,9 @@ service cloud.firestore {
         && request.resource.data.durationDays is int
         && orderId == request.resource.data.utr
         && !exists(/databases/$(database)/documents/orders/$(orderId))
-        && isValidOrderPlan(request.resource.data);
+        && isValidOrderPlan(request.resource.data)
+        && request.resource.data.keys().size() <= 14
+        && (!('email' in request.resource.data) || (request.resource.data.email is string && request.resource.data.email.size() <= 120));
       allow update, delete: if isAdmin();
     }
 
@@ -121,6 +133,7 @@ service cloud.firestore {
         && request.resource.data.active == false
         && request.resource.data.redeemedBy == request.auth.uid
         && request.resource.data.durationDays == resource.data.durationDays
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active', 'redeemedBy', 'redeemedAtMs', 'redeemedByEmail', 'redeemedAt'])
       );
     }
 
@@ -131,12 +144,18 @@ service cloud.firestore {
       allow write: if isOwner(uid) || isAdmin();
     }
 
-    // Problem reports & feedback (signed-in + guest create; Admin-only read/update/delete).
+    // Problem reports & feedback (signed-in only + strict schema/size caps; Admin-only read/update/delete).
     match /support_messages/{docId} {
-      allow create: if request.resource.data.message is string
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'kind', 'message', 'utr', 'status', 'rating', 'seen', 'seenAtMs', 'createdAtMs'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.message is string
         && request.resource.data.message.size() >= 2
         && request.resource.data.message.size() <= 1500
-        && (!('kind' in request.resource.data) || request.resource.data.kind in ['problem', 'feedback', 'support']);
+        && (!('email' in request.resource.data) || (request.resource.data.email is string && request.resource.data.email.size() <= 120))
+        && (!('utr' in request.resource.data) || (request.resource.data.utr is string && request.resource.data.utr.size() <= 20))
+        && (!('kind' in request.resource.data) || request.resource.data.kind in ['problem', 'feedback', 'support'])
+        && (!('status' in request.resource.data) || request.resource.data.status == 'open');
       allow read, update, delete: if isAdmin();
     }
 

@@ -395,7 +395,7 @@ android {
         }
 
         jniLibs {
-            useLegacyPackaging = true
+            useLegacyPackaging = false
             keepDebugSymbols +=
                 setOf(
                     "**/libandroidx.graphics.path.so",

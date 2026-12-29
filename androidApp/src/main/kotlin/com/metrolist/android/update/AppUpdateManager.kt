@@ -322,6 +322,8 @@ object AppUpdateManager {
                     val allReleases =
                         client.newCall(request).execute().use { response ->
                             check(response.isSuccessful) { "GitHub returned ${response.code}" }
+                    val ct = response.header("Content-Type").orEmpty().lowercase()
+                    check(!ct.startsWith("text/") && !ct.contains("html")) { "Blocked captive-portal response ($ct)" }
                             json.decodeFromString<List<GitHubRelease>>(checkNotNull(response.body).string())
                         }
                     val includeTestUpdates = Settings.shared.receiveTestUpdates
@@ -396,6 +398,8 @@ object AppUpdateManager {
             .execute()
             .use { response ->
                 check(response.isSuccessful) { "GitHub returned ${response.code}" }
+                    val ct = response.header("Content-Type").orEmpty().lowercase()
+                    check(!ct.startsWith("text/") && !ct.contains("html")) { "Blocked captive-portal response ($ct)" }
                 json.decodeFromString<GitHubRelease>(checkNotNull(response.body).string())
             }.takeIf(GitHubRelease::isNightly)
     }
@@ -438,6 +442,8 @@ object AppUpdateManager {
                 val call = client.newCall(request).also { activeDownload = it }
                 call.execute().use { response ->
                     check(response.isSuccessful) { "Download returned ${response.code}" }
+                    val ct = response.header("Content-Type").orEmpty().lowercase()
+                    check(!ct.startsWith("text/") && !ct.contains("html")) { "Blocked captive-portal response ($ct)" }
                     val body = checkNotNull(response.body)
                     val responseLength = body.contentLength()
                     if (responseLength >= 0 && responseLength != asset.size) {
@@ -452,6 +458,8 @@ object AppUpdateManager {
                             while (true) {
                                 val count = input.read(buffer)
                                 if (count < 0) break
+                                if (downloaded == 0L && count >= 1) check(buffer[0] == 0x50.toByte()) { "Invalid APK header" }
+                                if (downloaded == 0L && count >= 2) check(buffer[1] == 0x4B.toByte()) { "Invalid APK header" }
                                 if (downloaded + count > asset.size) packageMismatch = true
                                 check(downloaded + count <= asset.size && downloaded + count <= MAX_APK_BYTES) {
                                     "Update exceeded the expected size"

@@ -56,6 +56,8 @@ internal fun SuroAdminStylePanel() {
     var hiddenFonts by remember { mutableStateOf<Set<String>>(emptySet()) }
     var hiddenIcons by remember { mutableStateOf<Set<String>>(emptySet()) }
     var remoteThemesJson by remember { mutableStateOf("[]") }
+    var releaseNotesTitle by remember { mutableStateOf("") }
+    var releaseNotesBody by remember { mutableStateOf("") }
 
     // Quick-add custom theme fields
     var newId by remember { mutableStateOf("") }
@@ -80,6 +82,8 @@ internal fun SuroAdminStylePanel() {
                 hiddenFonts = snap.getString("hiddenFontIdsCsv").orEmpty().split(",").map { it.trim() }.filter { it.isNotBlank() }.toSet()
                 hiddenIcons = snap.getString("hiddenIconIdsCsv").orEmpty().split(",").map { it.trim() }.filter { it.isNotBlank() }.toSet()
                 remoteThemesJson = snap.getString("remoteThemesJson").orEmpty().ifBlank { "[]" }
+                releaseNotesTitle = snap.getString("releaseNotesTitle").orEmpty()
+                releaseNotesBody = snap.getString("releaseNotesBody").orEmpty()
             }
         }
         loading = false
@@ -218,6 +222,35 @@ internal fun SuroAdminStylePanel() {
             }
         }
 
+        // Release Notes / What's New (shown in About Suro)
+        Surface(
+            color = SuroColors.Surface,
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text("RELEASE NOTES (ABOUT SURO)", color = SuroColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp)
+                androidx.compose.material3.OutlinedTextField(
+                    value = releaseNotesTitle,
+                    onValueChange = { releaseNotesTitle = it },
+                    label = { Text("Title (e.g. What's New in v14.2.1)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                androidx.compose.material3.OutlinedTextField(
+                    value = releaseNotesBody,
+                    onValueChange = { releaseNotesBody = it },
+                    label = { Text("Update message / changelog") },
+                    minLines = 3,
+                    maxLines = 8,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+
         if (!statusMsg.isNullOrBlank()) {
             Text(statusMsg.orEmpty(), color = SuroColors.Accent, fontSize = 12.sp)
         }
@@ -241,6 +274,8 @@ internal fun SuroAdminStylePanel() {
                                         "hiddenFontIdsCsv" to hiddenFonts.joinToString(","),
                                         "hiddenIconIdsCsv" to hiddenIcons.joinToString(","),
                                         "remoteThemesJson" to remoteThemesJson.trim(),
+                                        "releaseNotesTitle" to releaseNotesTitle.trim(),
+                                        "releaseNotesBody" to releaseNotesBody.trim(),
                                         "updatedAt" to FieldValue.serverTimestamp(),
                                     ),
                                     SetOptions.merge(),
