@@ -1,13 +1,18 @@
 name: Publish Suro iOS Release
 
 on:
+  push:
+    tags:
+      - 'v[0-9]*.[0-9]*.[0-9]*'
+      - 'v*-rc*'
+      - 'v*-beta*'
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version number (bina v ke, e.g. 14.1.6)'
+        description: 'Version number (bina v ke, e.g. 14.2.2)'
         required: true
         type: string
-        default: '14.1.6'
+        default: '14.2.2'
       notes:
         description: 'Release notes (SideStore/AltStore me kya dikhega)'
         required: false
@@ -19,21 +24,48 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  resolve:
+    name: Resolve Release Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      notes: ${{ steps.meta.outputs.notes }}
+    steps:
+      - name: Determine version and notes
+        id: meta
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_NOTES: ${{ inputs.notes }}
+        run: |
+          if [ -n "$INPUT_VERSION" ]; then
+            VER="${INPUT_VERSION#v}"
+          else
+            VER="${GITHUB_REF_NAME#v}"
+          fi
+          NOTES="${INPUT_NOTES:-Suro Music iOS release.}"
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          {
+            echo "notes<<EOF_NOTES"
+            echo "${NOTES}"
+            echo "EOF_NOTES"
+          } >> "$GITHUB_OUTPUT"
+
   preflight:
     name: Pre-Flight Safeguard (Linux Gate Before 10x macOS)
+    needs: resolve
     uses: ./.github/workflows/suro-preflight-safeguard.yml
     with:
-      check_version: ${{ inputs.version }}
+      check_version: ${{ needs.resolve.outputs.version }}
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
   build-and-publish-ios:
     name: Build & Publish Suro-Music.ipa
-    needs: preflight
+    needs: [resolve, preflight]
     runs-on: macos-26
     timeout-minutes: 75
     env:
-      ORG_GRADLE_PROJECT_appVersion: ${{ inputs.version }}
+      ORG_GRADLE_PROJECT_appVersion: ${{ needs.resolve.outputs.version }}
       GRADLE_OPTS: >-
         -Dorg.gradle.jvmargs="-XX:MaxRAMPercentage=60.0 -XX:+UseParallelGC -Dkotlin.daemon.jvm.options=-XX:MaxRAMPercentage=60.0"
       ORG_GRADLE_PROJECT_org.gradle.workers.max: "2"
@@ -74,7 +106,7 @@ jobs:
             else
               echo "### iOS Compile Error Summary" >> "$GITHUB_STEP_SUMMARY"
               echo '```' >> "$GITHUB_STEP_SUMMARY"
-              grep -E "^e: |FAILURE:|What went wrong" /tmp/ios_build.log | head -n 25 >> "$GITHUB_STEP_SUMMARY" || tail -n 25 /tmp/ios_build.log >> "$GITHUB_STEP_SUMMARY"
+              grep -E "^e: |FAILURE:|What went wrong" /tmp/ios_build.log | head -n 25 >> "$GITHUB_STEP_SUMMARY" \vert{}\vert{} tail -n 25 /tmp/ios_build.log >> "$GITHUB_STEP_SUMMARY"
               echo '```' >> "$GITHUB_STEP_SUMMARY"
               exit 1
             fi
@@ -91,8 +123,8 @@ jobs:
       - name: Upload Suro-Music.ipa to suro-releases (with auto-retry)
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-          VERSION: ${{ inputs.version }}
-          NOTES: ${{ inputs.notes }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+          NOTES: ${{ needs.resolve.outputs.notes }}
         run: |
           set -euo pipefail
           TAG="v${VERSION}"
@@ -120,19 +152,19 @@ jobs:
       - name: Update SideStore/AltStore Source JSON
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-          VERSION: ${{ inputs.version }}
-          NOTES: ${{ inputs.notes }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+          NOTES: ${{ needs.resolve.outputs.notes }}
         run: |
           set -euo pipefail
-          IPA_SIZE="$(stat -f%z dist/Suro-Music.ipa)"
-          RELEASE_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          DOWNLOAD_URL="https://github.com/Anshul8585/suro-releases/releases/download/v${VERSION}/Suro-Music.ipa"
+          export IPA_SIZE="$(stat -f%z dist/Suro-Music.ipa)"
+          export RELEASE_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          export DOWNLOAD_URL="https://github.com/Anshul8585/suro-releases/releases/download/v${VERSION}/Suro-Music.ipa"
 
           git clone "https://x-access-token:${GH_TOKEN}@github.com/Anshul8585/suro-releases.git" suro-releases-repo
           cd suro-releases-repo
 
-          python3 - <<PY
-          import json
+          python3 - <<'PY'
+          import json, os
           source = {
             "name": "Suro Music",
             "identifier": "app.suro.music.source",
@@ -149,11 +181,11 @@ jobs:
                 "tintColor": "#22E26A",
                 "versions": [
                   {
-                    "version": "${VERSION}",
-                    "date": "${RELEASE_DATE}",
-                    "localizedDescription": """${NOTES}""",
-                    "downloadURL": "${DOWNLOAD_URL}",
-                    "size": int("${IPA_SIZE}"),
+                    "version": os.environ["VERSION"],
+                    "date": os.environ["RELEASE_DATE"],
+                    "localizedDescription": os.environ["NOTES"],
+                    "downloadURL": os.environ["DOWNLOAD_URL"],
+                    "size": int(os.environ["IPA_SIZE"]),
                     "minOSVersion": "16.0"
                   }
                 ]
