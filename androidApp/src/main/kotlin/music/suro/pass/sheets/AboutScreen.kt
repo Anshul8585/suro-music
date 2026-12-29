@@ -157,7 +157,6 @@ fun AboutScreen(
                     .suroBrassHairlineBorder(CircleShape, width = 1.2.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Image(
                 appIconBgRes?.let { bgRes ->
                     Image(
                         painter = painterResource(id = bgRes),
@@ -171,7 +170,6 @@ fun AboutScreen(
                     contentDescription = "Suro Music",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize().scale(appIconScale)
-                )
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
