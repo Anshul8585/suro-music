@@ -56,7 +56,7 @@ object IosSuroPlatform {
         if (haptic != SuroHapticStyle.OFF) UIImpactFeedbackGenerator(UIImpactFeedbackStyle.UIImpactFeedbackStyleMedium).impactOccurred()
         val altIcon = when (icon) { SuroPassIconId.DEFAULT -> null; else -> "AURUM_DARK" }
         val app = UIApplication.sharedApplication
-        if (app.supportsAlternateIcons) app.setAlternateIconName(altIcon, completionHandler = null)
+        app.setAlternateIconName(altIcon, completionHandler = null)
     }
     fun isTrialClaimed(): Boolean = defs.boolForKey("suro_trial_claimed")
     fun claimFreeTrial(days: Int = 3) {
@@ -86,7 +86,7 @@ object IosSuroPlatform {
         val filter = CIFilter.filterWithName("CIQRCodeGenerator") ?: return null
         filter.setValue(data, forKey = "inputMessage"); filter.setValue("M", forKey = "inputCorrectionLevel")
         val ci = filter.outputImage?.imageByApplyingTransform(CGAffineTransformMakeScale(12.0, 12.0)) ?: return null
-        val cg = CIContext.context().createCGImage(ci, fromRect = ci.extent) ?: return null
+        val cg = CIContext().createCGImage(ci, fromRect = ci.extent) ?: return null
         val png = UIImagePNGRepresentation(UIImage.imageWithCGImage(cg)) ?: return null
         val bytes = ByteArray(png.length.toInt()).apply { usePinned { memcpy(it.addressOf(0), png.bytes, png.length) } }
         org.jetbrains.skia.Image.makeFromEncoded(bytes).toComposeImageBitmap()
@@ -97,7 +97,7 @@ internal fun registerIosSuroBridge() {
     SuroPlatformBridge.onApplyTheme = { id -> val t = SuroPaidThemes.byId(id); defs.setObject(t.id, forKey = "suro_theme"); SuroCustomizationState.activeTheme = t }
     SuroPlatformBridge.onApplyFont = { id -> val f = SuroPassFontId.byId(id); defs.setObject(f.id, forKey = "suro_font"); SuroCustomizationState.activeFont = f }
     SuroPlatformBridge.onApplyIntro = { id -> val i = SuroPassIntroId.byId(id); defs.setObject(i.id, forKey = "suro_intro"); SuroCustomizationState.activeIntro = i }
-    SuroPlatformBridge.onApplyIcon = { id -> val ic = SuroPassIconId.byId(id); defs.setObject(ic.id, forKey = "suro_icon"); SuroCustomizationState.activeIcon = ic; val alt = if (ic == SuroPassIconId.DEFAULT) null else "AURUM_DARK"; val app = UIApplication.sharedApplication; if (app.supportsAlternateIcons) app.setAlternateIconName(alt, completionHandler = null) }
+    SuroPlatformBridge.onApplyIcon = { id -> val ic = SuroPassIconId.byId(id); defs.setObject(ic.id, forKey = "suro_icon"); SuroCustomizationState.activeIcon = ic; val alt = if (ic == SuroPassIconId.DEFAULT) null else "AURUM_DARK"; UIApplication.sharedApplication.setAlternateIconName(alt, completionHandler = null) }
     SuroPlatformBridge.onApplyBadge = { id -> val b = com.metrolist.shared.ui.theme.SuroProfileBadgeId.byId(id); defs.setObject(b.id, forKey = "suro_badge"); SuroCustomizationState.activeBadge = b }
     SuroPlatformBridge.onApplyBrassRing = { en -> defs.setBool(en, forKey = "suro_brass_ring"); SuroCustomizationState.brassProfileRingEnabled = en }
     SuroPlatformBridge.onApplyDayNight = { en -> defs.setBool(en, forKey = "suro_day_night"); SuroCustomizationState.dayNightSchedule = SuroCustomizationState.dayNightSchedule.copy(enabled = en) }
