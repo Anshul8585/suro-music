@@ -62,7 +62,7 @@ jobs:
   build-and-publish-ios:
     name: Build & Publish Suro-Music.ipa
     needs: [resolve, preflight]
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 75
     env:
       ORG_GRADLE_PROJECT_appVersion: ${{ needs.resolve.outputs.version }}
