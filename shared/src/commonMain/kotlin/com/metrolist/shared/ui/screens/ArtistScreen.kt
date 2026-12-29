@@ -1171,7 +1171,7 @@ private fun ArtistHeader(
                                     ) {
                                         ArtistPillLabel(subscribeIcon, subscribeLabel, FontWeight.SemiBold, fitWidth = true)
                                     }
-                                    SubscribeConfetti(subscribeSuccessCount, Modifier.matchParentSize())
+                                    // SubscribeConfetti disabled in v14.2.2
                                 }
                             }
                             Button(
@@ -1236,7 +1236,7 @@ private fun ArtistHeader(
                                             ) {
                                                 ArtistPillLabel(subscribeIcon, subscribeLabel, FontWeight.SemiBold)
                                             }
-                                            SubscribeConfetti(subscribeSuccessCount, Modifier.matchParentSize())
+                                            // SubscribeConfetti disabled in v14.2.2
                                         }
                                     },
                                     menuContent = {

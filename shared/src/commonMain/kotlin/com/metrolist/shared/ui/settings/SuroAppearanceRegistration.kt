@@ -89,8 +89,8 @@ internal fun SettingsGroupRegistryBuilder.registerUnifiedAppIconChoice(host: Sha
     }
     choice(
         id = "appIcon",
-        title = "App icon",
-        description = "Default & handcrafted Suro collector icons (applies on exit)",
+        title = "App icon & intro",
+        description = "Sets matching collector icon and launch intro together",
         valueLabel = activeIcon.displayName,
         choices = iconChoices,
         selectedChoiceId = activeIcon.id,
@@ -99,6 +99,7 @@ internal fun SettingsGroupRegistryBuilder.registerUnifiedAppIconChoice(host: Sha
         if (ic.isPassOnly && !hasPass) {
             SuroPassGate.requestUnlock(SuroGatedFeature.CUSTOM_ICONS)
         } else {
+            host.onSuroIntroSelected?.invoke(ic.pairedIntroId)
             onIconSelected.invoke(id)
         }
     }

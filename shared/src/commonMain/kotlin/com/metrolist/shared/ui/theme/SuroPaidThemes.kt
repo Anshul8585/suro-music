@@ -398,6 +398,17 @@ enum class SuroPassIconId(
     ZENITH_PRISM("ic_pass_zenith_prism", "Nakshatra", "MainActivityPassZenithPrism", true),
     ;
 
+    val pairedIntroId: String
+        get() = when (this) {
+            DEFAULT -> SuroPassIntroId.OBSIDIAN_ORBIT.id
+            AURUM_NOIR -> SuroPassIntroId.AURUM_NOIR.id
+            LIQUID_MERCURY -> SuroPassIntroId.LIQUID_MERCURY.id
+            MONOLITH_CERAMIC -> SuroPassIntroId.MONOLITH_CERAMIC.id
+            RAAT_RESHAM -> SuroPassIntroId.RAAT_RESHAM.id
+            STUDIO_HARDWARE -> SuroPassIntroId.STUDIO_HARDWARE.id
+            ZENITH_PRISM -> SuroPassIntroId.ZENITH_PRISM.id
+        }
+
     companion object {
         fun byId(id: String?): SuroPassIconId = entries.firstOrNull { it.id == id } ?: DEFAULT
     }

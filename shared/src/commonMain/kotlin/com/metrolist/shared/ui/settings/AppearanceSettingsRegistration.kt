@@ -204,7 +204,7 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                 description = stringResource(Res.string.multiline_song_titles_description),
                 checked = settings.multilineSongTitles,
             ) { settings.multilineSongTitles = it }
-            registerSuroLaunchIntroInMisc(host)
+            // Merged into App icon & intro in v14.2.2
         }
         if (host.platform == SettingsPlatform.DESKTOP) {
             group("libraryGrid", stringResource(Res.string.library)) {

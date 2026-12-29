@@ -65,7 +65,7 @@ body{background:transparent;font-family:system-ui,-apple-system,sans-serif;overf
 h2{font-size:21px;margin-bottom:8px;letter-spacing:-.2px}
 p{font-size:13.5px;line-height:1.5;color:rgba(255,255,255,.78)}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-</style></head><body><div class="card"><div class="pill">SURO NOTICE</div><h2>Welcome to Suro v14.2.1</h2><p>Live animated notices are now active directly from your Admin Console.</p></div></body></html>"""
+</style></head><body><div class="card"><div class="pill">SURO NOTICE</div><h2>Welcome to Suro v14.2.2</h2><p>Live animated notices are now active directly from your Admin Console.</p></div></body></html>"""
 
     suspend fun fetch(): SuroHtmlNotice? = withContext(Dispatchers.IO) {
         runCatching {
@@ -118,6 +118,16 @@ fun SuroHtmlNoticeOverlay() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val preview by SuroHtmlNoticeRepository.previewFlow.collectAsState()
+    val isIntroActive by com.metrolist.android.ui.SuroIntroHandoffState.isIntroOverlayActive.collectAsState()
+    var introSettled by remember { mutableStateOf(false) }
+    LaunchedEffect(isIntroActive) {
+        if (isIntroActive) {
+            introSettled = false
+        } else {
+            delay(900L)
+            introSettled = true
+        }
+    }
     var notice by remember { mutableStateOf<SuroHtmlNotice?>(null) }
     var pageReady by remember { mutableStateOf(false) }
     var visible by remember { mutableStateOf(false) }
@@ -130,12 +140,14 @@ fun SuroHtmlNoticeOverlay() {
         }
     }
 
-    val active = preview ?: notice ?: return
+    val active = preview ?: notice?.takeIf { !isIntroActive && introSettled } ?: return
 
     LaunchedEffect(active.noticeId) {
         pageReady = false
         visible = false
         closing = false
+        delay(1200L)
+        if (!closing) pageReady = true
     }
     LaunchedEffect(pageReady, closing) {
         if (pageReady && !closing) {
@@ -229,13 +241,13 @@ fun SuroHtmlNoticeOverlay() {
                                     }
                                 }
                                 tag = active.noticeId
-                                loadDataWithBaseURL("https://suromusic.vercel.app/", active.html, "text/html", "UTF-8", null)
+                                loadDataWithBaseURL("https://suromusic.vercel.app/", wrapNoticeHtml(active.html), "text/html", "UTF-8", null)
                             }
                         },
                         update = { view ->
                             if (view.tag != active.noticeId) {
                                 view.tag = active.noticeId
-                                view.loadDataWithBaseURL("https://suromusic.vercel.app/", active.html, "text/html", "UTF-8", null)
+                                view.loadDataWithBaseURL("https://suromusic.vercel.app/", wrapNoticeHtml(active.html), "text/html", "UTF-8", null)
                             }
                         },
                     )
@@ -514,4 +526,12 @@ fun SuroAdminNoticePanel() {
             }
         }
     }
+}
+
+private fun wrapNoticeHtml(raw: String): String {
+    val trimmed = raw.trim()
+    if (trimmed.contains("<html", ignoreCase = true) || trimmed.contains("<!doctype", ignoreCase = true)) {
+        return trimmed
+    }
+    return """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;padding:16px;background:#141416;color:#FFFFFF;font-family:system-ui,-apple-system,sans-serif;}</style></head><body>$trimmed</body></html>"""
 }

@@ -18,6 +18,8 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -372,13 +374,17 @@ fun HomeScreen(
 
                     !isOffline && uiState.error != null -> {
                         item {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
-                                Text(stringResource(Res.string.error_occurred))
-                                ErrorBox(
-                                    uiState.error?.localizedYouTubeRequestError(Res.string.home_load_failed)
+                                Text(
+                                    text = uiState.error?.localizedYouTubeRequestError(Res.string.home_load_failed)
                                         ?: stringResource(Res.string.home_load_failed),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f),
                                 )
                                 TextButton(onClick = { viewModel.shared.refresh {} }, shapes = ButtonDefaults.shapes()) {
                                     Text(stringResource(Res.string.try_again))

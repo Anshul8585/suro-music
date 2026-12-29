@@ -236,7 +236,7 @@ internal fun SuroAdminStylePanel() {
                 androidx.compose.material3.OutlinedTextField(
                     value = releaseNotesTitle,
                     onValueChange = { releaseNotesTitle = it },
-                    label = { Text("Title (e.g. What's New in v14.2.1)") },
+                    label = { Text("Title (e.g. What's New in v14.2.2)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )

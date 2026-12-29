@@ -135,7 +135,6 @@ fun SuroPassHost(
     val showReceipt by SuroPassUiController.showReceipt.collectAsState()
 
     var pendingTrialAfterAuth by remember { mutableStateOf(false) }
-    var celebrationState by remember { mutableStateOf<Pair<SuroCelebrationKind, String>?>(null) }
 
     LaunchedEffect(Unit) {
         SuroPassManager.initialize(context)
@@ -160,19 +159,7 @@ fun SuroPassHost(
         }
     }
 
-    LaunchedEffect(snapshot.tier, snapshot.expiryTimestampMs, snapshot.isAdmin, isIntroVisible) {
-        if (!isIntroVisible && snapshot.tier == SuroPassTier.ACTIVE_PASS && !snapshot.isAdmin && snapshot.expiryTimestampMs > 0L) {
-            delay(450L)
-            val prefs = context.applicationContext.getSharedPreferences("suro_pass_ui_prefs", Context.MODE_PRIVATE)
-            val lastCelebrated = prefs.getLong("last_celebrated_expiry_ms", 0L)
-            if (snapshot.expiryTimestampMs > lastCelebrated) {
-                prefs.edit().putLong("last_celebrated_expiry_ms", snapshot.expiryTimestampMs).apply()
-                celebrationState =
-                    SuroCelebrationKind.PASS_ACTIVATED to
-                    "${snapshot.daysLeft.coerceAtLeast(1)} days of Suro Pass are now active."
-            }
-        }
-    }
+
 
     LaunchedEffect(snapshot.tier, snapshot.isAdmin, isIntroVisible, isPlaybackActive) {
         if (
@@ -200,9 +187,7 @@ fun SuroPassHost(
         scope.launch {
             when (val result = SuroPassManager.activateFreeTrial(context)) {
                 is SuroTrialResult.Activated -> {
-                    celebrationState =
-                        SuroCelebrationKind.TRIAL_ACTIVATED to
-                        "${snapshot.config.trialDays} days of full Suro Pass unlocked."
+                    // Congrats animation removed in v14.2.2
                 }
 
                 else -> {
@@ -245,15 +230,8 @@ fun SuroPassHost(
         )
     }
 
-    SuroFeedbackOverlaysHost(); SuroHtmlNoticeOverlay(); if (showCustomizeStudio) {
-        SuroCustomizeStudioSheet(
-            hasPassAccess = snapshot.hasPassAccess,
-            userDisplayName = userDisplayName,
-            ogBadgeText = snapshot.ogBadgeText,
-            onRequestUnlock = { feature -> SuroPassGate.requestUnlock(feature) },
-            onDismiss = { SuroPassUiController.dismissCustomizeStudio() },
-        )
-    }
+    SuroFeedbackOverlaysHost()
+    SuroHtmlNoticeOverlay()
 
     if (showUpgrade) {
         SuroUpgradeSheet(
@@ -262,9 +240,8 @@ fun SuroPassHost(
                 SuroPassUiController.dismissUpgrade()
                 SuroPassUiController.openAuth()
             },
-            onCelebration = { kind, detail ->
+            onCelebration = { _, _ ->
                 SuroPassUiController.dismissUpgrade()
-                celebrationState = kind to detail
             },
             onDismiss = { SuroPassUiController.dismissUpgrade() },
         )
@@ -317,12 +294,6 @@ fun SuroPassHost(
         )
     }
 
-    celebrationState?.let { (kind, detail) ->
-        SuroPassCelebrationDialog(
-            kind = kind,
-            detailLine = detail,
-            onDismiss = { celebrationState = null },
-        )
-    }
+
     SuroPassV2RuntimeOverlays(snapshot = snapshot, onOpenAdmin = { SuroPassUiController.openAdmin() }, onOpenUpgrade = { SuroPassUiController.openUpgrade() })
 }

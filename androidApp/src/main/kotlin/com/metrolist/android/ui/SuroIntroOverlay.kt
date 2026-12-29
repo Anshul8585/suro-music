@@ -17,7 +17,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -364,11 +366,25 @@ fun SuroIntroOverlay(
     val clutter = easeInOutCubic(bgClutter)
     val ringsFade = easeInOutCubic(ringsAlpha)
 
+    BackHandler(enabled = !dockedNotified) {}
     Box(
         modifier =
             Modifier
                 .fillMaxSize()
                 .zIndex(99f)
+                .then(
+                    if (!dockedNotified) {
+                        Modifier.pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    awaitPointerEvent().changes.forEach { it.consume() }
+                                }
+                            }
+                        }
+                    } else {
+                        Modifier
+                    }
+                )
                 .onSizeChanged { stageSize = it },
     ) {
         val lockedIntro = remember(previewIntro) { previewIntro ?: SuroCustomizationState.activeIntro }

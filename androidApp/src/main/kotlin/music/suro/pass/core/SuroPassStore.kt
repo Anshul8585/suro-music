@@ -347,7 +347,7 @@ class SuroPassStore(
             it.copy(isPassActive = true, pendingUtrCode = null, liveTasteFeatureLabel = null, liveTasteSecondsLeft = 0)
         }
         showTransientPill(SuroPillState.PassActivated())
-        dispatchOverlay(SuroOverlayEvent.TriggerGoldConfetti)
+        // TriggerGoldConfetti disabled in v14.2.2
         dispatchOverlay(SuroOverlayEvent.ShowCelebration(SuroCelebrationType.PASS_ACTIVATED))
     }
 

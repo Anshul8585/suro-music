@@ -124,6 +124,7 @@ fun AccountMenu(
                     else -> "UPGRADE"
                 }
 
+            if (!passSnapshot.isAdmin && !passSnapshot.hasPassAccess) {
             Surface(
                 modifier =
                     Modifier
@@ -131,11 +132,7 @@ fun AccountMenu(
                         .clip(RoundedCornerShape(18.dp))
                         .clickable {
                             dismiss {
-                                when {
-                                    isExpiringSoon -> SuroPassUiController.openUpgrade()
-                                    passSnapshot.hasPassAccess -> SuroPassUiController.openCustomizeStudio()
-                                    else -> SuroPassUiController.openFreeVsPass()
-                                }
+                                SuroPassUiController.openUpgrade()
                             }
                         },
                 shape = RoundedCornerShape(18.dp),
@@ -179,6 +176,7 @@ fun AccountMenu(
                         fontWeight = FontWeight.Bold,
                     )
                 }
+            }
             }
 
 
@@ -250,6 +248,7 @@ fun AccountMenu(
                 }
             }
 
+            if (!passSnapshot.isAdmin) {
             Spacer(Modifier.height(8.dp))
             Surface(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable { dismiss { com.metrolist.android.suro.pass.SuroFeedbackController.openReportProblem() } }, shape = RoundedCornerShape(18.dp), color = SuroColors.BgSecondary, border = BorderStroke(1.dp, SuroColors.Divider)) {
                 Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -269,6 +268,7 @@ fun AccountMenu(
                     }
                     Text("Send", color = SuroColors.Brass, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
+            }
             }
             if (BuildConfig.DEBUG) {
                 Spacer(Modifier.height(8.dp))

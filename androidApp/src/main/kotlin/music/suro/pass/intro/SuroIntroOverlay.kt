@@ -13,7 +13,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -149,20 +151,28 @@ fun SuroIntroOverlay(
     }
 
     val isTapFastForwardActive = elapsedMs < mainMs
+    val isTouchBlocked = elapsedMs < (mainMs + glideMs)
 
+    BackHandler(enabled = isTouchBlocked) {}
     Box(
         modifier = modifier
             .fillMaxSize()
             .then(
-                if (isTapFastForwardActive) {
-                    Modifier.clickable(
+                when {
+                    isTapFastForwardActive -> Modifier.clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
                     ) {
                         speedMultiplier = SuroPassMotion.INTRO_FAST_FORWARD_MULTIPLIER
                     }
-                } else {
-                    Modifier
+                    isTouchBlocked -> Modifier.pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                awaitPointerEvent().changes.forEach { it.consume() }
+                            }
+                        }
+                    }
+                    else -> Modifier
                 }
             )
     ) {

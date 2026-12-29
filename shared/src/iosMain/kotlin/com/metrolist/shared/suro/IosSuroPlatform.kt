@@ -18,6 +18,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import platform.CoreGraphics.CGAffineTransformMakeScale
+import platform.CoreImage.*
 import platform.CoreImage.CIContext
 import platform.CoreImage.CIFilter
 import platform.CoreImage.filterWithName
@@ -29,6 +30,7 @@ import platform.Foundation.create
 import platform.Foundation.dataUsingEncoding
 import platform.Foundation.setValue
 import platform.Foundation.timeIntervalSince1970
+import platform.UIKit.*
 import platform.UIKit.UIApplication
 import platform.UIKit.UIImage
 import platform.UIKit.UIImagePNGRepresentation
@@ -60,6 +62,7 @@ object IosSuroPlatform {
     }
     fun isTrialClaimed(): Boolean = defs.boolForKey("suro_trial_claimed")
     fun claimFreeTrial(days: Int = 3) {
+        if (isTrialClaimed()) return
         defs.setBool(true, forKey = "suro_trial_claimed")
         defs.setDouble((nowMs() + days * 86400000L).toDouble(), forKey = "suro_pass_until_ms")
         SuroPassGate.updateAccess(true)
@@ -97,7 +100,7 @@ internal fun registerIosSuroBridge() {
     SuroPlatformBridge.onApplyTheme = { id -> val t = SuroPaidThemes.byId(id); defs.setObject(t.id, forKey = "suro_theme"); SuroCustomizationState.activeTheme = t }
     SuroPlatformBridge.onApplyFont = { id -> val f = SuroPassFontId.byId(id); defs.setObject(f.id, forKey = "suro_font"); SuroCustomizationState.activeFont = f }
     SuroPlatformBridge.onApplyIntro = { id -> val i = SuroPassIntroId.byId(id); defs.setObject(i.id, forKey = "suro_intro"); SuroCustomizationState.activeIntro = i }
-    SuroPlatformBridge.onApplyIcon = { id -> val ic = SuroPassIconId.byId(id); defs.setObject(ic.id, forKey = "suro_icon"); SuroCustomizationState.activeIcon = ic; val alt = if (ic == SuroPassIconId.DEFAULT) null else "AURUM_DARK"; UIApplication.sharedApplication.setAlternateIconName(alt, completionHandler = null) }
+    SuroPlatformBridge.onApplyIcon = { id -> val ic = SuroPassIconId.byId(id); defs.setObject(ic.id, forKey = "suro_icon"); SuroCustomizationState.activeIcon = ic; val paired = SuroPassIntroId.byId(ic.pairedIntroId); defs.setObject(paired.id, forKey = "suro_intro"); SuroCustomizationState.activeIntro = paired; val alt = if (ic == SuroPassIconId.DEFAULT) null else "AURUM_DARK"; UIApplication.sharedApplication.setAlternateIconName(alt, completionHandler = null) }
     SuroPlatformBridge.onApplyBadge = { id -> val b = com.metrolist.shared.ui.theme.SuroProfileBadgeId.byId(id); defs.setObject(b.id, forKey = "suro_badge"); SuroCustomizationState.activeBadge = b }
     SuroPlatformBridge.onApplyBrassRing = { en -> defs.setBool(en, forKey = "suro_brass_ring"); SuroCustomizationState.brassProfileRingEnabled = en }
     SuroPlatformBridge.onApplyDayNight = { en -> defs.setBool(en, forKey = "suro_day_night"); SuroCustomizationState.dayNightSchedule = SuroCustomizationState.dayNightSchedule.copy(enabled = en) }
