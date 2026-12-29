@@ -66,9 +66,8 @@ jobs:
     timeout-minutes: 75
     env:
       ORG_GRADLE_PROJECT_appVersion: ${{ needs.resolve.outputs.version }}
-      GRADLE_OPTS: >-
-        -Dorg.gradle.jvmargs="-XX:MaxRAMPercentage=60.0 -XX:+UseParallelGC -Dkotlin.daemon.jvm.options=-XX:MaxRAMPercentage=60.0"
-      ORG_GRADLE_PROJECT_org.gradle.workers.max: "2"
+      GRADLE_OPTS: "-Xmx1536m -XX:+UseParallelGC"
+      ORG_GRADLE_PROJECT_org.gradle.workers.max: "1"
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -98,11 +97,11 @@ jobs:
           ORG_GRADLE_PROJECT_metrolist.verifyPackaging: 'false'
         run: |
           set -euo pipefail
-          if ! ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache 2>&1 | tee /tmp/ios_build.log; then
+          if ! ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache --max-workers=1 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m -XX:+UseParallelGC -Dfile.encoding=UTF-8" -Pkotlin.native.jvmArgs="-Xmx4608m -XX:+UseParallelGC --enable-native-access=ALL-UNNAMED" 2>&1 | tee /tmp/ios_build.log; then
             if grep -qiE "Could not resolve|Connection reset|Read timed out|OutOfMemoryError|Daemon disappeared" /tmp/ios_build.log; then
               echo "Transient iOS Gradle error detected — stopping daemon and auto-retrying once..."
               ./gradlew --stop || true
-              ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache --refresh-dependencies
+              ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache --max-workers=1 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m -XX:+UseParallelGC -Dfile.encoding=UTF-8" -Pkotlin.native.jvmArgs="-Xmx4608m -XX:+UseParallelGC --enable-native-access=ALL-UNNAMED" --refresh-dependencies
             else
               echo "### iOS Compile Error Summary" >> "$GITHUB_STEP_SUMMARY"
               echo '```' >> "$GITHUB_STEP_SUMMARY"
