@@ -122,7 +122,7 @@ jobs:
 
       - name: Upload Suro-Music.ipa to suro-releases (with auto-retry)
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN_V2 }}
           VERSION: ${{ needs.resolve.outputs.version }}
           NOTES: ${{ needs.resolve.outputs.notes }}
         run: |
@@ -151,7 +151,7 @@ jobs:
 
       - name: Update SideStore/AltStore Source JSON
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN_V2 }}
           VERSION: ${{ needs.resolve.outputs.version }}
           NOTES: ${{ needs.resolve.outputs.notes }}
         run: |
