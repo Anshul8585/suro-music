@@ -97,11 +97,11 @@ jobs:
           ORG_GRADLE_PROJECT_metrolist.verifyPackaging: 'false'
         run: |
           set -euo pipefail
-          if ! ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache --max-workers=1 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m -XX:+UseParallelGC -Dfile.encoding=UTF-8" -Pkotlin.native.jvmArgs="-Xmx4608m -XX:+UseParallelGC --enable-native-access=ALL-UNNAMED" 2>&1 | tee /tmp/ios_build.log; then
+          if ! ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache --max-workers=1 -Dorg.gradle.jvmargs="-Xmx4608m -XX:MaxMetaspaceSize=768m -XX:+UseParallelGC -Dfile.encoding=UTF-8" -Pkotlin.native.disableCompilerDaemon=true 2>&1 | tee /tmp/ios_build.log; then
             if grep -qiE "Could not resolve|Connection reset|Read timed out|OutOfMemoryError|Daemon disappeared" /tmp/ios_build.log; then
               echo "Transient iOS Gradle error detected — stopping daemon and auto-retrying once..."
               ./gradlew --stop || true
-              ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache --max-workers=1 -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=512m -XX:+UseParallelGC -Dfile.encoding=UTF-8" -Pkotlin.native.jvmArgs="-Xmx4608m -XX:+UseParallelGC --enable-native-access=ALL-UNNAMED" --refresh-dependencies
+              ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache --max-workers=1 -Dorg.gradle.jvmargs="-Xmx4608m -XX:MaxMetaspaceSize=768m -XX:+UseParallelGC -Dfile.encoding=UTF-8" -Pkotlin.native.disableCompilerDaemon=true --refresh-dependencies
             else
               echo "### iOS Compile Error Summary" >> "$GITHUB_STEP_SUMMARY"
               echo '```' >> "$GITHUB_STEP_SUMMARY"
