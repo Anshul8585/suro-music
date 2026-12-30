@@ -97,11 +97,16 @@ jobs:
           ORG_GRADLE_PROJECT_metrolist.verifyPackaging: 'false'
         run: |
           set -euo pipefail
-          if ! ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache --max-workers=1 -Dorg.gradle.jvmargs="-Xmx4608m -XX:MaxMetaspaceSize=768m -XX:+UseParallelGC -Dfile.encoding=UTF-8" -Pkotlin.native.disableCompilerDaemon=true 2>&1 | tee /tmp/ios_build.log; then
+          build_ios_framework() {
+            ./gradlew :shared:compileKotlinIosArm64 --no-configuration-cache --max-workers=1 -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=768m -XX:+UseParallelGC -Dfile.encoding=UTF-8" -Pkotlin.native.disableCompilerDaemon=true
+            ./gradlew --stop || true
+            ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache --max-workers=1 -Dorg.gradle.jvmargs="-Xmx1024m -XX:MaxMetaspaceSize=384m -XX:+UseParallelGC -Dfile.encoding=UTF-8" -Pkotlin.native.jvmArgs="-Xmx5120m -XX:+UseG1GC --enable-native-access=ALL-UNNAMED" -Pkotlin.native.disableCompilerDaemon=true
+          }
+          if ! build_ios_framework 2>&1 | tee /tmp/ios_build.log; then
             if grep -qiE "Could not resolve|Connection reset|Read timed out|OutOfMemoryError|Daemon disappeared" /tmp/ios_build.log; then
               echo "Transient iOS Gradle error detected — stopping daemon and auto-retrying once..."
               ./gradlew --stop || true
-              ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache --max-workers=1 -Dorg.gradle.jvmargs="-Xmx4608m -XX:MaxMetaspaceSize=768m -XX:+UseParallelGC -Dfile.encoding=UTF-8" -Pkotlin.native.disableCompilerDaemon=true --refresh-dependencies
+              build_ios_framework
             else
               echo "### iOS Compile Error Summary" >> "$GITHUB_STEP_SUMMARY"
               echo '```' >> "$GITHUB_STEP_SUMMARY"
