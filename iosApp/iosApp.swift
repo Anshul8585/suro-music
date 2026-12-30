@@ -284,6 +284,7 @@ struct ComposeView: UIViewControllerRepresentable {
 }
 
 private final class IosNowPlayingAnimatedArtworkHost: NSObject, IosNowPlayingAnimatedArtworkProvider {
+#if compiler(>=6.2)
     var isSupported: Bool {
         if #available(iOS 26.0, *) {
             return !MPNowPlayingInfoCenter.supportedAnimatedArtworkKeys.isEmpty
@@ -476,6 +477,13 @@ private final class IosNowPlayingAnimatedArtworkHost: NSObject, IosNowPlayingAni
             return false
         }
     }
+#else
+    var isSupported: Bool { false }
+
+    func createEntries(spec: IosNowPlayingAnimatedArtworkSpec, squareFallbackImage: UIImage?) -> [String: Any] {
+        [:]
+    }
+#endif
 }
 
 private final class OnceCompletion<Value> {
