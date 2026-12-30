@@ -142,8 +142,8 @@ fun SuroPassHost(
     }
     LaunchedEffect(snapshot.config) {
         music.suro.pass.core.SuroPassPricing.syncFromRemote(snapshot.config.monthlyPriceInr, snapshot.config.quarterlyPriceInr, snapshot.config.trialDays, snapshot.config.upiId, snapshot.config.upiPayeeName)
-        com.metrolist.shared.ui.player.SuroV3PlayerHooks.vinylStageRenderer = { playing, mod -> music.suro.pass.player.SuroPlayerStage(stageMode = music.suro.pass.core.SuroPlayerMode.VINYL, isPlaying = playing, playbackProgress = 0.42f, trackTitle = "Now Playing", artistName = "Suro Music", modifier = mod) }
-        com.metrolist.shared.ui.player.SuroV3PlayerHooks.cassetteStageRenderer = { playing, mod -> music.suro.pass.player.SuroPlayerStage(stageMode = music.suro.pass.core.SuroPlayerMode.CASSETTE, isPlaying = playing, playbackProgress = 0.42f, trackTitle = "Now Playing", artistName = "Suro Music", modifier = mod) }
+        com.metrolist.shared.ui.player.SuroV3PlayerHooks.vinylStageRenderer = { playing, title, artist, progress, onSeek, mod -> music.suro.pass.player.SuroPlayerStage(stageMode = music.suro.pass.core.SuroPlayerMode.VINYL, isPlaying = playing, playbackProgress = progress, trackTitle = title, artistName = artist, onSeekProgress = onSeek, modifier = mod) }
+        com.metrolist.shared.ui.player.SuroV3PlayerHooks.cassetteStageRenderer = { playing, title, artist, progress, onSeek, mod -> music.suro.pass.player.SuroPlayerStage(stageMode = music.suro.pass.core.SuroPlayerMode.CASSETTE, isPlaying = playing, playbackProgress = progress, trackTitle = title, artistName = artist, onSeekProgress = onSeek, modifier = mod) }
     }
 
     LaunchedEffect(snapshot.hasPassAccess) {

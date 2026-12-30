@@ -170,9 +170,26 @@ fun SuroPlayerModePill(
 fun SuroVinylStage(
     isPlaying: Boolean,
     modifier: Modifier = Modifier,
+    trackTitle: String = "Now Playing",
+    artistName: String = "Suro Music",
+    positionFlow: StateFlow<Long>? = null,
+    durationMs: Long = 0L,
+    onSeekToMs: ((Long) -> Unit)? = null,
     artworkContent: @Composable () -> Unit,
 ) {
-    SuroV3PlayerHooks.vinylStageRenderer?.let { it(isPlaying, modifier); return }
+    SuroV3PlayerHooks.vinylStageRenderer?.let { renderer ->
+        val posMs = positionFlow?.collectAsState()?.value ?: 0L
+        val progress = if (durationMs > 0L) (posMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+        renderer(
+            isPlaying,
+            trackTitle,
+            artistName,
+            progress,
+            { frac -> if (durationMs > 0L) onSeekToMs?.invoke((frac.coerceIn(0f, 1f) * durationMs).toLong()) },
+            modifier,
+        )
+        return
+    }
     var rotationDeg by remember { mutableFloatStateOf(0f) }
     var angularVelocity by remember { mutableFloatStateOf(0f) }
 
@@ -425,9 +442,26 @@ fun SuroVinylStage(
 fun SuroCassetteStage(
     isPlaying: Boolean,
     modifier: Modifier = Modifier,
+    trackTitle: String = "Now Playing",
+    artistName: String = "Suro Music",
+    positionFlow: StateFlow<Long>? = null,
+    durationMs: Long = 0L,
+    onSeekToMs: ((Long) -> Unit)? = null,
     artworkContent: @Composable () -> Unit,
 ) {
-    SuroV3PlayerHooks.cassetteStageRenderer?.let { it(isPlaying, modifier); return }
+    SuroV3PlayerHooks.cassetteStageRenderer?.let { renderer ->
+        val posMs = positionFlow?.collectAsState()?.value ?: 0L
+        val progress = if (durationMs > 0L) (posMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+        renderer(
+            isPlaying,
+            trackTitle,
+            artistName,
+            progress,
+            { frac -> if (durationMs > 0L) onSeekToMs?.invoke((frac.coerceIn(0f, 1f) * durationMs).toLong()) },
+            modifier,
+        )
+        return
+    }
     var reelAngle by remember { mutableFloatStateOf(0f) }
     var reelVelocity by remember { mutableFloatStateOf(0f) }
 

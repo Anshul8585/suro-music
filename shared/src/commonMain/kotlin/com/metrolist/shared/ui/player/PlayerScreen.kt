@@ -2700,6 +2700,11 @@ fun PlayerScreen(
                                                                 SuroVinylStage(
                                                                     isPlaying = uiState.isPlaying,
                                                                     modifier = Modifier.fillMaxWidth(),
+                                                                    trackTitle = currentSong.title,
+                                                                    artistName = currentSong.artists.joinToString(", ") { it.name }.ifBlank { "Suro Music" },
+                                                                    positionFlow = viewModel.currentPosition,
+                                                                    durationMs = duration,
+                                                                    onSeekToMs = viewModel::seekToPosition,
                                                                 ) {
                                                                     CrossfadeArtwork(
                                                                         animate = LocalPlayerContentActive.current,
@@ -2717,6 +2722,11 @@ fun PlayerScreen(
                                                                 SuroCassetteStage(
                                                                     isPlaying = uiState.isPlaying,
                                                                     modifier = Modifier.fillMaxWidth(),
+                                                                    trackTitle = currentSong.title,
+                                                                    artistName = currentSong.artists.joinToString(", ") { it.name }.ifBlank { "Suro Music" },
+                                                                    positionFlow = viewModel.currentPosition,
+                                                                    durationMs = duration,
+                                                                    onSeekToMs = viewModel::seekToPosition,
                                                                 ) {
                                                                     CrossfadeArtwork(
                                                                         animate = LocalPlayerContentActive.current,
