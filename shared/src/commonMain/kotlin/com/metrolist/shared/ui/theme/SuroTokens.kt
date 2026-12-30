@@ -95,7 +95,7 @@ val SuroLightColorScheme =
     )
 
 @Composable
-fun suroDisplayFontFamily(fontId: SuroPassFontId = SuroCustomizationState.activeFont): FontFamily =
+fun suroDisplayFontFamily(fontId: SuroPassFontId = SuroCustomizationState.activeFont): FontFamily = SuroCustomizationState.activeRemoteFontFamily?.takeIf { com.metrolist.shared.suro.SuroPassGate.hasPassAccess.value } ?: 
     when (fontId) {
         SuroPassFontId.MANROPE_DEFAULT,
         SuroPassFontId.FRAUNCES_MANROPE,
@@ -141,7 +141,7 @@ fun suroDisplayFontFamily(fontId: SuroPassFontId = SuroCustomizationState.active
     }
 
 @Composable
-fun suroUiFontFamily(fontId: SuroPassFontId = SuroCustomizationState.activeFont): FontFamily =
+fun suroUiFontFamily(fontId: SuroPassFontId = SuroCustomizationState.activeFont): FontFamily = SuroCustomizationState.activeRemoteFontFamily?.takeIf { com.metrolist.shared.suro.SuroPassGate.hasPassAccess.value } ?: 
     when (fontId) {
         SuroPassFontId.FRAUNCES_MANROPE, SuroPassFontId.PLAYFAIR_EDITORIAL -> suroDisplayFontFamily(fontId)
         SuroPassFontId.MANROPE_DEFAULT,

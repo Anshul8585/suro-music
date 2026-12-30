@@ -1,6 +1,7 @@
 package com.metrolist.android.suro.pass
 
 import android.content.Context
+import kotlinx.coroutines.launch
 import com.metrolist.android.utils.IconUtils
 import com.metrolist.shared.equalizer.Suro4DAudioState
 import com.metrolist.shared.equalizer.Suro4DMode
@@ -47,7 +48,7 @@ object SuroCustomizationStore {
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    fun hydrateImmediate(context: Context) { val p = prefs(context); p.getString(KEY_THEME_ID, null)?.let { SuroCustomizationState.activeTheme = SuroPaidThemes.byId(it) }; p.getString(KEY_FONT_ID, null)?.let { SuroCustomizationState.activeFont = SuroPassFontId.byId(it) }; p.getString(KEY_INTRO_ID, null)?.let { SuroCustomizationState.activeIntro = SuroPassIntroId.byId(it) }; p.getString(KEY_ICON_ID, null)?.let { SuroCustomizationState.activeIcon = SuroPassIconId.byId(it) }; p.getString(KEY_BADGE_ID, null)?.let { SuroCustomizationState.activeBadge = SuroProfileBadgeId.byId(it) }; SuroCustomizationState.brassProfileRingEnabled = p.getBoolean(KEY_BRASS_RING, false); p.getString(KEY_HAPTIC_STYLE, null)?.let { SuroCustomizationState.activeHapticStyle = SuroHapticStyle.byId(it) } }
+    fun hydrateImmediate(context: Context) { val p = prefs(context); p.getString(KEY_THEME_ID, null)?.let { SuroCustomizationState.activeTheme = SuroPaidThemes.byId(it) }; p.getString(KEY_FONT_ID, null)?.let { SuroCustomizationState.activeFont = SuroPassFontId.byId(it) }; p.getString(KEY_INTRO_ID, null)?.let { SuroCustomizationState.activeIntro = SuroPassIntroId.byId(it) }; p.getString(KEY_ICON_ID, null)?.let { SuroCustomizationState.activeIcon = SuroPassIconId.byId(it) }; p.getString(KEY_BADGE_ID, null)?.let { SuroCustomizationState.activeBadge = SuroProfileBadgeId.byId(it) }; SuroCustomizationState.brassProfileRingEnabled = p.getBoolean(KEY_BRASS_RING, false); p.getString(KEY_HAPTIC_STYLE, null)?.let { SuroCustomizationState.activeHapticStyle = SuroHapticStyle.byId(it) }; p.getString("remote_font_id", null)?.let { rid -> SuroCustomizationState.activeRemoteFontId = rid; runCatching { val f = java.io.File(java.io.File(context.filesDir, "suro_fonts"), "$rid.ttf"); if (f.exists() && f.length() >= 1024L) SuroCustomizationState.activeRemoteFontFamily = androidx.compose.ui.text.font.FontFamily(android.graphics.Typeface.createFromFile(f)) } }; p.getString("remote_intro_id", null)?.let { SuroCustomizationState.activeRemoteIntroId = it } }
     fun hydrate(
         context: Context,
         hasPassAccess: Boolean,
@@ -149,13 +150,19 @@ object SuroCustomizationStore {
     fun applyIntroById(context: Context, id: String) {
         val remote = com.metrolist.shared.suro.SuroLiveConfig.remoteIntros.value.firstOrNull { it.id == id }
         if (remote == null) {
-            prefs(context).edit().remove("remote_intro_id").apply()
+            prefs(context).edit().remove("remote_intro_id").remove("remote_intro_url").apply()
             SuroCustomizationState.activeRemoteIntroId = null
             applyIntro(context, com.metrolist.shared.ui.theme.SuroPassIntroId.byId(id))
             return
         }
-        prefs(context).edit().putString("remote_intro_id", remote.id).apply()
+        prefs(context).edit().putString("remote_intro_id", remote.id).putString("remote_intro_url", remote.htmlUrl).apply()
         SuroCustomizationState.activeRemoteIntroId = remote.id
+    }
+
+    fun activeRemoteIntroUrl(context: Context): String? {
+        val id = prefs(context).getString("remote_intro_id", null) ?: return null
+        return com.metrolist.shared.suro.SuroLiveConfig.remoteIntros.value.firstOrNull { it.id == id }?.htmlUrl
+            ?: prefs(context).getString("remote_intro_url", null)
     }
 
     fun applyIcon(

@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -207,6 +211,64 @@ fun SuroIntroOverlay(
         LaunchedEffect(Unit) { onDocked() }
         return
     }
+    val remoteHtmlUrl = remember(previewIntro) {
+        if (previewIntro == null && com.metrolist.shared.suro.SuroPassGate.hasPassAccess.value) {
+            com.metrolist.android.suro.pass.SuroCustomizationStore.activeRemoteIntroUrl(ctx)
+        } else null
+    }
+    if (!remoteHtmlUrl.isNullOrBlank()) {
+        var htmlDone by remember(remoteHtmlUrl) { mutableStateOf(false) }
+        androidx.compose.runtime.DisposableEffect(remoteHtmlUrl, htmlDone) {
+            if (!htmlDone) SuroIntroHandoffState.isIntroOverlayActive.value = true
+            onDispose { SuroIntroHandoffState.isIntroOverlayActive.value = false }
+        }
+        if (htmlDone) return
+        fun finishHtmlIntro() {
+            if (!htmlDone) {
+                htmlDone = true
+                SuroIntroHandoffState.isIntroOverlayActive.value = false
+                SuroIntroSession.completed = true
+                onDocked()
+            }
+        }
+        LaunchedEffect(remoteHtmlUrl) {
+            kotlinx.coroutines.delay(5500L)
+            finishHtmlIntro()
+        }
+        Box(modifier = Modifier.fillMaxSize().background(Color(0xFF0B0E0C))) {
+            androidx.compose.ui.viewinterop.AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { c ->
+                    android.webkit.WebView(c).apply {
+                        setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                        settings.javaScriptEnabled = true
+                        settings.domStorageEnabled = true
+                        settings.mediaPlaybackRequiresUserGesture = false
+                        webViewClient = android.webkit.WebViewClient()
+                        addJavascriptInterface(
+                            object {
+                                @android.webkit.JavascriptInterface
+                                fun finish() { post { finishHtmlIntro() } }
+                            },
+                            "SuroIntro",
+                        )
+                        loadUrl(remoteHtmlUrl)
+                    }
+                },
+            )
+            androidx.compose.material3.Text(
+                text = "Skip",
+                color = Color(0xFFE6D2A2),
+                fontSize = 12.sp,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 48.dp, end = 20.dp)
+                    .clickable { finishHtmlIntro() },
+            )
+        }
+        return
+    }
+
     val resolvedIntro = remember(previewIntro) { previewIntro ?: SuroCustomizationState.activeIntro }
     if (resolvedIntro != SuroPassIntroId.OBSIDIAN_ORBIT) {
         val isHomeNow by SuroIntroHandoffState.isHomeRouteVisible.collectAsState()
