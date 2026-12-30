@@ -122,6 +122,42 @@ object SuroCustomizationStore {
         SuroCustomizationState.activeIntro = intro
     }
 
+    fun applyFontById(context: Context, id: String) {
+        val remote = com.metrolist.shared.suro.SuroLiveConfig.remoteFonts.value.firstOrNull { it.id == id }
+        if (remote == null) {
+            prefs(context).edit().remove("remote_font_id").apply()
+            SuroCustomizationState.activeRemoteFontId = null
+            SuroCustomizationState.activeRemoteFontFamily = null
+            applyFont(context, com.metrolist.shared.ui.theme.SuroPassFontId.byId(id))
+            return
+        }
+        prefs(context).edit().putString("remote_font_id", remote.id).apply()
+        SuroCustomizationState.activeRemoteFontId = remote.id
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            runCatching {
+                val dir = java.io.File(context.filesDir, "suro_fonts").apply { mkdirs() }
+                val file = java.io.File(dir, "${remote.id}.ttf")
+                if (!file.exists() || file.length() < 1024L) {
+                    java.net.URL(remote.url).openStream().use { inp -> file.outputStream().use { out -> inp.copyTo(out) } }
+                }
+                val tf = android.graphics.Typeface.createFromFile(file)
+                SuroCustomizationState.activeRemoteFontFamily = androidx.compose.ui.text.font.FontFamily(tf)
+            }
+        }
+    }
+
+    fun applyIntroById(context: Context, id: String) {
+        val remote = com.metrolist.shared.suro.SuroLiveConfig.remoteIntros.value.firstOrNull { it.id == id }
+        if (remote == null) {
+            prefs(context).edit().remove("remote_intro_id").apply()
+            SuroCustomizationState.activeRemoteIntroId = null
+            applyIntro(context, com.metrolist.shared.ui.theme.SuroPassIntroId.byId(id))
+            return
+        }
+        prefs(context).edit().putString("remote_intro_id", remote.id).apply()
+        SuroCustomizationState.activeRemoteIntroId = remote.id
+    }
+
     fun applyIcon(
         context: Context,
         icon: SuroPassIconId,

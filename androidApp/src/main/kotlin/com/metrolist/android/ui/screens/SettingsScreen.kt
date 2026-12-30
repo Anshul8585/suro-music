@@ -403,9 +403,9 @@ fun SettingsScreen(
                 SharedSettingsHost(
                     platform = SettingsPlatform.ANDROID,
                     onSuroThemeSelected = { id -> com.metrolist.android.suro.pass.SuroCustomizationStore.applyTheme(context, com.metrolist.shared.ui.theme.SuroPaidThemes.byId(id)) },
-                    onSuroFontSelected = { id -> com.metrolist.android.suro.pass.SuroCustomizationStore.applyFont(context, com.metrolist.shared.ui.theme.SuroPassFontId.byId(id)) },
+                    onSuroFontSelected = { id -> com.metrolist.android.suro.pass.SuroCustomizationStore.applyFontById(context, id) },
                     onSuroIconSelected = { id -> com.metrolist.android.suro.pass.SuroCustomizationStore.applyIcon(context, com.metrolist.shared.ui.theme.SuroPassIconId.byId(id)); android.widget.Toast.makeText(context, "Icon queued — applies on app exit ✓", android.widget.Toast.LENGTH_SHORT).show() },
-                    onSuroIntroSelected = { id -> com.metrolist.android.suro.pass.SuroCustomizationStore.applyIntro(context, com.metrolist.shared.ui.theme.SuroPassIntroId.byId(id)) },
+                    onSuroIntroSelected = { id -> com.metrolist.android.suro.pass.SuroCustomizationStore.applyIntroById(context, id) },
                     onSuroIntroPreview = { id -> suroPreviewIntro = com.metrolist.shared.ui.theme.SuroPassIntroId.byId(id) },
                     onSuroBadgeSelected = { id -> com.metrolist.android.suro.pass.SuroCustomizationStore.applyProfileFlex(context, com.metrolist.shared.ui.theme.SuroProfileBadgeId.byId(id), com.metrolist.shared.ui.theme.SuroCustomizationState.brassProfileRingEnabled) },
                     onSuroBrassRingChanged = { enabled -> com.metrolist.android.suro.pass.SuroCustomizationStore.applyProfileFlex(context, com.metrolist.shared.ui.theme.SuroCustomizationState.activeBadge, enabled) },

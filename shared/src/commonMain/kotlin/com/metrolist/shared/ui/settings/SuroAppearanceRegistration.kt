@@ -42,10 +42,19 @@ internal fun SettingsGroupRegistryBuilder.registerSuroLaunchIntroInMisc(host: Sh
     if (host.onSuroIntroSelected == null) return
     val hasPass = rememberHasSuroPassAccess()
     val activeIntro = SuroCustomizationState.activeIntro
-    val introChoices = SuroPassIntroId.entries.map { i -> SettingsChoice(i.id, if (i.isPassOnly && !hasPass) "${i.displayName} ✦" else i.displayName) }
-    choice(id = "suroLaunchIntro", title = "Launch intro", description = "Opening animation when Suro Music starts", valueLabel = activeIntro.displayName, choices = introChoices, selectedChoiceId = activeIntro.id) { id ->
-        val intro = SuroPassIntroId.byId(id)
-        if (intro.isPassOnly && !hasPass) SuroPassGate.requestUnlock(SuroGatedFeature.CLIMATIC_INTROS) else host.onSuroIntroSelected.invoke(id)
+    val activeRemoteIntroId = SuroCustomizationState.activeRemoteIntroId
+    val remoteIntros by com.metrolist.shared.suro.SuroLiveConfig.remoteIntros.collectAsState()
+    val introChoices = SuroPassIntroId.entries.map { i -> SettingsChoice(i.id, if (i.isPassOnly && !hasPass) "${i.displayName} ✦" else i.displayName) } +
+        remoteIntros.map { ri -> SettingsChoice(ri.id, if (!hasPass) "${ri.name} ✦" else "${ri.name} (Live)") }
+    val selectedIntroId = activeRemoteIntroId ?: activeIntro.id
+    val selectedIntroLabel = remoteIntros.firstOrNull { it.id == activeRemoteIntroId }?.name ?: activeIntro.displayName
+    choice(id = "suroLaunchIntro", title = "Launch intro", description = "Opening animation when Suro Music starts", valueLabel = selectedIntroLabel, choices = introChoices, selectedChoiceId = selectedIntroId) { id ->
+        if (remoteIntros.any { it.id == id }) {
+            if (!hasPass) SuroPassGate.requestUnlock(SuroGatedFeature.CLIMATIC_INTROS) else host.onSuroIntroSelected.invoke(id)
+        } else {
+            val intro = SuroPassIntroId.byId(id)
+            if (intro.isPassOnly && !hasPass) SuroPassGate.requestUnlock(SuroGatedFeature.CLIMATIC_INTROS) else host.onSuroIntroSelected.invoke(id)
+        }
     }
     action(id = "suroLaunchIntroPreview", title = "Preview launch intro", description = "Play fullscreen 60fps preview of ${activeIntro.displayName}", valueLabel = "Play") {
         host.onSuroIntroPreview?.invoke(activeIntro.id)
@@ -57,23 +66,34 @@ internal fun SettingsPageRegistryBuilder.registerSuroFontsInFontsPage(host: Shar
     if (host.onSuroFontSelected == null) return
     val hasPass = rememberHasSuroPassAccess()
     val activeFont = SuroCustomizationState.activeFont
-    val hiddenFonts by com.metrolist.shared.suro.SuroLiveConfig.hiddenFontIds.collectAsState(); val fontChoices = SuroPassFontId.entries.filter { it.id !in hiddenFonts || it == activeFont }.map { f ->
+    val activeRemoteFontId = SuroCustomizationState.activeRemoteFontId
+    val hiddenFonts by com.metrolist.shared.suro.SuroLiveConfig.hiddenFontIds.collectAsState()
+    val remoteFonts by com.metrolist.shared.suro.SuroLiveConfig.remoteFonts.collectAsState()
+    val fontChoices = SuroPassFontId.entries.filter { it.id !in hiddenFonts || it == activeFont }.map { f ->
         SettingsChoice(f.id, if (f.isPassOnly && !hasPass) "${f.displayName} ✦" else f.displayName)
+    } + remoteFonts.map { rf ->
+        SettingsChoice(rf.id, if (!hasPass) "${rf.name} ✦" else "${rf.name} (Live)")
     }
+    val selectedFontId = activeRemoteFontId ?: activeFont.id
+    val selectedFontLabel = remoteFonts.firstOrNull { it.id == activeRemoteFontId }?.name ?: activeFont.displayName
     group("suroFonts", if (hasPass) "Suro Fonts ✦" else "Suro Fonts") {
         choice(
             id = "suroFonts",
             title = "Suro fonts",
             description = "Curated UI typography (Lyrics stays untouched)",
-            valueLabel = activeFont.displayName,
+            valueLabel = selectedFontLabel,
             choices = fontChoices,
-            selectedChoiceId = activeFont.id,
+            selectedChoiceId = selectedFontId,
         ) { id ->
-            val f = SuroPassFontId.byId(id)
-            if (f.isPassOnly && !hasPass) {
-                SuroPassGate.requestUnlock(SuroGatedFeature.CUSTOM_FONTS)
+            if (remoteFonts.any { it.id == id }) {
+                if (!hasPass) SuroPassGate.requestUnlock(SuroGatedFeature.CUSTOM_FONTS) else host.onSuroFontSelected.invoke(id)
             } else {
-                host.onSuroFontSelected.invoke(id)
+                val f = SuroPassFontId.byId(id)
+                if (f.isPassOnly && !hasPass) {
+                    SuroPassGate.requestUnlock(SuroGatedFeature.CUSTOM_FONTS)
+                } else {
+                    host.onSuroFontSelected.invoke(id)
+                }
             }
         }
     }

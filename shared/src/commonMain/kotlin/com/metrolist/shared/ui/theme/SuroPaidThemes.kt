@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 
 /**
  * Semantic 14-slot theme palette for Suro Music v14.2.0.
@@ -566,6 +567,9 @@ object SuroCustomizationState {
     var activeTheme: SuroThemePalette by mutableStateOf(SuroPaidThemes.ObsidianOlive)
     var activeFont: SuroPassFontId by mutableStateOf(SuroPassFontId.MANROPE_DEFAULT)
     var activeIntro: SuroPassIntroId by mutableStateOf(SuroPassIntroId.OBSIDIAN_ORBIT)
+    var activeRemoteFontId: String? by mutableStateOf(null)
+    var activeRemoteFontFamily: FontFamily? by mutableStateOf(null)
+    var activeRemoteIntroId: String? by mutableStateOf(null)
     var activeIcon: SuroPassIconId by mutableStateOf(SuroPassIconId.DEFAULT)
     var activeBadge: SuroProfileBadgeId by mutableStateOf(SuroProfileBadgeId.NONE)
     var brassProfileRingEnabled: Boolean by mutableStateOf(false)
@@ -584,6 +588,9 @@ object SuroCustomizationState {
         activeTheme = SuroPaidThemes.ObsidianOlive
         activeFont = SuroPassFontId.MANROPE_DEFAULT
         activeIntro = SuroPassIntroId.OBSIDIAN_ORBIT
+        activeRemoteFontId = null
+        activeRemoteFontFamily = null
+        activeRemoteIntroId = null
         activeIcon = SuroPassIconId.DEFAULT
         activeBadge = SuroProfileBadgeId.NONE
         brassProfileRingEnabled = false
