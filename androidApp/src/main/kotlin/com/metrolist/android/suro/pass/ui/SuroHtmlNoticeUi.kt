@@ -377,7 +377,7 @@ fun SuroAdminNoticePanel() {
                             modifier = Modifier.weight(1f),
                             onClick = {
                                 SuroHtmlNoticeRepository.previewFlow.value =
-                                    liveNotice!!.copy(noticeId = "preview_live_${System.currentTimeMillis()}")
+                                    liveNotice?.copy(noticeId = "preview_live_${System.currentTimeMillis()}")
                             },
                             border = BorderStroke(1.dp, SuroColors.Brass),
                         ) { Text("Preview Live", color = SuroColors.GoldLight, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
