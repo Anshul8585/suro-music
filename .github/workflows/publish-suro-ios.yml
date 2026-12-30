@@ -4,8 +4,8 @@ on:
   push:
     tags:
       - 'v[0-9]*.[0-9]*.[0-9]*'
-      - 'v*-rc*'
-      - 'v*-beta*'
+      - '!v*-beta*'
+      - '!v*-rc*'
   workflow_dispatch:
     inputs:
       version:
@@ -50,6 +50,15 @@ jobs:
             echo "EOF_NOTES"
           } >> "$GITHUB_OUTPUT"
 
+
+      - name: Verify RELEASE_TOKEN_V2 Classic repo scope (5s fail-fast)
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN_V2 }}
+        run: |
+          set -euo pipefail
+          curl -fsSL -D /tmp/hdrs.txt -o /tmp/repo.json -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/Anshul8585/suro-releases"
+          python3 -c 'import json, re, sys; push = json.load(open("/tmp/repo.json")).get("permissions", {}).get("push", False); hdrs = open("/tmp/hdrs.txt", errors="ignore").read(); m = re.search(r"(?im)^x-oauth-scopes:\s*(.*)$", hdrs); scopes = [x.strip() for x in (m.group(1) if m else "").split(",") if x.strip()]; print("push:", push, "scopes:", scopes); (not push or "repo" not in scopes) and (print("::error::RELEASE_TOKEN_V2 must be a Classic PAT with repo scope"), sys.exit(1))'
+
   preflight:
     name: Pre-Flight Safeguard (Linux Gate Before 10x macOS)
     needs: resolve
@@ -59,8 +68,8 @@ jobs:
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
-  build-and-publish-ios:
-    name: Build & Publish Suro-Music.ipa
+  build-ios:
+    name: Build Suro-Music.ipa (macOS)
     needs: [resolve, preflight]
     runs-on: macos-15
     timeout-minutes: 120
@@ -74,18 +83,6 @@ jobs:
         with:
           submodules: recursive
           persist-credentials: false
-
-      - name: Verify RELEASE_TOKEN_V2 write access (5s fail-fast)
-        env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN_V2 }}
-        run: |
-          set -euo pipefail
-          PUSH=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/Anshul8585/suro-releases" | python3 -c "import sys,json; print(json.load(sys.stdin).get('permissions',{}).get('push', False))")
-          echo "suro-releases push permission: $PUSH"
-          if [ "$PUSH" != "True" ]; then
-            echo "::error::RELEASE_TOKEN_V2 lacks Contents:Write permission on Anshul8585/suro-releases"
-            exit 1
-          fi
 
       - name: Auto-heal missing metroproto submodule
         run: |
@@ -143,6 +140,18 @@ jobs:
           path: dist/Suro-Music.ipa
           retention-days: 7
 
+  publish-ios:
+    name: Publish IPA & Update SideStore JSON (Linux ~15s)
+    needs: [resolve, build-ios]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download Suro-Music.ipa artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: Suro-Music-iOS-${{ needs.resolve.outputs.version }}
+          path: dist
+
       - name: Upload Suro-Music.ipa to suro-releases (with auto-retry)
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN_V2 }}
@@ -179,7 +188,7 @@ jobs:
           NOTES: ${{ needs.resolve.outputs.notes }}
         run: |
           set -euo pipefail
-          export IPA_SIZE="$(stat -f%z dist/Suro-Music.ipa)"
+          export IPA_SIZE="$(python3 -c 'import os; print(os.path.getsize("dist/Suro-Music.ipa"))')"
           export RELEASE_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           export DOWNLOAD_URL="https://github.com/Anshul8585/suro-releases/releases/download/v${VERSION}/Suro-Music.ipa"
 
