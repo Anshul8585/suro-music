@@ -217,8 +217,10 @@ class Suro4DAudioEngine {
             } else {
                 wet = min(1.0, wet + step)
             }
-            frames[base] = (inL + (spatial.outLeft - inL) * wet).coerceIn(-1.0, 1.0)
-            frames[base + 1] = (inR + (spatial.outRight - inR) * wet).coerceIn(-1.0, 1.0)
+            val outL = if (spatial.outLeft.isFinite()) spatial.outLeft else inL
+            val outR = if (spatial.outRight.isFinite()) spatial.outRight else inR
+            frames[base] = (inL + (outL - inL) * wet).coerceIn(-1.0, 1.0)
+            frames[base + 1] = (inR + (outR - inR) * wet).coerceIn(-1.0, 1.0)
         }
     }
 
