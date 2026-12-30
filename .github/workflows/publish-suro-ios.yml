@@ -75,6 +75,18 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
+      - name: Verify RELEASE_TOKEN_V2 write access (5s fail-fast)
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN_V2 }}
+        run: |
+          set -euo pipefail
+          PUSH=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/Anshul8585/suro-releases" | python3 -c "import sys,json; print(json.load(sys.stdin).get('permissions',{}).get('push', False))")
+          echo "suro-releases push permission: $PUSH"
+          if [ "$PUSH" != "True" ]; then
+            echo "::error::RELEASE_TOKEN_V2 lacks Contents:Write permission on Anshul8585/suro-releases"
+            exit 1
+          fi
+
       - name: Auto-heal missing metroproto submodule
         run: |
           set -euo pipefail
@@ -123,6 +135,13 @@ jobs:
           chmod +x scripts/build_ios.sh scripts/ios_version.sh
           ./scripts/build_ios.sh --ipa
           mv dist/Metrolist.ipa dist/Suro-Music.ipa
+
+      - name: Backup Suro-Music.ipa as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Suro-Music-iOS-${{ needs.resolve.outputs.version }}
+          path: dist/Suro-Music.ipa
+          retention-days: 7
 
       - name: Upload Suro-Music.ipa to suro-releases (with auto-retry)
         env:
