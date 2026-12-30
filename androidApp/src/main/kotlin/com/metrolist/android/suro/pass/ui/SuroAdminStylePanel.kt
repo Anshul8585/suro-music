@@ -56,6 +56,12 @@ internal fun SuroAdminStylePanel() {
     var hiddenFonts by remember { mutableStateOf<Set<String>>(emptySet()) }
     var hiddenIcons by remember { mutableStateOf<Set<String>>(emptySet()) }
     var remoteThemesJson by remember { mutableStateOf("[]") }
+    var remoteFontsJson by remember { mutableStateOf("[]") }
+    var remoteIntrosJson by remember { mutableStateOf("[]") }
+    var newFontName by remember { mutableStateOf("") }
+    var newFontUrl by remember { mutableStateOf("") }
+    var newIntroName by remember { mutableStateOf("") }
+    var newIntroUrl by remember { mutableStateOf("") }
     var releaseNotesTitle by remember { mutableStateOf("") }
     var releaseNotesBody by remember { mutableStateOf("") }
 
@@ -82,6 +88,8 @@ internal fun SuroAdminStylePanel() {
                 hiddenFonts = snap.getString("hiddenFontIdsCsv").orEmpty().split(",").map { it.trim() }.filter { it.isNotBlank() }.toSet()
                 hiddenIcons = snap.getString("hiddenIconIdsCsv").orEmpty().split(",").map { it.trim() }.filter { it.isNotBlank() }.toSet()
                 remoteThemesJson = snap.getString("remoteThemesJson").orEmpty().ifBlank { "[]" }
+                remoteFontsJson = snap.getString("remoteFontsJson").orEmpty().ifBlank { "[]" }
+                remoteIntrosJson = snap.getString("remoteIntrosJson").orEmpty().ifBlank { "[]" }
                 releaseNotesTitle = snap.getString("releaseNotesTitle").orEmpty()
                 releaseNotesBody = snap.getString("releaseNotesBody").orEmpty()
             }
@@ -223,6 +231,88 @@ internal fun SuroAdminStylePanel() {
         }
 
         // Release Notes / What's New (shown in About Suro)
+        // Remote Pass-Only Fonts (.ttf URL)
+        Surface(
+            color = SuroColors.Surface,
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text("REMOTE PASS FONTS (.TTF URL) ✦", color = SuroColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp)
+                androidx.compose.material3.OutlinedTextField(
+                    value = newFontName,
+                    onValueChange = { newFontName = it },
+                    label = { Text("Font Name (e.g. Playfair Luxury)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                androidx.compose.material3.OutlinedTextField(
+                    value = newFontUrl,
+                    onValueChange = { newFontUrl = it },
+                    label = { Text("Direct .ttf URL (https://...)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Button(
+                    onClick = {
+                        val n = newFontName.trim(); val u = newFontUrl.trim()
+                        if (n.isNotBlank() && u.startsWith("http")) {
+                            val fid = "rfont_" + n.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
+                            val entry = "{\"id\":\"$fid\",\"name\":\"${n.replace("\"", "")}\",\"url\":\"${u.replace("\"", "")}\",\"passOnly\":true}"
+                            val cur = remoteFontsJson.trim().removePrefix("[").removeSuffix("]").trim()
+                            remoteFontsJson = if (cur.isBlank()) "[$entry]" else "[$cur,$entry]"
+                            newFontName = ""; newFontUrl = ""; statusMsg = "Added font '$n' — tap Publish Live ✓"
+                        } else statusMsg = "Enter font name and valid https:// .ttf URL"
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Add Pass Font ✦") }
+            }
+        }
+
+        // Remote Pass-Only HTML Intros (.html URL)
+        Surface(
+            color = SuroColors.Surface,
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text("REMOTE PASS HTML INTROS (.HTML URL) ✦", color = SuroColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp)
+                androidx.compose.material3.OutlinedTextField(
+                    value = newIntroName,
+                    onValueChange = { newIntroName = it },
+                    label = { Text("Intro Name (e.g. Obsidian Pulse)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                androidx.compose.material3.OutlinedTextField(
+                    value = newIntroUrl,
+                    onValueChange = { newIntroUrl = it },
+                    label = { Text("Direct .html URL (https://...)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Button(
+                    onClick = {
+                        val n = newIntroName.trim(); val u = newIntroUrl.trim()
+                        if (n.isNotBlank() && u.startsWith("http")) {
+                            val iid = "rintro_" + n.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
+                            val entry = "{\"id\":\"$iid\",\"name\":\"${n.replace("\"", "")}\",\"htmlUrl\":\"${u.replace("\"", "")}\",\"passOnly\":true}"
+                            val cur = remoteIntrosJson.trim().removePrefix("[").removeSuffix("]").trim()
+                            remoteIntrosJson = if (cur.isBlank()) "[$entry]" else "[$cur,$entry]"
+                            newIntroName = ""; newIntroUrl = ""; statusMsg = "Added intro '$n' — tap Publish Live ✓"
+                        } else statusMsg = "Enter intro name and valid https:// .html URL"
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Add Pass HTML Intro ✦") }
+            }
+        }
+
         Surface(
             color = SuroColors.Surface,
             shape = RoundedCornerShape(14.dp),
@@ -274,6 +364,8 @@ internal fun SuroAdminStylePanel() {
                                         "hiddenFontIdsCsv" to hiddenFonts.joinToString(","),
                                         "hiddenIconIdsCsv" to hiddenIcons.joinToString(","),
                                         "remoteThemesJson" to remoteThemesJson.trim(),
+                                        "remoteFontsJson" to remoteFontsJson.trim(),
+                                        "remoteIntrosJson" to remoteIntrosJson.trim(),
                                         "releaseNotesTitle" to releaseNotesTitle.trim(),
                                         "releaseNotesBody" to releaseNotesBody.trim(),
                                         "updatedAt" to FieldValue.serverTimestamp(),

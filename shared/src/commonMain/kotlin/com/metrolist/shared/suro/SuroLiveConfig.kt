@@ -15,12 +15,20 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 data class SuroLiveAnnouncement(val id: String, val badge: String, val title: String, val body: String)
+data class SuroRemoteFont(val id: String, val name: String, val url: String, val isPassOnly: Boolean = true)
+data class SuroRemoteIntro(val id: String, val name: String, val htmlUrl: String, val isPassOnly: Boolean = true)
 
 object SuroLiveConfig {
     private const val LIVE_URL = "https://firestore.googleapis.com/v1/projects/suro-music-e098a/databases/(default)/documents/suro_config/live"
 
     private val _remoteThemes = MutableStateFlow<List<SuroThemePalette>>(emptyList())
     val remoteThemes = _remoteThemes.asStateFlow()
+
+    private val _remoteFonts = MutableStateFlow<List<SuroRemoteFont>>(emptyList())
+    val remoteFonts = _remoteFonts.asStateFlow()
+
+    private val _remoteIntros = MutableStateFlow<List<SuroRemoteIntro>>(emptyList())
+    val remoteIntros = _remoteIntros.asStateFlow()
 
     private val _hiddenThemeIds = MutableStateFlow<Set<String>>(emptySet())
     val hiddenThemeIds = _hiddenThemeIds.asStateFlow()
@@ -97,6 +105,32 @@ object SuroLiveConfig {
             } else {
                 _remoteThemes.value = emptyList()
             }
+
+            val fontsRaw = str("remoteFontsJson")
+            _remoteFonts.value = if (fontsRaw.isNotBlank()) {
+                runCatching {
+                    Json.parseToJsonElement(fontsRaw).jsonArray.mapNotNull { el ->
+                        val o = el.jsonObject
+                        val id = o["id"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                        val name = o["name"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() } ?: id
+                        val url = o["url"]?.jsonPrimitive?.content?.takeIf { it.startsWith("http") } ?: return@mapNotNull null
+                        SuroRemoteFont(id = id, name = name, url = url, isPassOnly = true)
+                    }
+                }.getOrDefault(emptyList())
+            } else emptyList()
+
+            val introsRaw = str("remoteIntrosJson")
+            _remoteIntros.value = if (introsRaw.isNotBlank()) {
+                runCatching {
+                    Json.parseToJsonElement(introsRaw).jsonArray.mapNotNull { el ->
+                        val o = el.jsonObject
+                        val id = o["id"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                        val name = o["name"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() } ?: id
+                        val url = o["htmlUrl"]?.jsonPrimitive?.content?.takeIf { it.startsWith("http") } ?: return@mapNotNull null
+                        SuroRemoteIntro(id = id, name = name, htmlUrl = url, isPassOnly = true)
+                    }
+                }.getOrDefault(emptyList())
+            } else emptyList()
 
             _hiddenThemeIds.value = parseCsvSet(str("hiddenThemeIdsCsv"))
             _hiddenFontIds.value = parseCsvSet(str("hiddenFontIdsCsv"))
