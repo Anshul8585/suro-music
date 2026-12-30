@@ -63,7 +63,7 @@ jobs:
     name: Build & Publish Suro-Music.ipa
     needs: [resolve, preflight]
     runs-on: macos-15
-    timeout-minutes: 75
+    timeout-minutes: 120
     env:
       ORG_GRADLE_PROJECT_appVersion: ${{ needs.resolve.outputs.version }}
       GRADLE_OPTS: "-Xmx1536m -XX:+UseParallelGC"
