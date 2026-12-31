@@ -1,6 +1,15 @@
 name: Suro Pre-Flight Safeguard
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "androidApp/**"
+      - "shared/**"
+      - "gradle/**"
+      - "**/*.gradle.kts"
+      - "firestore.rules"
+      - ".github/workflows/suro-preflight-safeguard.yml"
   workflow_call:
     inputs:
       check_version:
@@ -12,14 +21,18 @@ on:
       GRADLE_ENCRYPTION_KEY:
         required: false
 
+concurrency:
+  group: suro-preflight-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 permissions:
   contents: read
 
 jobs:
   preflight:
-    name: Cheap Linux Pre-Flight Gate (Saves 10x macOS Minutes)
+    name: Cheap Linux Pre-Flight Gate (Shared + Suro + Suro Beta)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       GRADLE_OPTS: >-
         -Dorg.gradle.jvmargs="-Xmx4g -XX:+UseParallelGC"
@@ -109,25 +122,33 @@ jobs:
         shell: bash
         run: android --sdk="$ANDROID_HOME" --no-metrics sdk install platform-tools < <(yes)
 
-      - name: Fast Shared Kotlin Compile & Auto-Retry Safeguard
+      - name: Full Kotlin Compile Gate (Shared + FossBeta + FossRelease)
         shell: bash
         run: |
           set -euo pipefail
           chmod +x gradlew
           run_compile() {
-            ./gradlew :shared:compileAndroidMain --no-daemon --stacktrace
+            ./gradlew \
+              :shared:compileAndroidMain \
+              :androidApp:compileFossBetaKotlin \
+              :androidApp:compileFossReleaseKotlin \
+              --no-daemon --continue --stacktrace
           }
           if ! run_compile 2>&1 | tee /tmp/preflight.log; then
             echo "First compile attempt failed — checking if transient network/cache issue..."
             if grep -qiE "Could not resolve|Connection reset|Read timed out|UnknownHostException|peer not authenticated|502|503|504" /tmp/preflight.log; then
               echo "Transient network error detected — auto-retrying with --refresh-dependencies..."
-              ./gradlew :shared:compileAndroidMain --no-daemon --refresh-dependencies
+              ./gradlew \
+                :shared:compileAndroidMain \
+                :androidApp:compileFossBetaKotlin \
+                :androidApp:compileFossReleaseKotlin \
+                --no-daemon --continue --refresh-dependencies
             else
               echo "### Suro Pre-Flight Stopped Early (Saved Build Minutes)" >> "$GITHUB_STEP_SUMMARY"
               echo '```' >> "$GITHUB_STEP_SUMMARY"
-              grep -A 6 -E "Problem found:|What went wrong|^e: " /tmp/preflight.log | head -n 35 >> "$GITHUB_STEP_SUMMARY" || tail -n 30 /tmp/preflight.log >> "$GITHUB_STEP_SUMMARY"
+              grep -A 5 -E "Kotlin compiler error|Unresolved reference|Conflicting overloads|Location:|Problem found:|What went wrong|^e: " /tmp/preflight.log | head -n 60 >> "$GITHUB_STEP_SUMMARY" \vert{}\vert{} tail -n 40 /tmp/preflight.log >> "$GITHUB_STEP_SUMMARY"
               echo '```' >> "$GITHUB_STEP_SUMMARY"
               exit 1
             fi
           fi
-          echo "Pre-Flight Gate PASSED — safe to launch full Android/iOS build." >> "$GITHUB_STEP_SUMMARY"
+          echo "Pre-Flight Gate PASSED (Shared + Suro + Suro Beta) — safe to release." >> "$GITHUB_STEP_SUMMARY"
