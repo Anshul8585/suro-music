@@ -17,7 +17,7 @@ service cloud.firestore {
     function isOwner(uid) {
       return isSignedIn() && request.auth.uid == uid;
     }
-    function isValidOrderPlan(d) { let c = get(/databases/$(database)/documents/suro_config/pass).data; return (d.durationDays==30 && d.amountInr==c.get('monthlyPriceInr',39)) || (d.durationDays==90 && d.amountInr==c.get('quarterlyPriceInr',89)); }
+    function isValidOrderPlan(d) { let c = get(/databases/$(database)/documents/suro_config/pass).data; return (d.durationDays==c.get('monthlyDays',30) && d.amountInr==c.get('monthlyPriceInr',39)) || (d.durationDays==c.get('quarterlyDays',90) && d.amountInr==c.get('quarterlyPriceInr',89)); }
     function maxTrialMs() { return request.time.toMillis() + (get(/databases/$(database)/documents/suro_config/pass).data.get('trialDays', 3) * 86400000) + 300000; }
 
     function isValidPassKeyRedemption(uid) {
