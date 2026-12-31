@@ -53,7 +53,14 @@ service cloud.firestore {
         && !('cooldownUntilMs' in request.resource.data)
         && !('memberNumber' in request.resource.data)
         && !('streakMonths' in request.resource.data)
-        && (!('trialExpiresAtMs' in request.resource.data) || request.resource.data.trialExpiresAtMs <= maxTrialMs())
+        && (
+          !('trialExpiresAtMs' in request.resource.data) || (
+            request.resource.data.trialClaimed == true
+            && request.resource.data.trialDeviceHash is string
+            && request.resource.data.trialExpiresAtMs <= maxTrialMs()
+            && existsAfter(/databases/$(database)/documents/trial_claims/$(request.resource.data.trialDeviceHash))
+          )
+        )
       );
       allow update: if isAdmin() || (
         isValidPassKeyRedemption(uid)
@@ -69,7 +76,7 @@ service cloud.firestore {
         && request.resource.data.get('streakMonths', 0) == resource.data.get('streakMonths', 0)
         && (
           // Allow 1-time trial claim only if trialClaimed was not already true.
-          (request.resource.data.get('trialClaimed',false)==resource.data.get('trialClaimed',false) && request.resource.data.get('trialExpiresAtMs',0)==resource.data.get('trialExpiresAtMs',0)) || (resource.data.get('trialClaimed',false)==false && request.resource.data.get('trialExpiresAtMs',0)<=maxTrialMs())
+          (request.resource.data.get('trialClaimed', false) == resource.data.get('trialClaimed', false) && request.resource.data.get('trialExpiresAtMs', 0) == resource.data.get('trialExpiresAtMs', 0)) || (resource.data.get('trialClaimed', false) == false && request.resource.data.trialClaimed == true && request.resource.data.trialDeviceHash is string && request.resource.data.trialExpiresAtMs <= maxTrialMs() && existsAfter(/databases/$(database)/documents/trial_claims/$(request.resource.data.trialDeviceHash)))
         )
       );
       allow delete: if isAdmin();
