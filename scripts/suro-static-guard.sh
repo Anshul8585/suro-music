@@ -92,9 +92,26 @@ if git rev-parse --verify "$BASE_REF" >/dev/null 2>&1; then
   done < "$TMP_DEL_FILES"
 fi
 
+# --- Check 4: Secret, Token & Hardcoded Phone UPI Leak Scanner ---
+if grep -rnE --include="*.kt" --include="*.kts" --include="*.xml" --include="*.json" \
+  '(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN (RSA |EC )?PRIVATE KEY-----|\b[6-9][0-9]{9}@[a-zA-Z]{2,}\b)' \
+  androidApp/src shared/src 2>/dev/null; then
+  echo "ERROR [Security Leak]: Secret token, private key, or raw phone UPI ID detected above!"
+  FAIL=1
+fi
+
+# --- Check 5: Android 14/15 Background Media Playback Manifest Guard ---
+MANIFEST="androidApp/src/main/AndroidManifest.xml"
+if [ -f "$MANIFEST" ]; then
+  if ! grep -q "FOREGROUND_SERVICE_MEDIA_PLAYBACK" "$MANIFEST"; then
+    echo "ERROR [Manifest Guard]: FOREGROUND_SERVICE_MEDIA_PLAYBACK missing in $MANIFEST!"
+    FAIL=1
+  fi
+fi
+
 if [ "$FAIL" -ne 0 ]; then
   echo "Suro Static Guard FAILED — fix the above before pushing/building."
   exit 1
 fi
 
-echo "Suro Static Guard PASSED (0 duplicate stubs, 0 missing imports, 0 dangling deleted imports)."
+echo "Suro Static Guard PASSED (stubs, imports, deletions, secrets & manifest all clean)."
