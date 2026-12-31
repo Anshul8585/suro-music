@@ -1895,7 +1895,7 @@
     <string name="settings_appearance_overview">Tema, mga font, at hitsura ng player</string>
     <string name="settings_android_auto_overview">Mga playlist sa pagmamaneho at patutunguhan ng mabilisang pagdaragdag</string>
     <string name="settings_about_overview">Mga nag-ambag, link ng komunidad, at lisensya</string>
-    <string name="settings_supported_links_overview">Piliin kung aling mga link ng YouTube ang bubukas sa Metrolist</string>
+    <string name="settings_supported_links_overview">Piliin kung aling mga link ng YouTube ang bubukas sa Suro</string>
     <string name="settings_equalizer_overview">Mga preset ng tunog, frequency band, at profile</string>
     <string name="settings_fonts_overview">Pagpili at pag-import ng font</string>
     <string name="settings_artwork_overview">Mga animated na cover, pinagmulan ng larawan, at kalidad ng video</string>

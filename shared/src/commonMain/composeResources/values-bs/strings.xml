@@ -1201,7 +1201,7 @@
     <string name="menu_window">Prozor</string>
     <string name="ai_model_api_key_needed">Dodajte API ključ za učitavanje liste modela</string>
     <string name="updates_share_apk_error">Priprema APK-a aplikacije za dijeljenje nije uspjela.</string>
-    <string name="settings_supported_links_overview">Odaberite koji će se linkovi s YouTubea otvarati u Metrolistu</string>
+    <string name="settings_supported_links_overview">Odaberite koji će se linkovi s YouTubea otvarati u Surou</string>
     <string name="recognition_match_found">Pronađeno je podudaranje</string>
     <string name="lyrics_hide_status_bar_fullscreen">Sakrij kontrole reprodukcije na cijelom ekranu</string>
     <string name="device_connect_grant_permission">Daj dozvolu</string>

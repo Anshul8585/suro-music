@@ -1940,7 +1940,7 @@
     <string name="settings_appearance_overview">Tema, yazı tipleri ve müzik çaların görünümü</string>
     <string name="settings_android_auto_overview">Araç çalma listeleri ve hızlı ekleme hedefi</string>
     <string name="settings_about_overview">Katkıda bulunanlar, topluluk bağlantıları ve lisanslar</string>
-    <string name="settings_supported_links_overview">Hangi YouTube bağlantılarının Metrolist'te açılacağını seçin</string>
+    <string name="settings_supported_links_overview">Hangi YouTube bağlantılarının Suro'te açılacağını seçin</string>
     <string name="settings_equalizer_overview">Ses ön ayarları, frekans bantları ve profiller</string>
     <string name="settings_fonts_overview">Yazı tipi seçimi ve içe aktarma</string>
     <string name="settings_artwork_overview">Animasyonlu kapaklar, görsel kaynakları ve video kalitesi</string>

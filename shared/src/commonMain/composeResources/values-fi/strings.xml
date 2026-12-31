@@ -2114,7 +2114,7 @@
     <string name="settings_appearance_overview">Teema, fontit ja soittimen ulkoasu</string>
     <string name="settings_android_auto_overview">Auton soittolistat ja pikalisäyksen kohde</string>
     <string name="settings_about_overview">Tekijät, yhteisön linkit ja lisenssit</string>
-    <string name="settings_supported_links_overview">Valitse, mitkä YouTube-linkit avataan Metrolistissä</string>
+    <string name="settings_supported_links_overview">Valitse, mitkä YouTube-linkit avataan Suroissä</string>
     <string name="settings_equalizer_overview">Äänen esiasetukset, taajuuskaistat ja profiilit</string>
     <string name="settings_fonts_overview">Fonttien valinta ja tuonti</string>
     <string name="settings_artwork_overview">Animoidut kansikuvat, kuvalähteet ja videon laatu</string>

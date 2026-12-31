@@ -1190,7 +1190,7 @@
     <string name="menu_window">ਵਿੰਡੋ</string>
     <string name="ai_model_api_key_needed">ਮਾਡਲ ਸੂਚੀ ਲੋਡ ਕਰਨ ਲਈ API ਕੁੰਜੀ ਜੋੜੋ</string>
     <string name="updates_share_apk_error">ਐਪ ਦਾ APK ਸਾਂਝਾ ਕਰਨ ਲਈ ਤਿਆਰ ਨਹੀਂ ਹੋ ਸਕਿਆ।</string>
-    <string name="settings_supported_links_overview">ਚੁਣੋ ਕਿ ਕਿਹੜੇ YouTube ਲਿੰਕ Metrolist ਵਿੱਚ ਖੁੱਲ੍ਹਣ</string>
+    <string name="settings_supported_links_overview">ਚੁਣੋ ਕਿ ਕਿਹੜੇ YouTube ਲਿੰਕ Suro ਵਿੱਚ ਖੁੱਲ੍ਹਣ</string>
     <string name="recognition_match_found">ਮੇਲ ਮਿਲਿਆ</string>
     <string name="lyrics_hide_status_bar_fullscreen">ਪੂਰੀ ਸਕ੍ਰੀਨ 'ਤੇ ਮੀਡੀਆ ਕੰਟਰੋਲ ਲੁਕਾਓ</string>
     <string name="device_connect_grant_permission">ਇਜਾਜ਼ਤ ਦਿਓ</string>

@@ -2420,7 +2420,7 @@
     <string name="settings_appearance_overview">Tema, font e aspetto del lettore</string>
     <string name="settings_android_auto_overview">Playlist in auto e destinazione per le aggiunte rapide</string>
     <string name="settings_about_overview">Collaboratori, collegamenti della comunità e licenze</string>
-    <string name="settings_supported_links_overview">Scegli quali link di YouTube aprire in Metrolist</string>
+    <string name="settings_supported_links_overview">Scegli quali link di YouTube aprire in Suro</string>
     <string name="settings_equalizer_overview">Preimpostazioni audio, bande di frequenza e profili</string>
     <string name="settings_fonts_overview">Scelta e importazione dei font</string>
     <string name="settings_artwork_overview">Copertine animate, fonti delle immagini e qualità video</string>

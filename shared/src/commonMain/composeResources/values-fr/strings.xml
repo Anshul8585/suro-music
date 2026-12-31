@@ -2161,7 +2161,7 @@
     <string name="settings_appearance_overview">Thème, polices et apparence du lecteur</string>
     <string name="settings_android_auto_overview">Playlists en voiture et destination des ajouts rapides</string>
     <string name="settings_about_overview">Contributeurs, liens communautaires et licences</string>
-    <string name="settings_supported_links_overview">Choisissez les liens YouTube qui s'ouvrent dans Metrolist</string>
+    <string name="settings_supported_links_overview">Choisissez les liens YouTube qui s'ouvrent dans Suro</string>
     <string name="settings_equalizer_overview">Préréglages audio, bandes de fréquences et profils</string>
     <string name="settings_fonts_overview">Choix et importation de polices</string>
     <string name="settings_artwork_overview">Pochettes animées, sources d'images et qualité vidéo</string>

@@ -1175,7 +1175,7 @@
     <string name="menu_window">Акно</string>
     <string name="ai_model_api_key_needed">Дадайце ключ API, каб загрузіць спіс мадэляў</string>
     <string name="updates_share_apk_error">Не ўдалося падрыхтаваць APK праграмы для абагульвання.</string>
-    <string name="settings_supported_links_overview">Выберыце, якія спасылкі YouTube адкрываць у Metrolist</string>
+    <string name="settings_supported_links_overview">Выберыце, якія спасылкі YouTube адкрываць у Suro</string>
     <string name="recognition_match_found">Супадзенне знойдзена</string>
     <string name="lyrics_hide_status_bar_fullscreen">Хаваць элементы кіравання ў поўнаэкранным рэжыме</string>
     <string name="device_connect_grant_permission">Даць дазвол</string>

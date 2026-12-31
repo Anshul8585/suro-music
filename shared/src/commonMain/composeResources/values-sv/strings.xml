@@ -1582,7 +1582,7 @@
     <string name="settings_appearance_overview">Tema, typsnitt och spelarens utseende</string>
     <string name="settings_android_auto_overview">Spellistor i bilen och mål för snabbtillägg</string>
     <string name="settings_about_overview">Bidragsgivare, gemenskapslänkar och licenser</string>
-    <string name="settings_supported_links_overview">Välj vilka YouTube-länkar som öppnas i Metrolist</string>
+    <string name="settings_supported_links_overview">Välj vilka YouTube-länkar som öppnas i Suro</string>
     <string name="settings_equalizer_overview">Ljudförinställningar, frekvensband och profiler</string>
     <string name="settings_fonts_overview">Val och import av typsnitt</string>
     <string name="settings_artwork_overview">Animerade omslag, bildkällor och videokvalitet</string>

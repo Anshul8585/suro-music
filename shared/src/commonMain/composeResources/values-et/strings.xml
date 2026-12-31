@@ -1283,7 +1283,7 @@
     <string name="menu_window">Aken</string>
     <string name="ai_model_api_key_needed">Mudelite loendi laadimiseks lisa API-võti</string>
     <string name="updates_share_apk_error">Rakenduse APK-faili ei saanud jagamiseks ette valmistada.</string>
-    <string name="settings_supported_links_overview">Vali, millised YouTube'i lingid avanevad Metrolistis</string>
+    <string name="settings_supported_links_overview">Vali, millised YouTube'i lingid avanevad Surois</string>
     <string name="recognition_match_found">Vaste leitud</string>
     <string name="lyrics_hide_status_bar_fullscreen">Peida täisekraanil esitusnupud</string>
     <string name="device_connect_grant_permission">Anna luba</string>

@@ -2038,7 +2038,7 @@
     <string name="settings_appearance_overview">Тема, шрифты и оформление плеера</string>
     <string name="settings_android_auto_overview">Плейлисты в автомобиле и список для быстрого добавления</string>
     <string name="settings_about_overview">Участники проекта, ссылки сообщества и лицензии</string>
-    <string name="settings_supported_links_overview">Выберите, какие ссылки YouTube открывать в Metrolist</string>
+    <string name="settings_supported_links_overview">Выберите, какие ссылки YouTube открывать в Suro</string>
     <string name="settings_equalizer_overview">Звуковые пресеты, полосы частот и профили</string>
     <string name="settings_fonts_overview">Выбор и импорт шрифтов</string>
     <string name="settings_artwork_overview">Анимированные обложки, источники изображений и качество видео</string>

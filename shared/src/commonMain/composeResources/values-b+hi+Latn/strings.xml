@@ -851,7 +851,7 @@
     <string name="settings_appearance_overview">Theme, fonts aur player ka roop</string>
     <string name="settings_android_auto_overview">Driving ki playlists aur fatafat jodne ke liye chuni gayi playlist</string>
     <string name="settings_about_overview">Yogdan dene wale, samuday ke links aur license</string>
-    <string name="settings_supported_links_overview">Chunein ki kaun se YouTube links Metrolist mein khulenge</string>
+    <string name="settings_supported_links_overview">Chunein ki kaun se YouTube links Suro mein khulenge</string>
     <string name="settings_equalizer_overview">Aawaz ke presets, frequency bands aur profiles</string>
     <string name="settings_fonts_overview">Font chunna aur import karna</string>
     <string name="settings_artwork_overview">Animated covers, artwork ke srot aur video ki quality</string>

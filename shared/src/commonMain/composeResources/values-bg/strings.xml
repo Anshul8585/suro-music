@@ -438,7 +438,7 @@
     <string name="settings_appearance_overview">Тема, шрифтове и изглед на плейъра</string>
     <string name="settings_android_auto_overview">Плейлисти за шофиране и местоназначение за бързо добавяне</string>
     <string name="settings_about_overview">Сътрудници, връзки към общността и лицензи</string>
-    <string name="settings_supported_links_overview">Изберете кои връзки от YouTube да се отварят в Metrolist</string>
+    <string name="settings_supported_links_overview">Изберете кои връзки от YouTube да се отварят в Suro</string>
     <string name="settings_equalizer_overview">Готови настройки за звук, честотни ленти и профили</string>
     <string name="settings_fonts_overview">Избор и импортиране на шрифтове</string>
     <string name="settings_artwork_overview">Анимирани обложки, източници на изображения и качество на видеото</string>

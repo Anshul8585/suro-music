@@ -1096,7 +1096,7 @@
     <string name="menu_window">කවුළුව</string>
     <string name="ai_model_api_key_needed">මාදිලි ලැයිස්තුව පූරණය කිරීමට API යතුරක් එක් කරන්න</string>
     <string name="updates_share_apk_error">බෙදාගැනීමට යෙදුමේ APK ගොනුව සූදානම් කළ නොහැකි විය.</string>
-    <string name="settings_supported_links_overview">Metrolist තුළ විවෘත වන YouTube සබැඳි තෝරන්න</string>
+    <string name="settings_supported_links_overview">Suro තුළ විවෘත වන YouTube සබැඳි තෝරන්න</string>
     <string name="recognition_match_found">ගැළපීමක් හමු විය</string>
     <string name="lyrics_hide_status_bar_fullscreen">පූර්ණ තිරයේදී මාධ්‍ය පාලක සඟවන්න</string>
     <string name="device_connect_grant_permission">අවසර දෙන්න</string>

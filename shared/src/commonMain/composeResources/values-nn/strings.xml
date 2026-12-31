@@ -1176,7 +1176,7 @@
     <string name="menu_window">Vindauge</string>
     <string name="ai_model_api_key_needed">Legg til ein API-nøkkel for å laste inn modellista</string>
     <string name="updates_share_apk_error">Kunne ikkje klargjere APK-fila til appen for deling.</string>
-    <string name="settings_supported_links_overview">Vel kva YouTube-lenkjer som skal opnast i Metrolist</string>
+    <string name="settings_supported_links_overview">Vel kva YouTube-lenkjer som skal opnast i Suro</string>
     <string name="recognition_match_found">Fann treff</string>
     <string name="lyrics_hide_status_bar_fullscreen">Gøym mediekontrollar i fullskjerm</string>
     <string name="device_connect_grant_permission">Gi løyve</string>

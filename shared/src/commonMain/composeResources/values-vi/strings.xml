@@ -430,7 +430,7 @@
     <string name="settings_appearance_overview">Giao diện, phông chữ và hình thức trình phát</string>
     <string name="settings_android_auto_overview">Danh sách phát trên xe và đích thêm nhanh</string>
     <string name="settings_about_overview">Người đóng góp, liên kết cộng đồng và giấy phép</string>
-    <string name="settings_supported_links_overview">Chọn các liên kết YouTube sẽ mở bằng Metrolist</string>
+    <string name="settings_supported_links_overview">Chọn các liên kết YouTube sẽ mở bằng Suro</string>
     <string name="settings_equalizer_overview">Thiết lập âm thanh có sẵn, dải tần và cấu hình</string>
     <string name="settings_fonts_overview">Chọn và nhập phông chữ</string>
     <string name="settings_artwork_overview">Ảnh bìa động, nguồn hình ảnh và chất lượng video</string>

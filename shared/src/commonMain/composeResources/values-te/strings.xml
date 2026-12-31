@@ -1473,7 +1473,7 @@
     <string name="menu_window">విండో</string>
     <string name="ai_model_api_key_needed">మోడల్‌ల జాబితాను లోడ్ చేయడానికి API కీని జోడించండి</string>
     <string name="updates_share_apk_error">పంచుకోవడానికి యాప్ APKని సిద్ధం చేయలేకపోయాం.</string>
-    <string name="settings_supported_links_overview">Metrolistలో ఏ YouTube లింక్‌లు తెరవాలో ఎంచుకోండి</string>
+    <string name="settings_supported_links_overview">Suroలో ఏ YouTube లింక్‌లు తెరవాలో ఎంచుకోండి</string>
     <string name="recognition_match_found">సరిపోలే పాట దొరికింది</string>
     <string name="device_connect_grant_permission">అనుమతి ఇవ్వండి</string>
     <string name="settings_check_releases_summary">కొత్త Metrolist విడుదల కోసం GitHubలో తనిఖీ చేయండి</string>

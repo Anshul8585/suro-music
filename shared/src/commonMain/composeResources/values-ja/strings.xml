@@ -430,7 +430,7 @@
     <string name="settings_appearance_overview">テーマ、フォント、プレーヤーの外観</string>
     <string name="settings_android_auto_overview">ドライブ用プレイリストとクイック追加先</string>
     <string name="settings_about_overview">貢献者、コミュニティのリンク、ライセンス</string>
-    <string name="settings_supported_links_overview">Metrolist で開く YouTube リンクを選択</string>
+    <string name="settings_supported_links_overview">Suro で開く YouTube リンクを選択</string>
     <string name="settings_equalizer_overview">音質プリセット、周波数帯域、プロファイル</string>
     <string name="settings_fonts_overview">フォントの選択とインポート</string>
     <string name="settings_artwork_overview">アニメーションカバー、画像の取得元、動画の画質</string>

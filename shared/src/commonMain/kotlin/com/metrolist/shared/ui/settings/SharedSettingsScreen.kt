@@ -698,7 +698,7 @@ private fun SuroSettingsStudioHeaderCard(modifier: Modifier = Modifier) {
                     color = com.metrolist.shared.ui.theme.SuroColors.TextPrimary,
                 )
                 Text(
-                    text = "Obsidian Olive • 16D Audio • Suro Buddy",
+                    text = "${com.metrolist.shared.ui.theme.SuroCustomizationState.activeTheme.displayName} • 16D Audio • Suro Buddy",
                     style = MaterialTheme.typography.bodySmall,
                     color = com.metrolist.shared.ui.theme.SuroColors.TextSecondary,
                 )

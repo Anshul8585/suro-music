@@ -1200,7 +1200,7 @@
     <string name="menu_window">சாளரம்</string>
     <string name="ai_model_api_key_needed">மாதிரிப் பட்டியலை ஏற்ற API விசையைச் சேர்க்கவும்</string>
     <string name="updates_share_apk_error">பகிர்வதற்குச் செயலியின் APK ஐத் தயாரிக்க முடியவில்லை.</string>
-    <string name="settings_supported_links_overview">எந்த YouTube இணைப்புகளை Metrolist இல் திறக்க வேண்டும் எனத் தேர்ந்தெடு</string>
+    <string name="settings_supported_links_overview">எந்த YouTube இணைப்புகளை Suro இல் திறக்க வேண்டும் எனத் தேர்ந்தெடு</string>
     <string name="recognition_match_found">பொருத்தம் கிடைத்தது</string>
     <string name="lyrics_hide_status_bar_fullscreen">முழுத்திரையில் ஊடகக் கட்டுப்பாடுகளை மறை</string>
     <string name="device_connect_grant_permission">அனுமதி வழங்கு</string>

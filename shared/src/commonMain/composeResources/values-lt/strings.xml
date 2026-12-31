@@ -1071,7 +1071,7 @@
     <string name="menu_window">Langas</string>
     <string name="ai_model_api_key_needed">Pridėkite API raktą, kad įkeltumėte modelių sąrašą</string>
     <string name="updates_share_apk_error">Nepavyko paruošti programos APK failo bendrinti.</string>
-    <string name="settings_supported_links_overview">Pasirinkite, kurias „YouTube“ nuorodas atverti „Metrolist“</string>
+    <string name="settings_supported_links_overview">Pasirinkite, kurias „YouTube“ nuorodas atverti „Suro“</string>
     <string name="recognition_match_found">Rastas atitikmuo</string>
     <string name="lyrics_hide_status_bar_fullscreen">Slėpti atkūrimo valdiklius visame ekrane</string>
     <string name="device_connect_grant_permission">Suteikti leidimą</string>

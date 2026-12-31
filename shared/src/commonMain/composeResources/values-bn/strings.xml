@@ -1162,7 +1162,7 @@
     <string name="menu_window">উইন্ডো</string>
     <string name="ai_model_api_key_needed">মডেল তালিকা লোড করতে API কী যোগ করুন</string>
     <string name="updates_share_apk_error">শেয়ার করার জন্য অ্যাপের APK প্রস্তুত করা যায়নি।</string>
-    <string name="settings_supported_links_overview">কোন YouTube লিঙ্ক Metrolist-এ খুলবে বাছুন</string>
+    <string name="settings_supported_links_overview">কোন YouTube লিঙ্ক Suro-এ খুলবে বাছুন</string>
     <string name="recognition_match_found">মিল পাওয়া গেছে</string>
     <string name="lyrics_hide_status_bar_fullscreen">পূর্ণপর্দায় মিডিয়া নিয়ন্ত্রণ লুকান</string>
     <string name="device_connect_grant_permission">অনুমতি দিন</string>

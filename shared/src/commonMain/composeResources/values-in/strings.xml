@@ -2317,7 +2317,7 @@
     <string name="settings_appearance_overview">Tema, font, dan tampilan pemutar</string>
     <string name="settings_android_auto_overview">Playlist di mobil dan tujuan tambah cepat</string>
     <string name="settings_about_overview">Kontributor, tautan komunitas, dan lisensi</string>
-    <string name="settings_supported_links_overview">Pilih tautan YouTube yang dibuka di Metrolist</string>
+    <string name="settings_supported_links_overview">Pilih tautan YouTube yang dibuka di Suro</string>
     <string name="settings_equalizer_overview">Preset suara, pita frekuensi, dan profil</string>
     <string name="settings_fonts_overview">Pemilihan dan impor font</string>
     <string name="settings_artwork_overview">Sampul animasi, sumber artwork, dan kualitas video</string>

@@ -1682,7 +1682,7 @@
     <string name="menu_window">विन्डो</string>
     <string name="ai_model_api_key_needed">मोडेल सूची लोड गर्न API कुञ्जी थप्नुहोस्</string>
     <string name="updates_share_apk_error">शेयर गर्न एपको APK तयार पार्न सकिएन।</string>
-    <string name="settings_supported_links_overview">कुन YouTube लिङ्क Metrolist मा खोल्ने हो छान्नुहोस्</string>
+    <string name="settings_supported_links_overview">कुन YouTube लिङ्क Suro मा खोल्ने हो छान्नुहोस्</string>
     <string name="recognition_match_found">मिल्ने गीत भेटियो</string>
     <string name="settings_check_releases_summary">GitHub मा Metrolist को नयाँ संस्करण खोज्नुहोस्</string>
     <string name="density_large">ठूलो (१२५%)</string>
