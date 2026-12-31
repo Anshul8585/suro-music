@@ -21,15 +21,15 @@ object SuroUltraAiRegistry {
     val controller: SuroUltraAiController?
         get() = _controller.value
 
-    var isUltraAiSelected by mutableStateOf(false)
-        private set
-        private set
+    private val _isUltraAiSelected = mutableStateOf(false)
+    val isUltraAiSelected: Boolean
+        get() = _isUltraAiSelected.value
 
     fun attach(controller: SuroUltraAiController) {
         _controller.value = controller
     }
 
     fun setUltraAiSelected(selected: Boolean) {
-        isUltraAiSelected = selected
+        _isUltraAiSelected.value = selected
     }
 }
