@@ -57,17 +57,18 @@ object SuroOrderRepository {
                     OrderSubmissionGate.ALLOWED -> Unit
                 }
 
-                val orderRef = firestore.collection(COLLECTION_ORDERS).document(normalizedUtr)
-                val existingUtrSnap = orderRef.get().await()
-                if (existingUtrSnap.exists()) {
-                    val prevStatus = existingUtrSnap.getString("status").orEmpty()
-                    if (prevStatus == SuroOrderStatus.DENIED_FAKE.name || prevStatus == SuroOrderStatus.DENIED.name) {
-                        return@runCatching SuroOrderSubmitResult.Failure("This UTR was already rejected and cannot be reused.")
-                    }
-                    if (prevStatus == SuroOrderStatus.APPROVED.name) {
-                        return@runCatching SuroOrderSubmitResult.Failure("This UTR has already been used.")
+                val prevSameUtr = existingOrders.firstOrNull { it.utr == normalizedUtr }
+                if (prevSameUtr != null) {
+                    return@runCatching when (prevSameUtr.status) {
+                        SuroOrderStatus.DENIED_FAKE, SuroOrderStatus.DENIED ->
+                            SuroOrderSubmitResult.Failure("This UTR was already rejected and cannot be reused.")
+                        SuroOrderStatus.APPROVED ->
+                            SuroOrderSubmitResult.Failure("This UTR has already been used.")
+                        SuroOrderStatus.PENDING ->
+                            SuroOrderSubmitResult.Submitted(prevSameUtr)
                     }
                 }
+                val orderRef = firestore.collection(COLLECTION_ORDERS).document(normalizedUtr)
                 val amount = plan.priceInr(config)
                 val durationDays = plan.durationDays(config)
                 val payload =
@@ -101,12 +102,12 @@ object SuroOrderRepository {
                     ),
                 )
             }.getOrElse { error ->
-                val existing = runCatching { FirebaseFirestore.getInstance().collection(COLLECTION_ORDERS).document(normalizedUtr).get().await() }.getOrNull()
-                if (existing != null && existing.exists() && existing.getString("uid") == user.uid) {
-                    return@withContext SuroOrderSubmitResult.Submitted(parseOrder(existing))
+                val msg = error.localizedMessage.orEmpty()
+                if (msg.contains("PERMISSION_DENIED", ignoreCase = true)) {
+                    return@withContext SuroOrderSubmitResult.Failure("This UTR has already been used or cannot be submitted.")
                 }
                 SuroOrderSubmitResult.Failure(
-                    error.localizedMessage?.takeIf { it.isNotBlank() } ?: "Could not submit order. Please try again.",
+                    msg.takeIf { it.isNotBlank() } ?: "Could not submit order. Please try again.",
                 )
             }
         }

@@ -54,7 +54,7 @@ fun SuroUpgradeSheet(
             Box(modifier = Modifier.navigationBarsPadding().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})) {
                 SuroUpgradeSheetV3(
                     store = store,
-                    onLaunchUpiApp = { upiUri -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(upiUri))) }.onFailure { Toast.makeText(context, "No UPI app found. Scan or save QR.", Toast.LENGTH_SHORT).show() } },
+                    onLaunchUpiApp = { upiUri -> runCatching { context.startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW, Uri.parse(upiUri)), "Pay with UPI")) }.onFailure { Toast.makeText(context, "No UPI app found. Scan or save QR.", Toast.LENGTH_SHORT).show() } },
                     onSaveQrPng = { upiUri ->
                         val amt = parseAmount(upiUri)
                         val bmp = SuroQrGenerator.generateUpiQrBitmap(cfg.upiId, cfg.upiPayeeName, amt)
@@ -66,12 +66,12 @@ fun SuroUpgradeSheet(
                         scope.launch {
                             if (SuroPassV2Repository.isDuplicateUtr(utr)) { Toast.makeText(context, "This UTR was already submitted", Toast.LENGTH_SHORT).show(); return@launch }
                             val bp = if (plan.name == "QUARTERLY") BackendPlan.QUARTERLY else BackendPlan.MONTHLY
-                            val msg = when (SuroPassManager.submitUtrOrder(context, bp, utr)) {
+                            val msg = when (val res = SuroPassManager.submitUtrOrder(context, bp, utr)) {
                                 is SuroOrderSubmitResult.Submitted -> "UTR submitted! Verification underway."
                                 is SuroOrderSubmitResult.PendingOrderExists -> "You already have a pending order"
                                 is SuroOrderSubmitResult.InvalidUtr -> "Please enter a valid 12-digit UTR"
                                 is SuroOrderSubmitResult.CooldownActive -> "Please wait before submitting again"
-                                is SuroOrderSubmitResult.Failure -> "Could not submit UTR right now"
+                                is SuroOrderSubmitResult.Failure -> res.reason.ifBlank { "Could not submit UTR right now" }
                             }
                             Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
                         }
