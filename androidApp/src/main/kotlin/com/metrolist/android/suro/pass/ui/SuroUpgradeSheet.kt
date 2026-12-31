@@ -64,7 +64,6 @@ fun SuroUpgradeSheet(
                     onSubmitUtr = { plan, utr ->
                         if (SuroAuthManager.currentUserOrNull(context) == null) { onRequireSignIn(); return@SuroUpgradeSheetV3 }
                         scope.launch {
-                            if (SuroPassV2Repository.isDuplicateUtr(utr)) { Toast.makeText(context, "This UTR was already submitted", Toast.LENGTH_SHORT).show(); return@launch }
                             val bp = if (plan.name == "QUARTERLY") BackendPlan.QUARTERLY else BackendPlan.MONTHLY
                             val msg = when (val res = SuroPassManager.submitUtrOrder(context, bp, utr)) {
                                 is SuroOrderSubmitResult.Submitted -> "UTR submitted! Verification underway."
