@@ -166,3 +166,13 @@ jobs:
           set -euo pipefail
           ./gradlew :androidApp:lintVitalFossRelease --no-daemon --stacktrace
           echo "LintVital Release Gate PASSED." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Factory Unit Test Gate (OTA Version & Audio DSP Safety)
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :androidApp:testFossBetaUnitTest \
+            --tests "com.metrolist.android.update.SuroOtaVersionGuardTest" \
+            --tests "com.metrolist.android.playback.SuroAudioDspSafetyTest" \
+            --no-daemon --stacktrace
+          echo "Factory Unit Test Gate PASSED." >> "$GITHUB_STEP_SUMMARY"
