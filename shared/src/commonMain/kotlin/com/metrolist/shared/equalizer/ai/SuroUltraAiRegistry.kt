@@ -23,6 +23,7 @@ object SuroUltraAiRegistry {
 
     var isUltraAiSelected by mutableStateOf(false)
         private set
+        private set
 
     fun attach(controller: SuroUltraAiController) {
         _controller.value = controller
