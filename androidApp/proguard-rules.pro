@@ -19,11 +19,12 @@
 # ScrobbleManager uses coroutine lambdas that R8 may strip as unreachable.
 -keep class com.metrolist.shared.scrobble.ScrobbleManager$** { *; }
 
-# Keep Suro Pass Firestore and kotlinx.serialization models intact under R8 minification.
--keep class com.metrolist.android.suro.pass.** { *; }
--keepclassmembers class com.metrolist.android.suro.pass.** {
-    *** Companion;
-    kotlinx.serialization.KSerializer serializer(...);
+# Keep only @Serializable Suro Pass models intact; allow R8 to obfuscate managers, policies, and cache logic.
+-keep @kotlinx.serialization.Serializable class com.metrolist.android.suro.pass.** { *; }
+-keep class com.metrolist.android.suro.pass.**$$serializer { *; }
+-keepclassmembers @kotlinx.serialization.Serializable class com.metrolist.android.suro.pass.** {
+    static ** Companion;
+    *** serializer(...);
 }
 
 # PrivilegedInstaller reaches Shizuku's private newProcess through reflection.
