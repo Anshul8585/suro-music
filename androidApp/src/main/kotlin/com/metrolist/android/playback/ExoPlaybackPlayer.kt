@@ -1383,6 +1383,7 @@ class ExoPlaybackPlayer(
         activeAudioSource?.updatePlaybackPosition(target)
         activeVideoSource?.updatePlaybackPosition(target)
         exo.seekTo(target)
+        com.metrolist.shared.equalizer.ai.SuroUltraAiRegistry.controller?.onSeekTo(target)
         maybeRecoverAudioOutput(userAction = AudioOutputUserAction.SEEK)
     }
 
@@ -2701,6 +2702,7 @@ class ExoPlaybackPlayer(
         currentResource = resource
         _currentPlaybackResource.value = resource
         com.metrolist.shared.ui.player.SuroAudioFormatState.update(resource.codecs, resource.mimeType, resource.bitrate, resource.sampleRate)
+        com.metrolist.shared.equalizer.ai.SuroUltraAiRegistry.controller?.onTrackChanged(songKey = resource.videoId, sourcePathOrUri = resource.url, newSampleRate = 48000, initialPositionMs = candidate.currentPosition.coerceAtLeast(0L))
         currentInstance = token.playerInstanceId
         playbackReporter = incomingReporter
         eofInstance = currentInstance

@@ -171,6 +171,33 @@ class App :
     @OptIn(ExperimentalResourceApi::class)
     override fun onCreate() {
         super.onCreate(); com.metrolist.shared.ui.theme.SuroCustomizationState.activeTheme
+        run { val ctrl = com.metrolist.shared.equalizer.ai.createAndroidUltraAiController(this, com.metrolist.shared.equalizer.ai.SuroUltraAiRegistry.sharedSpatializer); com.metrolist.shared.equalizer.ai.SuroUltraAiRegistry.attach(ctrl); CoroutineScope(Dispatchers.IO).launch { ctrl.initialize() }
+            val trialPrefs = getSharedPreferences("suro_daily_trial_guard", Context.MODE_PRIVATE)
+            com.metrolist.shared.suro.SuroPassGate.canConsumeDailyTaste = { f ->
+                val now = System.currentTimeMillis()
+                val maxSeen = trialPrefs.getLong("max_seen_ms", 0L)
+                if (now + 60_000L < maxSeen) {
+                    false
+                } else {
+                    val safeNow = maxOf(now, maxSeen)
+                    trialPrefs.edit { putLong("max_seen_ms", safeNow) }
+                    val today = safeNow / 86_400_000L
+                    val lastDay = trialPrefs.getLong("last_day_" + f.name, -1L)
+                    today > lastDay
+                }
+            }
+            com.metrolist.shared.suro.SuroPassGate.onConsumeDailyTaste = { f ->
+                val safeNow = maxOf(System.currentTimeMillis(), trialPrefs.getLong("max_seen_ms", 0L))
+                trialPrefs.edit {
+                    putLong("max_seen_ms", safeNow)
+                    putLong("last_day_" + f.name, safeNow / 86_400_000L)
+                }
+            }
+            com.metrolist.shared.suro.SuroPassGate.isTastePaused = { f ->
+                f == com.metrolist.shared.suro.SuroGatedFeature.AUDIO_16D_AI &&
+                    com.metrolist.shared.equalizer.ai.SuroUltraAiRegistry.controller?.state?.value !is com.metrolist.shared.equalizer.ai.SuroUltraAiState.ActiveUltraAi
+            }
+        }
         Timber.plant(AppFailureTree())
         instance = this
         AndroidContextProvider.applicationContext = applicationContext

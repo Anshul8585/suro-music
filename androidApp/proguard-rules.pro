@@ -38,3 +38,6 @@
     public static int d(...);
     public static int i(...);
 }
+
+# ONNX Runtime JNI (16D AI Ultra)
+-keep class ai.onnxruntime.** { *; }

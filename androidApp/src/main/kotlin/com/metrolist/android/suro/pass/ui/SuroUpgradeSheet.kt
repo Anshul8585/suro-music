@@ -66,7 +66,7 @@ fun SuroUpgradeSheet(
                         scope.launch {
                             val bp = if (plan.name == "QUARTERLY") BackendPlan.QUARTERLY else BackendPlan.MONTHLY
                             val msg = when (val res = SuroPassManager.submitUtrOrder(context, bp, utr)) {
-                                is SuroOrderSubmitResult.Submitted -> "UTR submitted! Verification underway."
+                                is SuroOrderSubmitResult.Submitted -> "Verification pending — don't worry, your pass time starts only after approval & when you open the app (0 sec wasted, 100% guarantee)."
                                 is SuroOrderSubmitResult.PendingOrderExists -> "You already have a pending order"
                                 is SuroOrderSubmitResult.InvalidUtr -> "Please enter a valid 12-digit UTR"
                                 is SuroOrderSubmitResult.CooldownActive -> "Please wait before submitting again"

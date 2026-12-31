@@ -50,6 +50,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.equalizer.Suro4DAudioState
 import com.metrolist.shared.equalizer.Suro4DMode
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.material3.LinearProgressIndicator
+import com.metrolist.shared.equalizer.ai.SuroAiPackOption
+import com.metrolist.shared.equalizer.ai.SuroAiUltraPreset
+import com.metrolist.shared.equalizer.ai.SuroAudioModeSelection
+import com.metrolist.shared.equalizer.ai.SuroUltraAiRegistry
+import com.metrolist.shared.equalizer.ai.SuroUltraAiState
 import com.metrolist.shared.suro.SuroGatedFeature
 import com.metrolist.shared.suro.SuroPassGate
 import com.metrolist.shared.ui.haptics.HapticEvent
@@ -69,6 +82,12 @@ internal fun Suro4DAudioSheetContent(
     val haptics = rememberMetrolistHaptics()
     var abSavedMode by remember { mutableStateOf<Suro4DMode?>(null) }
     val streamFormat by SuroAudioFormatState.label.collectAsState()
+    val ultraController by SuroUltraAiRegistry.controllerFlow.collectAsState()
+    val ultraSelected = SuroUltraAiRegistry.isUltraAiSelected
+    val ultraState = ultraController?.state?.collectAsState()?.value ?: SuroUltraAiState.Idle
+    val ultraPreset = ultraController?.ultraPreset?.collectAsState()?.value ?: SuroAiUltraPreset.DEFAULT
+    val ultraBanner = ultraController?.banner?.collectAsState()?.value
+    var showUltraSubMenu by remember { mutableStateOf(false) }
 
     Column(
         modifier =
@@ -154,6 +173,49 @@ internal fun Suro4DAudioSheetContent(
 
         Spacer(modifier = Modifier.height(2.dp))
 
+        // Frosted Ready Pill Banner (~2.8s auto-dismiss from controller.banner)
+        AnimatedVisibility(
+            visible = ultraBanner != null,
+            enter = fadeIn(tween(220)),
+            exit = fadeOut(tween(220)),
+        ) {
+            ultraBanner?.let { banner ->
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(SuroColors.Brass.copy(alpha = 0.22f))
+                            .border(1.dp, SuroColors.GoldLight.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = banner.message,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = SuroColors.GoldLight,
+                    )
+                }
+            }
+        }
+
+        // Smooth slide/back transition between 5 main modes and 16D AI Ultra sub-presets / 3-pack sheet
+        AnimatedContent(
+            targetState = showUltraSubMenu,
+            transitionSpec = {
+                if (targetState) {
+                    (slideInHorizontally(tween(260)) { it / 3 } + fadeIn(tween(220))) togetherWith
+                        (slideOutHorizontally(tween(220)) { -it / 4 } + fadeOut(tween(180)))
+                } else {
+                    (slideInHorizontally(tween(260)) { -it / 3 } + fadeIn(tween(220))) togetherWith
+                        (slideOutHorizontally(tween(220)) { it / 4 } + fadeOut(tween(180)))
+                }
+            },
+            label = "suroUltraSubMenuTransition",
+        ) { inUltraMenu ->
+            if (!inUltraMenu) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // Mode cards
         Suro4DMode.entries.forEach { mode ->
             val selected = activeMode == mode
@@ -198,6 +260,15 @@ internal fun Suro4DAudioSheetContent(
                                     Suro4DMode.LIVE -> SuroGatedFeature.AUDIO_LIVE
                                 }
                             if (gatedFeature == null || hasPassAccess) {
+                                SuroUltraAiRegistry.setUltraAiSelected(false)
+                                ultraController?.selectMode(
+                                    when (mode) {
+                                        Suro4DMode.OFF -> SuroAudioModeSelection.NORMAL
+                                        Suro4DMode.STUDIO -> SuroAudioModeSelection.STUDIO_4D
+                                        Suro4DMode.THEATRE -> SuroAudioModeSelection.THEATRE_16D
+                                        Suro4DMode.LIVE -> SuroAudioModeSelection.LIVE_16D
+                                    },
+                                )
                                 Suro4DAudioState.setMode(mode)
                             } else {
                                 val previousMode = Suro4DAudioState.currentMode.let { prev ->
@@ -288,6 +359,326 @@ internal fun Suro4DAudioSheetContent(
             }
         }
 
+
+            // 5th Main Card: 16D AI Ultra (exact same style & spacing)
+            run {
+                val interactionSource = remember { MutableInteractionSource() }
+                val containerColor by animateColorAsState(
+                    targetValue = if (ultraSelected) SuroColors.SurfaceHighest else SuroColors.Surface.copy(alpha = 0.82f),
+                    animationSpec = tween(SuroMotion.ComponentMs, easing = SuroMotion.EaseOutExpo),
+                    label = "suroUltraCardBg",
+                )
+                val borderColor by animateColorAsState(
+                    targetValue = if (ultraSelected) SuroColors.Brass.copy(alpha = 0.85f) else SuroColors.Divider.copy(alpha = 0.55f),
+                    animationSpec = tween(SuroMotion.ComponentMs, easing = SuroMotion.EaseOutExpo),
+                    label = "suroUltraCardBorder",
+                )
+                val locked = !hasPassAccess && activeTaste?.feature != SuroGatedFeature.AUDIO_16D_AI
+                Surface(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .suroPressScale(interactionSource, pressedScale = 0.985f)
+                            .clip(RoundedCornerShape(18.dp))
+                            .clickable(
+                                interactionSource = interactionSource,
+                                indication = null,
+                            ) {
+                                haptics.perform(HapticEvent.PRESS)
+                                abSavedMode = null
+                                if (hasPassAccess || activeTaste?.feature == SuroGatedFeature.AUDIO_16D_AI) {
+                                    SuroUltraAiRegistry.setUltraAiSelected(true)
+                                    ultraController?.selectMode(SuroAudioModeSelection.ULTRA_AI_16D)
+                                    showUltraSubMenu = true
+                                } else {
+                                    val previousMode = Suro4DAudioState.currentMode.let { prev ->
+                                        if (prev == Suro4DMode.THEATRE || prev == Suro4DMode.LIVE) Suro4DMode.STUDIO else prev
+                                    }
+                                    SuroPassGate.startLiveTaste(
+                                        feature = SuroGatedFeature.AUDIO_16D_AI,
+                                        label = "16D AI",
+                                        onApply = {
+                                            SuroUltraAiRegistry.setUltraAiSelected(true)
+                                            ultraController?.selectMode(SuroAudioModeSelection.ULTRA_AI_16D)
+                                            showUltraSubMenu = true
+                                        },
+                                        onRevert = {
+                                            if (!SuroPassGate.hasPassAccess.value) {
+                                                SuroUltraAiRegistry.setUltraAiSelected(false)
+                                                ultraController?.selectMode(SuroAudioModeSelection.STUDIO_4D)
+                                                Suro4DAudioState.setMode(previousMode)
+                                                showUltraSubMenu = false
+                                            }
+                                        },
+                                    )
+                                }
+                            },
+                    shape = RoundedCornerShape(18.dp),
+                    color = containerColor,
+                    border = BorderStroke(1.dp, borderColor),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (ultraSelected) SuroColors.Brass.copy(alpha = 0.25f) else SuroColors.BgSecondary)
+                                    .border(
+                                        1.dp,
+                                        if (ultraSelected) SuroColors.GoldLight.copy(alpha = 0.5f) else SuroColors.Divider.copy(alpha = 0.4f),
+                                        RoundedCornerShape(10.dp),
+                                    ).padding(horizontal = 9.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = if (locked) "16D AI ✦" else "16D AI",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.8.sp,
+                                color = if (ultraSelected) SuroColors.GoldLight else SuroColors.Accent,
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "16D AI Ultra",
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = if (ultraSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = SuroColors.TextPrimary,
+                            )
+                            Text(
+                                text = "AI stem-separated 360° spatial sound",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = SuroColors.TextSecondary,
+                                maxLines = 2,
+                            )
+                        }
+                        Text(
+                            text = "›",
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = if (ultraSelected) SuroColors.GoldLight else SuroColors.TextSecondary,
+                        )
+                    }
+                }
+            }
+
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    // Smooth Back Header
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    haptics.perform(HapticEvent.PRESS)
+                                    showUltraSubMenu = false
+                                }.padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = "←",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = SuroColors.GoldLight,
+                        )
+                        Text(
+                            text = "16D AI Ultra",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = SuroColors.TextPrimary,
+                        )
+                    }
+
+                    when (val st = ultraState) {
+                        is SuroUltraAiState.NeedsPackDownload -> {
+                            Text(
+                                text = "Choose an AI audio pack to download in-app",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = SuroColors.TextSecondary,
+                            )
+                            st.options.forEach { option: SuroAiPackOption ->
+                                val sizeMb = ((option.remainingBytes.takeIf { it > 0L } ?: option.packBytes) / (1024L * 1024L)).coerceAtLeast(1L)
+                                Surface(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .clickable {
+                                                haptics.perform(HapticEvent.PRESS)
+                                                ultraController?.downloadTierAndEnable(option.tier)
+                                            },
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = if (option.recommended) SuroColors.SurfaceHighest else SuroColors.Surface.copy(alpha = 0.85f),
+                                    border = BorderStroke(1.dp, if (option.recommended) SuroColors.Brass.copy(alpha = 0.8f) else SuroColors.Divider.copy(alpha = 0.55f)),
+                                ) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                text = option.title,
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = SuroColors.TextPrimary,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            if (option.recommended) {
+                                                Text(
+                                                    text = "Recommended",
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = SuroColors.GoldLight,
+                                                    modifier =
+                                                        Modifier
+                                                            .clip(RoundedCornerShape(8.dp))
+                                                            .background(SuroColors.Brass.copy(alpha = 0.25f))
+                                                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                                                )
+                                            }
+                                        }
+                                        Text(
+                                            text = "~ MB" + (option.note?.let { " • " } ?: ""),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = SuroColors.TextSecondary,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        is SuroUltraAiState.DownloadingPack -> {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    text = st.detail.ifBlank { "Downloading AI pack..." },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SuroColors.GoldLight,
+                                )
+                                LinearProgressIndicator(
+                                    progress = { st.progress.coerceIn(0f, 1f) },
+                                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(99.dp)),
+                                    color = SuroColors.GoldLight,
+                                    trackColor = SuroColors.SurfaceRaised,
+                                )
+                            }
+                        }
+
+                        is SuroUltraAiState.SplittingWithFallback -> {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    text = st.detail.ifBlank { "Preparing 16D AI Ultra stems..." },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SuroColors.GoldLight,
+                                )
+                                LinearProgressIndicator(
+                                    progress = { st.progress.coerceIn(0f, 1f) },
+                                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(99.dp)),
+                                    color = SuroColors.GoldLight,
+                                    trackColor = SuroColors.SurfaceRaised,
+                                )
+                            }
+                        }
+
+                        is SuroUltraAiState.Error -> {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = st.message,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SuroColors.TextSecondary,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (st.canRetry) {
+                                    Text(
+                                        text = "Retry",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = SuroColors.GoldLight,
+                                        modifier =
+                                            Modifier
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .clickable { ultraController?.selectMode(SuroAudioModeSelection.ULTRA_AI_16D) }
+                                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    )
+                                }
+                            }
+                        }
+
+                        else -> Unit
+                    }
+
+                    // 4 Sub-Presets (shown when pack is ready or not blocking download)
+                    if (ultraState !is SuroUltraAiState.NeedsPackDownload) {
+                        val presetMeta =
+                            listOf(
+                                Triple(SuroAiUltraPreset.DEFAULT, "Default", "Main AI Ultra sound • ~13.8 s orbit"),
+                                Triple(SuroAiUltraPreset.BALANCED, "Balanced", "Slower ~17.5 s orbit • softer bass"),
+                                Triple(SuroAiUltraPreset.EXTREME_360, "Extreme 360°", "Fastest 360° rotation • ~10.8 s orbit"),
+                                Triple(SuroAiUltraPreset.DREAMY_HALL, "Dreamy Hall", "Slowest ~19 s orbit • spacious hall feel"),
+                            )
+                        presetMeta.forEach { (preset, title, subtitle) ->
+                            val isSelected = ultraPreset == preset
+                            Surface(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .clickable {
+                                            haptics.perform(HapticEvent.PRESS)
+                                            SuroUltraAiRegistry.setUltraAiSelected(true)
+                                            ultraController?.selectUltraPreset(preset)
+                                        },
+                                shape = RoundedCornerShape(16.dp),
+                                color = if (isSelected) SuroColors.SurfaceHighest else SuroColors.Surface.copy(alpha = 0.82f),
+                                border = BorderStroke(1.dp, if (isSelected) SuroColors.Brass.copy(alpha = 0.85f) else SuroColors.Divider.copy(alpha = 0.55f)),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = title,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                            color = SuroColors.TextPrimary,
+                                        )
+                                        Text(
+                                            text = subtitle,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = SuroColors.TextSecondary,
+                                        )
+                                    }
+                                    Box(
+                                        modifier =
+                                            Modifier
+                                                .size(10.dp)
+                                                .clip(CircleShape)
+                                                .background(if (isSelected) SuroColors.GoldLight else Color.Transparent)
+                                                .border(1.5.dp, if (isSelected) Color.Transparent else SuroColors.Divider, CircleShape),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         Spacer(modifier = Modifier.height(4.dp))
 
         Text(

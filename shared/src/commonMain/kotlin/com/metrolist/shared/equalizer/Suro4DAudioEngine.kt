@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.metrolist.shared.config.SuroRemoteConfig
+import com.metrolist.shared.equalizer.ai.SuroUltraAiRegistry
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -117,7 +118,7 @@ object Suro4DAudioState {
         get() = if (isFeatureAllowed) _mode.value else Suro4DMode.OFF
 
     val isActive: Boolean
-        get() = isFeatureAllowed && _mode.value != Suro4DMode.OFF
+        get() = isFeatureAllowed && (_mode.value != Suro4DMode.OFF || SuroUltraAiRegistry.isUltraAiSelected)
 
     fun setMode(mode: Suro4DMode) {
         val effective = if (isFeatureAllowed) mode else Suro4DMode.OFF
@@ -148,6 +149,7 @@ class Suro4DAudioEngine {
     private var sampleRate = 0
     private var wet = 0.0
     private var warmup = 0
+    private val ultraOutStereo = DoubleArray(2)
 
     fun configure(sampleRateHz: Int) {
         val rate = sampleRateHz.coerceIn(8000, 384000)
@@ -174,6 +176,17 @@ class Suro4DAudioEngine {
     ) {
         if (channelCount < 2 || frameCount <= 0 || sampleRateHz <= 0) return
         // currentMode is OFF when the feature is disabled, so a remote kill also fades out cleanly
+        val ultraCtrl = if (SuroUltraAiRegistry.isUltraAiSelected) SuroUltraAiRegistry.controller else null
+        if (ultraCtrl != null) {
+            configure(sampleRateHz)
+            for (i in 0 until min(frameCount, frames.size / channelCount)) {
+                val base = i * channelCount
+                ultraCtrl.processFrame(clean(frames[base]), clean(frames[base + 1]), ultraOutStereo)
+                frames[base] = clean(ultraOutStereo[0]).coerceIn(-1.0, 1.0)
+                frames[base + 1] = clean(ultraOutStereo[1]).coerceIn(-1.0, 1.0)
+            }
+            return
+        }
         val requested = Suro4DAudioState.currentMode
         if (requested == Suro4DMode.OFF && renderMode == Suro4DMode.OFF) return // bit-perfect
         configure(sampleRateHz)

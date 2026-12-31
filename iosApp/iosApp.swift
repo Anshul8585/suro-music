@@ -68,12 +68,25 @@ private final class AutomaticBackupAppDelegate: NSObject, UIApplicationDelegate 
     private static let taskIdentifier = "com.metrolist.automatic-backup"
     private let settingsChanged = Notification.Name("com.metrolist.automaticBackupSettingsChanged")
     private var sentryConsentObserver: SentryConsentObserver?
+    private var suroOnnxBridge: SuroOnnxBridge?
+    private var suroUltraAiController: SuroUltraAiController?
 
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil,
     ) -> Bool {
         sentryConsentObserver = SentryConsentObserver()
+        let onnxBridge = SuroOnnxBridge()
+        let ultraController = SuroAiIosFactoryKt.createIosUltraAiController(
+            bridge: onnxBridge,
+            spatializer: SuroUltraAiRegistry.shared.sharedSpatializer
+        )
+        SuroUltraAiRegistry.shared.attach(controller: ultraController)
+        self.suroOnnxBridge = onnxBridge
+        self.suroUltraAiController = ultraController
+        Task.detached(priority: .utility) {
+            try? await ultraController.initialize()
+        }
         BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.taskIdentifier, using: nil) { [weak self] task in
             guard let task = task as? BGProcessingTask else {
                 task.setTaskCompleted(success: false)

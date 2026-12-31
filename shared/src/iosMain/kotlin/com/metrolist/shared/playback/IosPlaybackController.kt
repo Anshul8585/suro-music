@@ -2226,6 +2226,7 @@ internal class IosPlaybackController(
             pendingPlayback.value = pending.copy(startPositionMs = target)
         } else {
             player.seekTo(target, publishCommand = publishCommand)
+            com.metrolist.shared.equalizer.ai.SuroUltraAiRegistry.controller?.onSeekTo(target)
         }
         savePlaybackState()
     }
@@ -3214,6 +3215,7 @@ internal class IosPlaybackController(
                     }
                     var pending = pendingPlayback.value?.takeIf { it.generation == generation } ?: return@launch
                     player.play(song, resource, startPlaying = pending.startPlaying, startPositionMs = pending.startPositionMs)
+                    if (!resource.url.contains("webm", true) && !resource.url.contains("ogg", true)) { com.metrolist.shared.equalizer.ai.SuroUltraAiRegistry.controller?.onTrackChanged(songKey = song.id, sourcePathOrUri = resource.url, newSampleRate = 48000, initialPositionMs = pending.startPositionMs) }
                     while (player.loadError.value != null) {
                         val failure = player.audioCaptureFailure?.takeIf { it.resource === resource } ?: break
                         if (!audioRecovery.retry(failure)) break
@@ -3228,6 +3230,7 @@ internal class IosPlaybackController(
                         if (generation != requestGeneration || !shouldCommit() || !deviceAudioOutputEnabled) return@launch
                         pending = pendingPlayback.value?.takeIf { it.generation == generation } ?: return@launch
                         player.play(song, resource, startPlaying = pending.startPlaying, startPositionMs = pending.startPositionMs)
+                    if (!resource.url.contains("webm", true) && !resource.url.contains("ogg", true)) { com.metrolist.shared.equalizer.ai.SuroUltraAiRegistry.controller?.onTrackChanged(songKey = song.id, sourcePathOrUri = resource.url, newSampleRate = 48000, initialPositionMs = pending.startPositionMs) }
                     }
                     check(player.loadError.value == null) { "iOS player rejected playback resource" }
                     player.editQueue { restore(pending.queueSnapshot) }

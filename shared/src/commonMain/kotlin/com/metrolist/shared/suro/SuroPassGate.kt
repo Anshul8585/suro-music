@@ -41,6 +41,11 @@ enum class SuroGatedFeature(
         subtitle = "Front-row arena presence tuned for vocals, bass, and live atmosphere.",
         badge = "LIVE AUDIO",
     ),
+    AUDIO_16D_AI(
+        title = "16D AI Ultra Spatial Audio",
+        subtitle = "AI stem-separated 360° spatial sound with 4 custom acoustic presets.",
+        badge = "16D AI",
+    ),
     SHARE_VINYL(
         title = "Vinyl Story Share Card",
         subtitle = "Spinning vinyl sleeve frame crafted for Instagram and WhatsApp stories.",
@@ -137,6 +142,9 @@ object SuroPassGate {
     private val usedTasteFeatures = mutableSetOf<SuroGatedFeature>()
     private var tasteJob: Job? = null
     private var pendingRevert: (() -> Unit)? = null
+    var canConsumeDailyTaste: ((SuroGatedFeature) -> Boolean)? = null
+    var onConsumeDailyTaste: ((SuroGatedFeature) -> Unit)? = null
+    var isTastePaused: ((SuroGatedFeature) -> Boolean)? = null
 
     private val _hasPassAccess = MutableStateFlow(false)
     val hasPassAccess: StateFlow<Boolean> = _hasPassAccess.asStateFlow()
@@ -172,24 +180,32 @@ object SuroPassGate {
             onApply()
             return true
         }
-        if (feature in usedTasteFeatures) {
+        val allowedToday = canConsumeDailyTaste?.invoke(feature) ?: (feature !in usedTasteFeatures)
+        if (!allowedToday) {
             _pendingUnlockFeature.value = feature
             return false
         }
         usedTasteFeatures.add(feature)
+        onConsumeDailyTaste?.invoke(feature)
         tasteJob?.cancel(); pendingRevert?.invoke(); pendingRevert = onRevert
         onApply()
         val total = durationSeconds.coerceAtLeast(10)
         _activeTaste.value = SuroLiveTasteSession(feature = feature, label = label, remainingSeconds = total)
         tasteJob =
             tasteScope.launch {
-                for (sec in total downTo 1) {
+                var sec = total
+                while (sec >= 1) {
                     if (_hasPassAccess.value) {
                         _activeTaste.value = null
                         return@launch
                     }
                     _activeTaste.value = SuroLiveTasteSession(feature = feature, label = label, remainingSeconds = sec)
-                    delay(1000L)
+                    if (isTastePaused?.invoke(feature) == true) {
+                        delay(500L)
+                    } else {
+                        delay(1000L)
+                        sec--
+                    }
                 }
                 _activeTaste.value = null
                 if (!_hasPassAccess.value) {

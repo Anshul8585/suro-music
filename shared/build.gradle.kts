@@ -467,6 +467,7 @@ kotlin {
                 implementation(libs.media3.common)
                 implementation(libs.media3.datasource)
                 implementation(libs.media3.okhttp)
+                implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
             }
         }
         // Desktop and iOS both render through Skia.

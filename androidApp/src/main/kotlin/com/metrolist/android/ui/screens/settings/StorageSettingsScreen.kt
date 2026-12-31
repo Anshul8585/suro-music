@@ -57,6 +57,7 @@ import com.metrolist.android.playback.SongDownloadManager
 import com.metrolist.android.ui.player.CanvasCache
 import com.metrolist.android.utils.launchSafely
 import com.metrolist.shared.api.artwork.AnimatedArtworkService
+import com.metrolist.shared.equalizer.ai.SuroUltraAiRegistry
 import com.metrolist.shared.api.musicvideo.MusicVideoResolver
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.animated_artwork_cache
@@ -164,6 +165,10 @@ fun StorageSettingsScreen(
     var clearImageCacheDialog by remember { mutableStateOf(false) }
     var clearDownloadsDialog by remember { mutableStateOf(false) }
     var clearAnimatedCoverCacheDialog by remember { mutableStateOf(false) }
+    var clearUltraAiDialog by remember { mutableStateOf(false) }
+    val ultraController by SuroUltraAiRegistry.controllerFlow.collectAsState()
+    val ultraStorage = ultraController?.storageSummary?.collectAsState()?.value
+    val ultraAiBytes = ultraStorage?.grandTotalBytes ?: 0L
     var clearMusicVideoCacheDialog by remember { mutableStateOf(false) }
     var showCacheWarningDialog by remember { mutableStateOf(false) }
     var cacheWarningType by remember { mutableStateOf("") }
@@ -450,6 +455,28 @@ fun StorageSettingsScreen(
         )
     }
 
+    PopupVisibility(visible = clearUltraAiDialog) {
+        StorageConfirmationDialog(
+            title = "Clear 16D AI Ultra",
+            message = "Delete all downloaded 16D AI Ultra packs and cached stems?",
+            onDismiss = { clearUltraAiDialog = false },
+            onConfirm = {
+                clearUltraAiDialog = false
+                launchStorageOperation {
+                    try {
+                        ultraController?.deleteAllModelsAndCache()
+                        refreshStorageSizes()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Timber.w(e, "Failed to clear 16D AI Ultra storage")
+                        storageOperationFailed = true
+                    }
+                }
+            },
+        )
+    }
+
     PopupVisibility(visible = clearAnimatedCoverCacheDialog) {
         StorageConfirmationDialog(
             title = stringResource(Res.string.clear_animated_artwork_cache),
@@ -626,7 +653,7 @@ fun StorageSettingsScreen(
         ) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                 StorageSummary(
-                    usedBytes = songCacheSize + imageCacheSize + animatedCoverCacheSize,
+                    usedBytes = songCacheSize + imageCacheSize + animatedCoverCacheSize + ultraAiBytes,
                     totalBytes = cacheAllocationBytes(maxSongCacheSize, maxImageCacheSize, maxAnimatedCoverCacheSize),
                     loading = isCalculatingSizes,
                 )
@@ -669,9 +696,18 @@ fun StorageSettingsScreen(
                     label = stringResource(Res.string.animated_artwork_cache),
                     sizeText = animatedCoverCacheSizeText,
                     progress = animatedCoverProgress,
-                    isLast = true,
+                    isLast = false,
                     onClick = { clearAnimatedCoverCacheDialog = true },
                     onClickLabel = stringResource(Res.string.clear_animated_artwork_cache),
+                )
+                CacheInfoCard(
+                    icon = MetrolistIcons.Outlined.Headphones,
+                    label = "16D AI Ultra",
+                    sizeText = formatFileSize(ultraAiBytes),
+                    progress = (ultraAiBytes.toFloat() / (500L * 1024L * 1024L).toFloat()).coerceIn(0f, 1f),
+                    isLast = true,
+                    onClick = { clearUltraAiDialog = true },
+                    onClickLabel = "Clear 16D AI Ultra packs & cache",
                 )
             }
 
