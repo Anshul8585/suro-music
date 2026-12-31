@@ -171,6 +171,7 @@ class App :
     @OptIn(ExperimentalResourceApi::class)
     override fun onCreate() {
         super.onCreate(); com.metrolist.shared.ui.theme.SuroCustomizationState.activeTheme
+        SuroBetaDiagnostics.install(this)
         run { val ctrl = com.metrolist.shared.equalizer.ai.createAndroidUltraAiController(this, com.metrolist.shared.equalizer.ai.SuroUltraAiRegistry.sharedSpatializer); com.metrolist.shared.equalizer.ai.SuroUltraAiRegistry.attach(ctrl); CoroutineScope(Dispatchers.IO).launch { ctrl.initialize() }
             val trialPrefs = getSharedPreferences("suro_daily_trial_guard", Context.MODE_PRIVATE)
             com.metrolist.shared.suro.SuroPassGate.canConsumeDailyTaste = { f ->
