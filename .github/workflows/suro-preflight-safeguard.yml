@@ -94,6 +94,10 @@ jobs:
           fi
           echo "UPI privacy hygiene OK."
 
+      - name: Static Guard (Duplicate Stubs & Missing Imports)
+        shell: bash
+        run: ./scripts/suro-static-guard.sh
+
       - name: Auto-heal missing metroproto submodule
         shell: bash
         run: |
