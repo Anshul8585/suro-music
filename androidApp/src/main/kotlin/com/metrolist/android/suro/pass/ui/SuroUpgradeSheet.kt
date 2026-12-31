@@ -70,7 +70,7 @@ fun SuroUpgradeSheet(
                                 is SuroOrderSubmitResult.PendingOrderExists -> "You already have a pending order"
                                 is SuroOrderSubmitResult.InvalidUtr -> "Please enter a valid 12-digit UTR"
                                 is SuroOrderSubmitResult.CooldownActive -> "Please wait before submitting again"
-                                is SuroOrderSubmitResult.Failure -> res.reason.ifBlank { "Could not submit UTR right now" }
+                                is SuroOrderSubmitResult.Failure -> res.message.ifBlank { "Could not submit UTR right now" }
                             }
                             Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
                         }
