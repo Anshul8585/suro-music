@@ -158,3 +158,11 @@ jobs:
             fi
           fi
           echo "Pre-Flight Gate PASSED (Shared + Suro + Suro Beta) — safe to release." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Release-Only R8 & Resource LintVital Gate
+        if: inputs.check_version != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :androidApp:lintVitalFossRelease --no-daemon --stacktrace
+          echo "LintVital Release Gate PASSED." >> "$GITHUB_STEP_SUMMARY"

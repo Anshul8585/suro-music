@@ -163,6 +163,10 @@ jobs:
           APK_FILE=$(ls release-apks/*.apk | head -n 1)
           mv "$APK_FILE" release-apks/Suro-Music.apk
 
+      - name: APK Integrity Gate (Signature, Package ID, Version & Size)
+        shell: bash
+        run: ./scripts/suro-apk-integrity-gate.sh release-apks/Suro-Music.apk "${{ needs.resolve.outputs.version }}" public
+
       - name: Create or update GitHub Release (with auto-retry)
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
