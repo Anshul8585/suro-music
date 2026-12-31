@@ -58,6 +58,16 @@ object SuroOrderRepository {
                 }
 
                 val orderRef = firestore.collection(COLLECTION_ORDERS).document(normalizedUtr)
+                val existingUtrSnap = orderRef.get().await()
+                if (existingUtrSnap.exists()) {
+                    val prevStatus = existingUtrSnap.getString("status").orEmpty()
+                    if (prevStatus == SuroOrderStatus.DENIED_FAKE.name || prevStatus == SuroOrderStatus.DENIED.name) {
+                        return@runCatching SuroOrderSubmitResult.Failure("This UTR was already rejected and cannot be reused.")
+                    }
+                    if (prevStatus == SuroOrderStatus.APPROVED.name) {
+                        return@runCatching SuroOrderSubmitResult.Failure("This UTR has already been used.")
+                    }
+                }
                 val amount = plan.priceInr(config)
                 val durationDays = plan.durationDays(config)
                 val payload =
@@ -102,7 +112,19 @@ object SuroOrderRepository {
         }
     }
 
-    private var keyFailCount = 0; private var keyLockUntilMs = 0L
+    private fun lockPrefs(context: Context) =
+        context.applicationContext.getSharedPreferences("suro_pass_key_guard", Context.MODE_PRIVATE)
+
+    private fun recordKeyFailure(context: Context) {
+        val p = lockPrefs(context)
+        val nextCount = p.getInt("fail_count", 0) + 1
+        if (nextCount >= 5) {
+            p.edit().putInt("fail_count", 0).putLong("lock_until_ms", System.currentTimeMillis() + 300_000L).apply()
+        } else {
+            p.edit().putInt("fail_count", nextCount).apply()
+        }
+    }
+
     suspend fun redeemPassKey(
         context: Context,
         rawCode: String,
@@ -110,9 +132,15 @@ object SuroOrderRepository {
         val user =
             SuroAuthManager.currentUserOrNull(context)
                 ?: return SuroPassKeyResult.Failure("Please sign in with Gmail to redeem a Pass Key.")
-        val nowMs = System.currentTimeMillis(); if (nowMs < keyLockUntilMs) return SuroPassKeyResult.Failure("Too many attempts. Try again in 5 minutes."); val code = rawCode.trim().uppercase().replace(Regex("[^A-Z0-9_-]"), "")
+        val nowMs = System.currentTimeMillis()
+        val lockUntil = lockPrefs(context).getLong("lock_until_ms", 0L)
+        if (nowMs < lockUntil) {
+            return SuroPassKeyResult.Failure("Too many attempts. Try again in 5 minutes.")
+        }
+        val code = rawCode.trim().uppercase().replace(Regex("[^A-Z0-9_-]"), "")
         if (code.length < 4) {
-            if (++keyFailCount >= 5) { keyLockUntilMs = nowMs + 300_000L; keyFailCount = 0 }; return SuroPassKeyResult.InvalidKey("Enter a valid Suro Pass Key.")
+            recordKeyFailure(context)
+            return SuroPassKeyResult.InvalidKey("Enter a valid Suro Pass Key.")
         }
         return withContext(Dispatchers.IO) {
             runCatching {
@@ -124,18 +152,18 @@ object SuroOrderRepository {
                     .runTransaction { tx ->
                         val keySnap = tx.get(keyRef)
                         if (!keySnap.exists()) {
-                            if (++keyFailCount >= 5) { keyLockUntilMs = System.currentTimeMillis() + 300_000L; keyFailCount = 0 }
+                            recordKeyFailure(context)
                             return@runTransaction SuroPassKeyResult.InvalidKey("Pass Key not found.")
                         }
                         val active = keySnap.getBoolean("active") ?: false
                         val redeemedBy = keySnap.getString("redeemedBy").orEmpty()
                         val keyExpiresAtMs = keySnap.getLong("expiresAtMs") ?: 0L
                         if (!active || redeemedBy.isNotBlank()) {
-                            if (++keyFailCount >= 5) { keyLockUntilMs = System.currentTimeMillis() + 300_000L; keyFailCount = 0 }
+                            recordKeyFailure(context)
                             return@runTransaction SuroPassKeyResult.InvalidKey("This Pass Key has already been used.")
                         }
                         if (keyExpiresAtMs in 1..nowMs) {
-                            if (++keyFailCount >= 5) { keyLockUntilMs = System.currentTimeMillis() + 300_000L; keyFailCount = 0 }
+                            recordKeyFailure(context)
                             return@runTransaction SuroPassKeyResult.InvalidKey("This Pass Key has expired.")
                         }
                         val durationDays = (keySnap.getLong("durationDays") ?: SuroPassConfig.DEFAULT_MONTHLY_DAYS.toLong()).toInt()

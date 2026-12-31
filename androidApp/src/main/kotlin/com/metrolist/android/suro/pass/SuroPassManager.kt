@@ -382,7 +382,6 @@ object SuroPassManager {
                     isCurrentDevice = doc.id == deviceHash,
                 )
             }
-        if (existing.none { it.deviceHash == deviceHash } && existing.size >= maxAllowed) return existing
         val incoming =
             SuroRegisteredDevice(
                 deviceHash = deviceHash,
@@ -414,7 +413,7 @@ object SuroPassManager {
         if (!cached.isSignedIn) return cached
         val wallNow = System.currentTimeMillis()
         val clockRolledBack = cached.lastSyncedAtMs > 0L && wallNow + 300_000L < cached.lastSyncedAtMs
-        val nowMs = if (clockRolledBack) maxOf(cached.expiryTimestampMs + 1L, cached.lastSyncedAtMs) else maxOf(wallNow, cached.lastSyncedAtMs)
+        val nowMs = if (clockRolledBack) maxOf(cached.lastSyncedAtMs, wallNow) else maxOf(wallNow, cached.lastSyncedAtMs)
         val passExpiry = if (cached.tier == SuroPassTier.ACTIVE_PASS) cached.expiryTimestampMs else 0L
         val trialExpiry = if (cached.tier == SuroPassTier.TRIAL) cached.expiryTimestampMs else 0L
         val permanent = cached.isAdmin || cached.isLifetimePass
