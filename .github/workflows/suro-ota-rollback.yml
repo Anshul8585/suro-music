@@ -1,0 +1,80 @@
+name: Suro 1-Click OTA Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_tag:
+        description: "Known-good release tag to restore as latest (e.g. v14.2.1)"
+        required: true
+        type: string
+      bad_tag:
+        description: "Optional: broken tag to demote to prerelease (e.g. v14.2.3)"
+        required: false
+        default: ""
+        type: string
+      confirm:
+        description: "Type ROLLBACK to confirm"
+        required: true
+        type: string
+
+concurrency:
+  group: suro-ota-rollback
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    name: Restore Previous Stable Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate & Execute OTA Rollback
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          TARGET_TAG: ${{ inputs.target_tag }}
+          BAD_TAG: ${{ inputs.bad_tag }}
+          CONFIRM: ${{ inputs.confirm }}
+          REPO: Anshul8585/suro-releases
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ "$CONFIRM" != "ROLLBACK" ]; then
+            echo "ERROR: Confirmation failed. You must type 'ROLLBACK' exactly."
+            exit 1
+          fi
+
+          echo "Checking target release '$TARGET_TAG' on $REPO..."
+          if ! gh release view "$TARGET_TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "ERROR: Release '$TARGET_TAG' does not exist on $REPO."
+            exit 1
+          fi
+
+          # Verify target release actually has an APK asset before promoting
+          ASSETS="$(gh release view "$TARGET_TAG" --repo "$REPO" --json assets --jq '.assets[].name')"
+          if ! echo "$ASSETS" | grep -qi '\.apk$'; then
+            echo "ERROR: Release '$TARGET_TAG' has no .apk asset — aborting rollback!"
+            exit 1
+          fi
+
+          # Optional: demote broken release so stable channel ignores it
+          if [ -n "$BAD_TAG" ] && [ "$BAD_TAG" != "$TARGET_TAG" ]; then
+            if gh release view "$BAD_TAG" --repo "$REPO" >/dev/null 2>&1; then
+              echo "Demoting broken release '$BAD_TAG' to prerelease..."
+              gh release edit "$BAD_TAG" --repo "$REPO" --prerelease --latest=false
+            else
+              echo "WARN: bad_tag '$BAD_TAG' not found — skipping demotion."
+            fi
+          fi
+
+          # Promote target_tag back to public latest
+          echo "Promoting '$TARGET_TAG' to public latest..."
+          gh release edit "$TARGET_TAG" --repo "$REPO" --prerelease=false --latest
+
+          {
+            echo "### Suro OTA Rollback Completed"
+            echo "- **Restored Latest:** \`${TARGET_TAG}\`"
+            if [ -n "$BAD_TAG" ]; then
+              echo "- **Demoted Tag:** \`${BAD_TAG}\` (marked prerelease)"
+            fi
+            echo "- **Repo:** \`${REPO}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
