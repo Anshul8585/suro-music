@@ -36,7 +36,6 @@ import com.google.firebase.firestore.SetOptions
 import com.metrolist.shared.suro.SuroLiveConfig
 import com.metrolist.shared.ui.theme.SuroColors
 import com.metrolist.shared.ui.theme.SuroPaidThemes
-import com.metrolist.shared.ui.theme.SuroPassFontId
 import com.metrolist.shared.ui.theme.SuroPassIconId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -58,10 +57,6 @@ internal fun SuroAdminStylePanel() {
     var remoteThemesJson by remember { mutableStateOf("[]") }
     var remoteFontsJson by remember { mutableStateOf("[]") }
     var remoteIntrosJson by remember { mutableStateOf("[]") }
-    var newFontName by remember { mutableStateOf("") }
-    var newFontUrl by remember { mutableStateOf("") }
-    var newIntroName by remember { mutableStateOf("") }
-    var newIntroUrl by remember { mutableStateOf("") }
     var releaseNotesTitle by remember { mutableStateOf("") }
     var releaseNotesBody by remember { mutableStateOf("") }
 
@@ -200,21 +195,6 @@ internal fun SuroAdminStylePanel() {
             }
         }
 
-        // 4. Fonts visibility
-        Text("FONTS (Tap to Hide / Show)", color = SuroColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            SuroPassFontId.entries.forEach { f ->
-                val visible = f.id !in hiddenFonts
-                FilterChip(
-                    selected = visible,
-                    onClick = {
-                        hiddenFonts = if (visible) hiddenFonts + f.id else hiddenFonts - f.id
-                    },
-                    label = { Text(if (visible) f.displayName else "${f.displayName} (Hidden)", fontSize = 11.sp) },
-                )
-            }
-        }
-
         // 5. App Icons visibility
         Text("APP ICONS (Tap to Hide / Show)", color = SuroColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -230,49 +210,6 @@ internal fun SuroAdminStylePanel() {
             }
         }
 
-        // Release Notes / What's New (shown in About Suro)
-        // Remote Pass-Only Fonts (.ttf URL)
-        Surface(
-            color = SuroColors.Surface,
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text("REMOTE PASS FONTS (.TTF URL) ✦", color = SuroColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp)
-                androidx.compose.material3.OutlinedTextField(
-                    value = newFontName,
-                    onValueChange = { newFontName = it },
-                    label = { Text("Font Name (e.g. Playfair Luxury)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                androidx.compose.material3.OutlinedTextField(
-                    value = newFontUrl,
-                    onValueChange = { newFontUrl = it },
-                    label = { Text("Direct .ttf URL (https://...)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Button(
-                    onClick = {
-                        val n = newFontName.trim(); val u = newFontUrl.trim()
-                        if (n.isNotBlank() && u.startsWith("http")) {
-                            val fid = "rfont_" + n.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
-                            val entry = "{\"id\":\"$fid\",\"name\":\"${n.replace("\"", "")}\",\"url\":\"${u.replace("\"", "")}\",\"passOnly\":true}"
-                            val cur = remoteFontsJson.trim().removePrefix("[").removeSuffix("]").trim()
-                            remoteFontsJson = if (cur.isBlank()) "[$entry]" else "[$cur,$entry]"
-                            newFontName = ""; newFontUrl = ""; statusMsg = "Added font '$n' — tap Publish Live ✓"
-                        } else statusMsg = "Enter font name and valid https:// .ttf URL"
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text("Add Pass Font ✦") }
-            }
-        }
-
-        // Remote Pass-Only HTML Intros (.html URL)
         Surface(
             color = SuroColors.Surface,
             shape = RoundedCornerShape(14.dp),

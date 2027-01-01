@@ -38,28 +38,7 @@ internal fun SettingsPageRegistryBuilder.registerSuroPassAppearanceGroup(host: S
 }
 
 @Composable
-internal fun SettingsGroupRegistryBuilder.registerSuroLaunchIntroInMisc(host: SharedSettingsHost) {
-    if (host.onSuroIntroSelected == null) return
-    val hasPass = rememberHasSuroPassAccess()
-    val activeIntro = SuroCustomizationState.activeIntro
-    val activeRemoteIntroId = SuroCustomizationState.activeRemoteIntroId
-    val remoteIntros by com.metrolist.shared.suro.SuroLiveConfig.remoteIntros.collectAsState()
-    val introChoices = SuroPassIntroId.entries.map { i -> SettingsChoice(i.id, if (i.isPassOnly && !hasPass) "${i.displayName} ✦" else i.displayName) } +
-        remoteIntros.map { ri -> SettingsChoice(ri.id, if (!hasPass) "${ri.name} ✦" else "${ri.name} (Live)") }
-    val selectedIntroId = activeRemoteIntroId ?: activeIntro.id
-    val selectedIntroLabel = remoteIntros.firstOrNull { it.id == activeRemoteIntroId }?.name ?: activeIntro.displayName
-    choice(id = "suroLaunchIntro", title = "Launch intro", description = "Opening animation when Suro Music starts", valueLabel = selectedIntroLabel, choices = introChoices, selectedChoiceId = selectedIntroId) { id ->
-        if (remoteIntros.any { it.id == id }) {
-            if (!hasPass) SuroPassGate.requestUnlock(SuroGatedFeature.CLIMATIC_INTROS) else host.onSuroIntroSelected.invoke(id)
-        } else {
-            val intro = SuroPassIntroId.byId(id)
-            if (intro.isPassOnly && !hasPass) SuroPassGate.requestUnlock(SuroGatedFeature.CLIMATIC_INTROS) else host.onSuroIntroSelected.invoke(id)
-        }
-    }
-    action(id = "suroLaunchIntroPreview", title = "Preview launch intro", description = "Play fullscreen 60fps preview of ${activeIntro.displayName}", valueLabel = "Play") {
-        host.onSuroIntroPreview?.invoke(activeIntro.id)
-    }
-}
+internal fun SettingsGroupRegistryBuilder.registerSuroLaunchIntroInMisc(host: SharedSettingsHost) = Unit
 
 @Composable
 internal fun SettingsPageRegistryBuilder.registerSuroFontsInFontsPage(host: SharedSettingsHost) {
@@ -109,8 +88,8 @@ internal fun SettingsGroupRegistryBuilder.registerUnifiedAppIconChoice(host: Sha
     }
     choice(
         id = "appIcon",
-        title = "App icon & intro",
-        description = "Sets matching collector icon and launch intro together",
+        title = "App icon",
+        description = "Choose your custom Suro home screen icon",
         valueLabel = activeIcon.displayName,
         choices = iconChoices,
         selectedChoiceId = activeIcon.id,
@@ -119,7 +98,6 @@ internal fun SettingsGroupRegistryBuilder.registerUnifiedAppIconChoice(host: Sha
         if (ic.isPassOnly && !hasPass) {
             SuroPassGate.requestUnlock(SuroGatedFeature.CUSTOM_ICONS)
         } else {
-            host.onSuroIntroSelected?.invoke(ic.pairedIntroId)
             onIconSelected.invoke(id)
         }
     }
