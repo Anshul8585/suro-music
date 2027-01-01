@@ -135,7 +135,7 @@ internal class ExtractionCooldown(
 }
 
 // InnerTubeX catches ordinary failures to try another client; cancellation must escape that loop.
-internal class ExtractionDeferred : CancellationException() {
+internal class ExtractionDeferred : CancellationException("Extraction deferred") {
     val failure = StreamResolveException(StreamResolveException.Reason.NETWORK, "Unable to fetch stream data from YouTube.")
 }
 

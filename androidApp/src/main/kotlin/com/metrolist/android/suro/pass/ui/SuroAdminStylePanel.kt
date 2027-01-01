@@ -210,6 +210,8 @@ internal fun SuroAdminStylePanel() {
             }
         }
 
+        var newIntroName by remember { mutableStateOf("") }
+        var newIntroUrl by remember { mutableStateOf("") }
         Surface(
             color = SuroColors.Surface,
             shape = RoundedCornerShape(14.dp),
