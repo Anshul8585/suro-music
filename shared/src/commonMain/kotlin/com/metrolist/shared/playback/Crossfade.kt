@@ -137,7 +137,7 @@ fun playbackCrossfadeGains(progress: Float): Pair<Float, Float> {
     if (progress >= 1f) return 0f to 1f
     // Equal-power gains keep the summed loudness of two unrelated songs constant; amplitude-linear gains dip 3 dB mid-fade.
     val angle = progress * (PI.toFloat() / 2f)
-    return cos(angle).coerceIn(0f, 1f) to sin(angle).coerceIn(0f, 1f.nextDown())
+    return cos(angle.toDouble()).toFloat().coerceIn(0f, 1f) to sin(angle.toDouble()).toFloat().coerceIn(0f, 0.99999994f)
 }
 
 fun playbackNormalizationGain(

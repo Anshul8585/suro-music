@@ -462,6 +462,9 @@ private fun BlendMatchResultCard(
                     textAlign = TextAlign.Center,
                 )
             } else {
+                val arcCyan = BlendCyan
+                val arcViolet = BlendViolet
+                val arcRose = BlendRose
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.size(104.dp)) {
                     Canvas(Modifier.fillMaxSize()) {
                         val stroke = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Round)
@@ -473,7 +476,7 @@ private fun BlendMatchResultCard(
                             style = stroke,
                         )
                         drawArc(
-                            brush = Brush.sweepGradient(listOf(BlendCyan, BlendViolet, BlendRose, BlendCyan)),
+                            brush = Brush.sweepGradient(listOf(arcCyan, arcViolet, arcRose, arcCyan)),
                             startAngle = -90f,
                             sweepAngle = 360f * animatedPercent,
                             useCenter = false,
@@ -582,18 +585,20 @@ private fun DualAuraBackdrop(modifier: Modifier = Modifier) {
         animationSpec = infiniteRepeatable(tween(11000, easing = LinearEasing), RepeatMode.Restart),
         label = "aura_phase",
     )
+    val auraCyan = BlendCyan
+    val auraViolet = BlendViolet
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
         val c1 = Offset(w * (0.32f + 0.08f * cos(phase)), h * (0.34f + 0.06f * sin(phase)))
         val c2 = Offset(w * (0.68f - 0.08f * cos(phase)), h * (0.38f - 0.06f * sin(phase)))
         drawCircle(
-            brush = Brush.radialGradient(listOf(BlendCyan.copy(alpha = 0.20f), Color.Transparent), center = c1, radius = w * 0.55f),
+            brush = Brush.radialGradient(listOf(auraCyan.copy(alpha = 0.20f), Color.Transparent), center = c1, radius = w * 0.55f),
             center = c1,
             radius = w * 0.55f,
         )
         drawCircle(
-            brush = Brush.radialGradient(listOf(BlendViolet.copy(alpha = 0.18f), Color.Transparent), center = c2, radius = w * 0.55f),
+            brush = Brush.radialGradient(listOf(auraViolet.copy(alpha = 0.18f), Color.Transparent), center = c2, radius = w * 0.55f),
             center = c2,
             radius = w * 0.55f,
         )
@@ -609,6 +614,9 @@ private fun OrbitingBlendEmblem(modifier: Modifier = Modifier) {
         animationSpec = infiniteRepeatable(tween(6500, easing = LinearEasing), RepeatMode.Restart),
         label = "orbit_phase",
     )
+    val orbCyan = BlendCyan
+    val orbViolet = BlendViolet
+    val orbRose = BlendRose
     Canvas(modifier = modifier) {
         val cx = size.width / 2f
         val cy = size.height / 2f
@@ -618,17 +626,17 @@ private fun OrbitingBlendEmblem(modifier: Modifier = Modifier) {
         val right = Offset(cx + sep, cy)
 
         drawCircle(
-            brush = Brush.radialGradient(listOf(BlendCyan.copy(alpha = 0.55f), Color.Transparent), center = left, radius = r * 1.45f),
+            brush = Brush.radialGradient(listOf(orbCyan.copy(alpha = 0.55f), Color.Transparent), center = left, radius = r * 1.45f),
             center = left,
             radius = r * 1.45f,
         )
         drawCircle(
-            brush = Brush.radialGradient(listOf(BlendRose.copy(alpha = 0.48f), Color.Transparent), center = right, radius = r * 1.45f),
+            brush = Brush.radialGradient(listOf(orbRose.copy(alpha = 0.48f), Color.Transparent), center = right, radius = r * 1.45f),
             center = right,
             radius = r * 1.45f,
         )
-        drawCircle(color = BlendCyan, radius = r, center = left, style = Stroke(width = 2.2.dp.toPx()))
-        drawCircle(color = BlendViolet, radius = r, center = right, style = Stroke(width = 2.2.dp.toPx()))
+        drawCircle(color = orbCyan, radius = r, center = left, style = Stroke(width = 2.2.dp.toPx()))
+        drawCircle(color = orbViolet, radius = r, center = right, style = Stroke(width = 2.2.dp.toPx()))
     }
 }
 
