@@ -51,6 +51,8 @@ import androidx.compose.ui.unit.sp
 import com.metrolist.shared.equalizer.Suro4DAudioState
 import com.metrolist.shared.equalizer.Suro4DMode
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import com.metrolist.shared.settings.Settings
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -87,7 +89,7 @@ internal fun Suro4DAudioSheetContent(
     val ultraState = ultraController?.state?.collectAsState()?.value ?: SuroUltraAiState.Idle
     val ultraPreset = ultraController?.ultraPreset?.collectAsState()?.value ?: SuroAiUltraPreset.DEFAULT
     val ultraBanner = ultraController?.banner?.collectAsState()?.value
-    var showUltraSubMenu by remember { mutableStateOf(false) }
+    var ultraStage by remember { mutableStateOf(UltraSheetStage.MAIN_MODES) }
 
     Column(
         modifier =
@@ -202,9 +204,10 @@ internal fun Suro4DAudioSheetContent(
 
         // Smooth slide/back transition between 5 main modes and 16D AI Ultra sub-presets / 3-pack sheet
         AnimatedContent(
-            targetState = showUltraSubMenu,
+            targetState = ultraStage,
+            modifier = Modifier.animateContentSize(animationSpec = tween(240)),
             transitionSpec = {
-                if (targetState) {
+                if (targetState.ordinal > initialState.ordinal) {
                     (slideInHorizontally(tween(260)) { it / 3 } + fadeIn(tween(220))) togetherWith
                         (slideOutHorizontally(tween(220)) { -it / 4 } + fadeOut(tween(180)))
                 } else {
@@ -213,12 +216,13 @@ internal fun Suro4DAudioSheetContent(
                 }
             },
             label = "suroUltraSubMenuTransition",
-        ) { inUltraMenu ->
-            if (!inUltraMenu) {
+        ) { stage ->
+            when (stage) {
+                UltraSheetStage.MAIN_MODES -> {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // Mode cards
         Suro4DMode.entries.forEach { mode ->
-            val selected = activeMode == mode
+            val selected = !ultraSelected && activeMode == mode
             val interactionSource = remember { MutableInteractionSource() }
             val containerColor by animateColorAsState(
                 targetValue =
@@ -387,9 +391,13 @@ internal fun Suro4DAudioSheetContent(
                                 haptics.perform(HapticEvent.PRESS)
                                 abSavedMode = null
                                 if (hasPassAccess || activeTaste?.feature == SuroGatedFeature.AUDIO_16D_AI) {
-                                    SuroUltraAiRegistry.setUltraAiSelected(true)
-                                    ultraController?.selectMode(SuroAudioModeSelection.ULTRA_AI_16D)
-                                    showUltraSubMenu = true
+                                    if (!Settings.shared.hasSeen16DAiNotice) {
+                                        ultraStage = UltraSheetStage.ULTRA_NOTICE
+                                    } else {
+                                        SuroUltraAiRegistry.setUltraAiSelected(true)
+                                        ultraController?.selectMode(SuroAudioModeSelection.ULTRA_AI_16D)
+                                        ultraStage = UltraSheetStage.ULTRA_SUB_MENU
+                                    }
                                 } else {
                                     val previousMode = Suro4DAudioState.currentMode.let { prev ->
                                         if (prev == Suro4DMode.THEATRE || prev == Suro4DMode.LIVE) Suro4DMode.STUDIO else prev
@@ -398,16 +406,20 @@ internal fun Suro4DAudioSheetContent(
                                         feature = SuroGatedFeature.AUDIO_16D_AI,
                                         label = "16D AI",
                                         onApply = {
-                                            SuroUltraAiRegistry.setUltraAiSelected(true)
-                                            ultraController?.selectMode(SuroAudioModeSelection.ULTRA_AI_16D)
-                                            showUltraSubMenu = true
+                                            if (!Settings.shared.hasSeen16DAiNotice) {
+                                                ultraStage = UltraSheetStage.ULTRA_NOTICE
+                                            } else {
+                                                SuroUltraAiRegistry.setUltraAiSelected(true)
+                                                ultraController?.selectMode(SuroAudioModeSelection.ULTRA_AI_16D)
+                                                ultraStage = UltraSheetStage.ULTRA_SUB_MENU
+                                            }
                                         },
                                         onRevert = {
                                             if (!SuroPassGate.hasPassAccess.value) {
                                                 SuroUltraAiRegistry.setUltraAiSelected(false)
                                                 ultraController?.selectMode(SuroAudioModeSelection.STUDIO_4D)
                                                 Suro4DAudioState.setMode(previousMode)
-                                                showUltraSubMenu = false
+                                                ultraStage = UltraSheetStage.MAIN_MODES
                                             }
                                         },
                                     )
@@ -467,7 +479,96 @@ internal fun Suro4DAudioSheetContent(
             }
 
                 }
-            } else {
+                }
+                UltraSheetStage.ULTRA_NOTICE -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        haptics.perform(HapticEvent.PRESS)
+                                        ultraStage = UltraSheetStage.MAIN_MODES
+                                    }.padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = "←",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = SuroColors.GoldLight,
+                            )
+                            Text(
+                                text = "Before You Start · 16D AI Ultra",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = SuroColors.TextPrimary,
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = SuroColors.Surface.copy(alpha = 0.88f),
+                            border = BorderStroke(1.dp, SuroColors.Brass.copy(alpha = 0.45f)),
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Text(
+                                    text = "• 100% Offline On-Device AI — Optional packs download once; all stem separation runs locally on your phone.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SuroColors.TextPrimary,
+                                )
+                                Text(
+                                    text = "• Battery & Warmth — Separating new tracks uses extra CPU & battery. ~52 MB is balanced for daily use; ~203 MB 6-Stem is best for 8 GB+ RAM.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SuroColors.TextSecondary,
+                                )
+                                Text(
+                                    text = "• Smart 250 MB Cache — Cached songs play instantly with lower battery use. Clear anytime in Settings → Storage.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SuroColors.TextSecondary,
+                                )
+                                Text(
+                                    text = "• Headphones Recommended — Use wired or Bluetooth headphones for full 360° 16D depth.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SuroColors.TextSecondary,
+                                )
+                            }
+                        }
+                        Surface(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .clickable {
+                                        haptics.perform(HapticEvent.PRESS)
+                                        Settings.shared.hasSeen16DAiNotice = true
+                                        SuroUltraAiRegistry.setUltraAiSelected(true)
+                                        ultraController?.selectMode(SuroAudioModeSelection.ULTRA_AI_16D)
+                                        ultraStage = UltraSheetStage.ULTRA_SUB_MENU
+                                    },
+                            shape = RoundedCornerShape(14.dp),
+                            color = SuroColors.Brass.copy(alpha = 0.25f),
+                            border = BorderStroke(1.dp, SuroColors.GoldLight.copy(alpha = 0.65f)),
+                        ) {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 13.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = "Got it, Continue",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = SuroColors.GoldLight,
+                                )
+                            }
+                        }
+                    }
+                }
+                UltraSheetStage.ULTRA_SUB_MENU -> {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     // Smooth Back Header
                     Row(
@@ -477,7 +578,7 @@ internal fun Suro4DAudioSheetContent(
                                 .clip(RoundedCornerShape(12.dp))
                                 .clickable {
                                     haptics.perform(HapticEvent.PRESS)
-                                    showUltraSubMenu = false
+                                    ultraStage = UltraSheetStage.MAIN_MODES
                                 }.padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -677,6 +778,8 @@ internal fun Suro4DAudioSheetContent(
                         }
                     }
                 }
+                }
+                }
             }
         }
         Spacer(modifier = Modifier.height(4.dp))
@@ -729,4 +832,10 @@ private fun Suro4DLiveBars(active: Boolean) {
             )
         }
     }
+}
+
+private enum class UltraSheetStage {
+    MAIN_MODES,
+    ULTRA_NOTICE,
+    ULTRA_SUB_MENU,
 }

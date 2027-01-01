@@ -386,6 +386,7 @@ class Settings(
     var lastResolvedContentCountry by preference("")
     var lastResolvedContentLanguage by preference("")
     var hideExplicit by preference(false)
+    var hasSeen16DAiNotice by preference(false)
     var explicitOnly by preference(ExplicitOnlyKey, false)
     var hideVideoSongs by preference(false)
     var hideNonMusicalVideos by preference(HideNonMusicalVideosKey, false)

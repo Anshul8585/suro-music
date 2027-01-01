@@ -347,8 +347,28 @@ class AndroidAudioDecoder(private val context: Context) : SuroAudioDecoder {
         withContext(Dispatchers.IO) {
             val extractor = MediaExtractor()
             var codec: MediaCodec? = null
+            var tempDownloadFile: File? = null
             try {
-                if (sourcePathOrUri.startsWith("content://") || sourcePathOrUri.startsWith("file://") || sourcePathOrUri.startsWith("http")) {
+                if (sourcePathOrUri.startsWith("http://") || sourcePathOrUri.startsWith("https://")) {
+                    val tmp = File.createTempFile("suro_ai_src_", ".audio", context.cacheDir)
+                    tempDownloadFile = tmp
+                    val conn = (URL(sourcePathOrUri).openConnection() as HttpURLConnection).apply {
+                        instanceFollowRedirects = true
+                        connectTimeout = 15_000
+                        readTimeout = 30_000
+                        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36")
+                    }
+                    try {
+                        val code = conn.responseCode
+                        if (code !in 200..299) error("HTTP $code while fetching audio for 16D AI")
+                        conn.inputStream.use { input ->
+                            tmp.outputStream().use { output -> input.copyTo(output, 64 * 1024) }
+                        }
+                    } finally {
+                        conn.disconnect()
+                    }
+                    extractor.setDataSource(tmp.absolutePath)
+                } else if (sourcePathOrUri.startsWith("content://") || sourcePathOrUri.startsWith("file://")) {
                     extractor.setDataSource(context, Uri.parse(sourcePathOrUri), null)
                 } else {
                     extractor.setDataSource(sourcePathOrUri)
@@ -461,6 +481,7 @@ class AndroidAudioDecoder(private val context: Context) : SuroAudioDecoder {
                 runCatching { codec?.stop() }
                 runCatching { codec?.release() }
                 runCatching { extractor.release() }
+                runCatching { tempDownloadFile?.delete() }
             }
         }
     }

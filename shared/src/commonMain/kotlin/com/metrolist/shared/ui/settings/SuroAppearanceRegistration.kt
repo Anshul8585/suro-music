@@ -127,8 +127,14 @@ internal fun SettingsGroupRegistryBuilder.registerUnifiedAppIconChoice(host: Sha
 
 @Composable
 internal fun SettingsGroupRegistryBuilder.registerSuroThemesInThemeGroup(host: SharedSettingsHost) {
-    if (host.onSuroThemeSelected == null) return
+    val onThemeSelected = host.onSuroThemeSelected ?: return
     val hasPass = rememberHasSuroPassAccess()
+    custom(id = "suroThemes", title = "Suro themes", description = "Handcrafted Suro palettes") {
+        SuroThemesSwatchControl { theme ->
+            Settings.shared.materialYouEnabled = false
+            onThemeSelected.invoke(theme.id)
+        }
+    }
     val dayNight = SuroCustomizationState.dayNightSchedule
     val dayNightDesc = if (dayNight.enabled) {
         "Active: ${SuroCustomizationState.activeTheme.displayName} • Shifts at ${dayNight.dayStartHour}:00 & ${dayNight.nightStartHour}:00"
