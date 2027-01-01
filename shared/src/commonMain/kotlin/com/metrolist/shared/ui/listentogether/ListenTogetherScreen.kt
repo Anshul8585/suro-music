@@ -600,7 +600,7 @@ internal fun listenTogetherSettingsPage(
             action(
                 id = "listenTogetherServerUrl",
                 title = stringResource(Res.string.listen_together_server_url),
-                description = settingsPageSubtitle(stringResource(Res.string.settings_room_address_summary), serverUrl),
+                description = settingsPageSubtitle(stringResource(Res.string.settings_room_address_summary), if (serverUrl.contains("metroserver", ignoreCase = true) || serverUrl.contains("meowery", ignoreCase = true)) "Suro Relay Server" else serverUrl),
                 onClick = onNavigateToServer,
             )
             action(
@@ -1900,8 +1900,8 @@ private fun ListenTogetherScaffold(
     }
     val colors =
         TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = MaterialTheme.colorScheme.background,
+            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
         )
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),

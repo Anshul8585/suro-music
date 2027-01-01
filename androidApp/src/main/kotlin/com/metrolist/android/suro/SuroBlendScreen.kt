@@ -22,6 +22,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -75,15 +76,15 @@ import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val BlendVoid = Color(0xFF0B100E)
-private val BlendSurface = Color(0xFF19231E)
-private val BlendGlass = Color(0xCC20372F)
-private val BlendBorder = Color(0xFF394A40)
-private val BlendCyan = Color(0xFFB0D5C6)
-private val BlendViolet = Color(0xFFA4C79E)
-private val BlendRose = Color(0xFFD49A5B)
-private val BlendText = Color(0xFFF2E9DA)
-private val BlendMuted = Color(0xFFB6B6A8)
+private val BlendVoid: Color @Composable get() = MaterialTheme.colorScheme.background
+private val BlendSurface: Color @Composable get() = MaterialTheme.colorScheme.surfaceContainer
+private val BlendGlass: Color @Composable get() = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f)
+private val BlendBorder: Color @Composable get() = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+private val BlendCyan: Color @Composable get() = MaterialTheme.colorScheme.primary
+private val BlendViolet: Color @Composable get() = MaterialTheme.colorScheme.secondary
+private val BlendRose: Color @Composable get() = MaterialTheme.colorScheme.tertiary
+private val BlendText: Color @Composable get() = MaterialTheme.colorScheme.onBackground
+private val BlendMuted: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 
 @Composable
 fun SuroBlendScreen(onDismiss: () -> Unit) {
@@ -105,7 +106,7 @@ fun SuroBlendScreen(onDismiss: () -> Unit) {
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0xFF19231E), BlendVoid, Color(0xFF070A08)),
+                        listOf(BlendSurface.copy(alpha = 0.65f), BlendVoid, BlendVoid),
                     ),
                 ),
     ) {
@@ -320,7 +321,7 @@ fun SuroBlendScreen(onDismiss: () -> Unit) {
                                                 }
                                             context.startActivity(Intent.createChooser(share, "Share Suro Blend"))
                                         },
-                                        containerColor = Color(0x2EB0D5C6),
+                                        containerColor = BlendCyan.copy(alpha = 0.22f),
                                         borderColor = BlendBorder,
                                         modifier = Modifier.weight(1f),
                                     ) {
