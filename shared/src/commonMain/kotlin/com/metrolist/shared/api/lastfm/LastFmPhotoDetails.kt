@@ -31,7 +31,7 @@ internal fun parsePhotoUploadDate(text: String): LocalDate? = PHOTO_UPLOAD_DATE_
 
 internal fun parsePhotoDetails(html: String): LastFmPhotoDetails? {
     fun section(className: String): String? =
-        Regex("""<(h3|p|div)\b[^>]*class=["'][^"']*\b$className\b[^"']*["'][^>]*>(.*?)</\1>""", RegexOption.DOT_MATCHES_ALL)
+        Regex("""<(h3|p|div)\b[^>]*class=["'][^"']*\b$className\b[^"']*["'][^>]*>([\s\S]*?)</\1>""")
             .find(html)
             ?.groupValues
             ?.get(2)
@@ -41,7 +41,7 @@ internal fun parsePhotoDetails(html: String): LastFmPhotoDetails? {
     val uploadedBy = section("gallery-image-uploaded-by")
     val author =
         uploadedBy?.let {
-            Regex("""<a\b[^>]*href=["']/user/([^/"'?#]+)["'][^>]*>(.*?)</a>""", RegexOption.DOT_MATCHES_ALL).find(it)
+            Regex("""<a\b[^>]*href=["']/user/([^/"'?#]+)["'][^>]*>([\s\S]*?)</a>""").find(it)
         }
     val username = author?.groupValues?.get(1)?.decodeURLQueryComponent()
     val date =

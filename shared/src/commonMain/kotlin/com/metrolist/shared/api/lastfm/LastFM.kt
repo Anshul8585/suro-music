@@ -851,7 +851,7 @@ object LastFM {
             val bio =
                 html
                     .let { page ->
-                        Regex("""truncate-4-lines[^>]*>(.*?)</(?:p|div)""", RegexOption.DOT_MATCHES_ALL)
+                        Regex("""truncate-4-lines[^>]*>([\s\S]*?)</(?:p|div)""")
                             .find(page)
                             ?.groupValues
                             ?.get(1)
@@ -868,8 +868,7 @@ object LastFM {
                     }
             val metadataItems =
                 Regex(
-                    """header-metadata-tnew-title[^>]*>\s*(\w+)\s*</h4.*?intabbr[^"]*"\s*title="([^"]+)""",
-                    RegexOption.DOT_MATCHES_ALL,
+                    """header-metadata-tnew-title[^>]*>\s*(\w+)\s*</h4[\s\S]*?intabbr[^"]*"\s*title="([^"]+)""",
                 ).findAll(html).take(MAX_SCRAPED_MATCHES).associate { match ->
                     match.groupValues[1].lowercase() to match.groupValues[2]
                 }

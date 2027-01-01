@@ -144,7 +144,7 @@ object AmazonMusicPlaylistImporter {
         val tracks = mutableListOf<PlaylistImportManager.CsvTrack>()
 
         val jsonLdMatch =
-            Regex("""<script type="application/ld\+json">(.*?)</script>""", RegexOption.DOT_MATCHES_ALL)
+            Regex("""<script type="application/ld\+json">([\s\S]*?)</script>""")
                 .find(html)
         if (jsonLdMatch != null) {
             val root = json.parseToJsonElement(jsonLdMatch.groupValues[1]).jsonObject
@@ -225,7 +225,7 @@ object AmazonMusicPlaylistImporter {
         val tracks = mutableListOf<PlaylistImportManager.CsvTrack>()
 
         val jsonLdMatch =
-            Regex("""<script type="application/ld\+json">(.*?)</script>""", RegexOption.DOT_MATCHES_ALL)
+            Regex("""<script type="application/ld\+json">([\s\S]*?)</script>""")
                 .find(html)
         if (jsonLdMatch != null) {
             val root = json.parseToJsonElement(jsonLdMatch.groupValues[1]).jsonObject

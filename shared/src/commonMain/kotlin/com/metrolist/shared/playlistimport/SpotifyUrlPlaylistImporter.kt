@@ -202,7 +202,7 @@ object SpotifyUrlPlaylistImporter {
         }
 
         val scriptMatch =
-            Regex("""<script id="__NEXT_DATA__"[^>]*>(.*?)</script>""", RegexOption.DOT_MATCHES_ALL).find(html)
+            Regex("""<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)</script>""").find(html)
                 ?: return Result.failure(IllegalStateException("Could not parse Spotify embed payload"))
 
         val nextData = scriptMatch.groupValues[1]

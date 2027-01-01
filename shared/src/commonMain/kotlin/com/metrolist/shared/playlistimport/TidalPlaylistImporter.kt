@@ -138,7 +138,7 @@ object TidalPlaylistImporter {
         val tracks = mutableListOf<PlaylistImportManager.CsvTrack>()
 
         val nextDataMatch =
-            Regex("""<script id="__NEXT_DATA__"[^>]*>(.*?)</script>""", RegexOption.DOT_MATCHES_ALL)
+            Regex("""<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)</script>""")
                 .find(html)
         if (nextDataMatch != null) {
             val root = json.parseToJsonElement(nextDataMatch.groupValues[1]).jsonObject
@@ -234,7 +234,7 @@ object TidalPlaylistImporter {
         val tracks = mutableListOf<PlaylistImportManager.CsvTrack>()
 
         val nextDataMatch =
-            Regex("""<script id="__NEXT_DATA__"[^>]*>(.*?)</script>""", RegexOption.DOT_MATCHES_ALL)
+            Regex("""<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)</script>""")
                 .find(html)
         if (nextDataMatch != null) {
             val root = json.parseToJsonElement(nextDataMatch.groupValues[1]).jsonObject
@@ -350,7 +350,7 @@ object TidalPlaylistImporter {
     private fun currentCollection(html: String): ImportedPlaylistData? {
         val metadata = embedMetadata(html) ?: return null
         val list =
-            Regex("""<media-item-list\b[^>]*>(.*?)</media-item-list\s*>""", RegexOption.DOT_MATCHES_ALL)
+            Regex("""<media-item-list\b[^>]*>([\s\S]*?)</media-item-list\s*>""")
                 .findAll(html)
                 .singleOrNull()
                 ?.groupValues
@@ -390,7 +390,7 @@ object TidalPlaylistImporter {
                 PlaylistImportManager.CsvTrack(title, artist, null)
             }
         val heading =
-            Regex("""<h1\b[^>]*>.*?</h1\s*>""", RegexOption.DOT_MATCHES_ALL).findAll(html).singleOrNull()?.value
+            Regex("""<h1\b[^>]*>[\s\S]*?</h1\s*>""").findAll(html).singleOrNull()?.value
                 ?: throw ImportException(ImportErrorKey.NoTracksRecognized)
         val title =
             parseXml(heading).textContent.trim().takeIf(String::isNotEmpty)
