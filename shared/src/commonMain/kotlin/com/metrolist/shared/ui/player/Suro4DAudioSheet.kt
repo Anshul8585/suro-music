@@ -779,7 +779,6 @@ internal fun Suro4DAudioSheetContent(
                     }
                 }
                 }
-                }
             }
         }
         Spacer(modifier = Modifier.height(4.dp))
@@ -788,7 +787,8 @@ internal fun Suro4DAudioSheetContent(
             text = "Headphone-tuned • Auto-pauses on phone speaker",
             style = MaterialTheme.typography.labelSmall,
             color = SuroColors.TextSecondary.copy(alpha = 0.72f),
-            modifier = Modifier.align(Alignment.CenterHorizontally),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }

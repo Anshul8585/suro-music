@@ -747,8 +747,7 @@ object LastFM {
     internal fun extractGalleryPhotos(html: String): List<String> {
         val gallery =
             Regex(
-                """<li[^>]*class="[^"]*image-list-item[^"]*"[^>]*>.*?<img[^>]*src="([^"]+)"[^>]*>""",
-                RegexOption.DOT_MATCHES_ALL,
+                """<li[^>]*class="[^"]*image-list-item[^"]*"[^>]*>[\s\S]*?<img[^>]*src="([^"]+)"[^>]*>""",
             ).findAll(html)
                 .map { it.groupValues[1] }
                 .toList()
