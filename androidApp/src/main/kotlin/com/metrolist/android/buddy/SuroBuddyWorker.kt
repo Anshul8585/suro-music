@@ -167,8 +167,6 @@ class SuroBuddyWorker(
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                 )
 
-            val logo = SuroBuddyIcons.selectedLogo(context)
-
             val builder =
                 NotificationCompat.Builder(context, CHANNEL_ID)
                     .setSmallIcon(R.drawable.ic_suro_notif_small)
@@ -184,9 +182,7 @@ class SuroBuddyWorker(
                     .addAction(0, "Open Suro", contentPending)
                     .addAction(0, "Later", deletePending)
 
-            logo?.let { s -> runCatching { builder.setLargeIcon(SuroBuddyIcons.largeBitmap(s)) } }
             builder.setStyle(NotificationCompat.BigTextStyle().bigText(item.body).setBigContentTitle(item.title))
-            logo?.let { selected -> SuroBuddyIcons.silhouette(selected)?.let { builder.setSmallIcon(it) } }
 
             runCatching {
                 NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, builder.build())
