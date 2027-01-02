@@ -9,6 +9,7 @@ package com.metrolist.shared.ui.player
 
 import com.metrolist.shared.equalizer.SURO_4D_FEATURE_ENABLED
 import com.metrolist.shared.equalizer.Suro4DAudioState
+import com.metrolist.shared.equalizer.ai.SuroUltraAiRegistry
 import com.metrolist.shared.ui.theme.SuroColors
 import com.metrolist.shared.ui.theme.SuroMotion
 
@@ -3424,8 +3425,8 @@ fun PlayerScreen(
                                                     } else {
                                                         null
                                                     },
-                                                isSuro4DActive = suro4DMode.isEnabled,
-                                                suro4DBadge = suro4DMode.badge,
+                                                isSuro4DActive = suro4DMode.isEnabled || SuroUltraAiRegistry.isUltraAiSelected,
+                                                suro4DBadge = if (SuroUltraAiRegistry.isUltraAiSelected) "16D AI" else suro4DMode.badge,
                                                 onCollapse = onClose.takeIf { playerActionsAtBottom },
                                                 // The player menu also opens the sleep timer.
                                                 showSleepTimerButton = !playerActionsAtBottom,

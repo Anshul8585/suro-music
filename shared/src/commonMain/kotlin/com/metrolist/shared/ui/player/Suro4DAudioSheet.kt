@@ -137,7 +137,7 @@ internal fun Suro4DAudioSheetContent(
                     Icon(
                         imageVector = MetrolistIcons.Outlined.Headphones,
                         contentDescription = null,
-                        tint = if (activeMode.isEnabled) SuroColors.GoldLight else SuroColors.Accent,
+                        tint = if (activeMode.isEnabled || ultraSelected) SuroColors.GoldLight else SuroColors.Accent,
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -151,13 +151,15 @@ internal fun Suro4DAudioSheetContent(
                     )
                     Text(
                         text =
-                            if (activeMode.isEnabled) {
+                            if (ultraSelected) {
+                                listOfNotNull("16D AI Ultra • Active", streamFormat).joinToString(" • ")
+                            } else if (activeMode.isEnabled) {
                                 listOfNotNull("${activeMode.title} • Active", streamFormat).joinToString(" • ")
                             } else {
                                 streamFormat ?: "Best experienced with headphones"
                             },
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (activeMode.isEnabled) SuroColors.GoldLight else SuroColors.TextSecondary,
+                        color = if (activeMode.isEnabled || ultraSelected) SuroColors.GoldLight else SuroColors.TextSecondary,
                     )
                 }
             }
@@ -169,7 +171,7 @@ internal fun Suro4DAudioSheetContent(
                         Text(text = if (comparingRaw) "A/B RAW" else "A/B", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = if (comparingRaw) SuroColors.GoldLight else SuroColors.TextSecondary)
                     }
                 }
-                Suro4DLiveBars(active = activeMode.isEnabled)
+                Suro4DLiveBars(active = activeMode.isEnabled || ultraSelected)
             }
         }
 
