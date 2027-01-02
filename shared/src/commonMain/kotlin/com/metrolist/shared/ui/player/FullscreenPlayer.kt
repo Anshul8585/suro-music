@@ -7,6 +7,8 @@
 
 package com.metrolist.shared.ui.player
 
+import com.metrolist.shared.ui.components.BlurReplaceText
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -479,7 +481,7 @@ private fun FullscreenControlsOverlay(
                     Spacer(modifier = Modifier.width(16.dp))
 
                     Column {
-                        Text(
+                        BlurReplaceText(
                             text = currentSong?.title ?: stringResource(Res.string.unknown),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,

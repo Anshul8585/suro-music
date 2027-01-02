@@ -7,6 +7,8 @@
 
 package com.metrolist.shared.ui.player
 
+import com.metrolist.shared.ui.components.BlurReplaceText
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -505,7 +507,7 @@ internal fun TabletPlayerContent(
 
                             Spacer(modifier = Modifier.height(24.dp))
 
-                            Text(
+                            BlurReplaceText(
                                 text = currentSong?.title ?: stringResource(Res.string.unknown),
                                 style = MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.Bold,
