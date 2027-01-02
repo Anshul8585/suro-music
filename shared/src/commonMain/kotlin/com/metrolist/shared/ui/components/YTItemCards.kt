@@ -7,6 +7,16 @@
 
 package com.metrolist.shared.ui.components
 
+import kotlinx.coroutines.delay
+
+import androidx.compose.ui.platform.LocalHapticFeedback
+
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+
+import androidx.compose.runtime.LaunchedEffect
+
+import androidx.compose.foundation.LocalIndication
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -332,17 +342,34 @@ fun SongListItem(
     val artworkShape = animatedCurrentSongArtworkShape(isCurrent, gridCellShape())
     val artworkRotation by rememberCurrentSongArtworkRotation(isCurrent, isPlaying)
     val numberedArtwork = index != null && !showThumbnail && leadingContent == null
+    val rowShape = if (isCurrent) CircleShape else gridCellShape()
+    val liftInteraction = remember { MutableInteractionSource() }
+    val haptic = LocalHapticFeedback.current
+    var isLifted by remember { mutableStateOf(false) }
+    LaunchedEffect(isLifted) {
+        if (isLifted) {
+            delay(380L)
+            isLifted = false
+        }
+    }
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
+                .suroContextLift(
+                    interactionSource = liftInteraction,
+                    lifted = isLifted,
+                    shape = rowShape,
+                )
                 .alpha(if (enabled) 1f else 0.38f)
-                .clip(if (isCurrent) CircleShape else gridCellShape())
+                .clip(rowShape)
                 .background(colors.container)
-                .focusOutline(if (isCurrent) CircleShape else gridCellShape())
+                .focusOutline(rowShape)
                 .currentSongSemantics(isCurrent, isPlaying)
                 .combinedClickable(
+                    interactionSource = liftInteraction,
+                    indication = LocalIndication.current,
                     onClick = {
                         if (enabled) {
                             onClick()
@@ -350,7 +377,16 @@ fun SongListItem(
                             UnavailableSongTaps.tapped()
                         }
                     },
-                    onLongClick = if (longClickEnabled) onLongClick ?: onShowMenu else null,
+                    onLongClick =
+                        if (longClickEnabled) {
+                            {
+                                isLifted = true
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                (onLongClick ?: onShowMenu)()
+                            }
+                        } else {
+                            null
+                        },
                 ).onSecondaryClick(onShowMenu)
                 .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
