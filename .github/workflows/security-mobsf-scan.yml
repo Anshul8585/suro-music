@@ -1,0 +1,69 @@
+name: Security - MobSF Static Analysis
+
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_url:
+        description: "Direct APK/IPA URL to scan (leave empty to build fossDebug APK)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  mobsf-static-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare APK/IPA target
+        id: target
+        run: |
+          mkdir -p scan-target
+          if [ -n "${{ inputs.artifact_url }}" ]; then
+            curl -fL "${{ inputs.artifact_url }}" -o scan-target/suro-target.apk
+            echo "file=scan-target/suro-target.apk" >> "$GITHUB_OUTPUT"
+          else
+            chmod +x gradlew
+            ./gradlew :androidApp:assembleFossDebug --no-daemon
+            APK_PATH=$(find androidApp/build/outputs/apk -name "*.apk" | head -n 1)
+            cp "$APK_PATH" scan-target/suro-foss-debug.apk
+            echo "file=scan-target/suro-foss-debug.apk" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Start MobSF container
+        id: mobsf
+        run: |
+          API_KEY=$(openssl rand -hex 24)
+          echo "::add-mask::$API_KEY"
+          echo "api_key=$API_KEY" >> "$GITHUB_OUTPUT"
+          docker run -d --name mobsf -p 127.0.0.1:8000:8000 -e MOBSF_API_KEY="$API_KEY" opensecurity/mobile-security-framework-mobsf:latest
+          for i in $(seq 1 40); do
+            if curl -sf http://127.0.0.1:8000/api/v1/scans -H "Authorization: $API_KEY" >/dev/null 2>&1; then
+              echo "MobSF is ready."
+              exit 0
+            fi
+            sleep 3
+          done
+          docker logs mobsf | tail -n 40
+          exit 1
+
+      - name: Run static analysis & sync to Firestore
+        env:
+          MOBSF_API_KEY: ${{ steps.mobsf.outputs.api_key }}
+          TARGET_FILE: ${{ steps.target.outputs.file }}
+          GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          python3 -m pip install --quiet requests google-cloud-firestore
+          python3 scripts/security/sync_mobsf_to_firestore.py
+
+      - name: Upload MobSF JSON & PDF reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobsf-security-report-${{ github.run_id }}
+          path: mobsf-reports/
+          retention-days: 30

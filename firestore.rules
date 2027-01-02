@@ -181,5 +181,13 @@ service cloud.firestore {
       allow update: if isAdmin() || isOwner(resource.data.creatorUid) || (isSignedIn() && resource.data.get('partnerUid','')=='' && request.resource.data.creatorUid==resource.data.creatorUid && request.resource.data.partnerUid==request.auth.uid);
       allow delete: if isAdmin();
     }
-  }
+  
+    match /suro_security/{docId} {
+      allow read, write: if isAdmin();
+
+      match /history/{runId} {
+        allow read, write: if isAdmin();
+      }
+    }
+}
 }

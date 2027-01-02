@@ -1,0 +1,47 @@
+name: Security - OWASP ZAP Passive Baseline
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zap-passive-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify authorized staging target
+        env:
+          SURO_STAGING_URL: ${{ secrets.SURO_STAGING_URL }}
+        run: |
+          if [ -z "$SURO_STAGING_URL" ]; then
+            echo "SURO_STAGING_URL secret is not configured. Set it to your authorized Suro staging URL in GitHub Settings -> Secrets."
+            exit 1
+          fi
+
+      - name: Run OWASP ZAP passive baseline scan
+        uses: zaproxy/action-baseline@v0.12.0
+        continue-on-error: true
+        with:
+          target: ${{ secrets.SURO_STAGING_URL }}
+          allow_issue_writing: false
+          artifact_name: zap-baseline-report-${{ github.run_id }}
+          cmd_options: "-a"
+
+      - name: Sync ZAP summary to Firestore
+        if: always()
+        env:
+          ZAP_JSON_REPORT: report_json.json
+          SURO_STAGING_URL: ${{ secrets.SURO_STAGING_URL }}
+          GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -f report_json.json ]; then
+            python3 -m pip install --quiet google-cloud-firestore
+            python3 scripts/security/sync_zap_to_firestore.py
+          else
+            echo "report_json.json not generated."
+          fi
