@@ -61,7 +61,7 @@ private enum class AdminTab(val label: String) {
     ORDERS("Orders"),
     USERS_KEYS("Users"),
     CONFIG_BUILD("Config"),
-    MESSAGES("Support"), FEEDBACK("Feedback"), NOTICE("Notice"), STYLE("Style"), INSIGHTS("Insights"),
+    MESSAGES("Support"), FEEDBACK("Feedback"), NOTICE("Notice"), STYLE("Style"), INSIGHTS("Insights"), SECURITY("Security"),
 }
 
 /**
@@ -139,7 +139,7 @@ fun SuroAdminDashboardSheet(
             AdminTab.ORDERS -> reloadOrders()
             AdminTab.USERS_KEYS -> reloadUsersAndKeys()
             AdminTab.CONFIG_BUILD -> Unit
-            AdminTab.MESSAGES -> Unit; AdminTab.FEEDBACK -> Unit; AdminTab.NOTICE -> Unit; AdminTab.STYLE -> Unit; AdminTab.INSIGHTS -> Unit
+            AdminTab.MESSAGES -> Unit; AdminTab.FEEDBACK -> Unit; AdminTab.NOTICE -> Unit; AdminTab.STYLE -> Unit; AdminTab.INSIGHTS -> Unit; AdminTab.SECURITY -> Unit
         }
     }
 
@@ -166,6 +166,7 @@ fun SuroAdminDashboardSheet(
                 AdminTab.STYLE, AdminTab.NOTICE -> 2
                 AdminTab.INSIGHTS -> 3
                 AdminTab.CONFIG_BUILD -> 4
+                AdminTab.SECURITY -> 5
             }
             val groupMeta = listOf(
                 "Sales" to AdminTab.ORDERS,
@@ -173,6 +174,7 @@ fun SuroAdminDashboardSheet(
                 "Live" to AdminTab.STYLE,
                 "Stats" to AdminTab.INSIGHTS,
                 "Config" to AdminTab.CONFIG_BUILD,
+                "Sec" to AdminTab.SECURITY,
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -708,7 +710,7 @@ fun SuroAdminDashboardSheet(
                     }
                 }
 
-                AdminTab.MESSAGES -> { SuroAdminSupportInboxPanel() }; AdminTab.FEEDBACK -> { SuroAdminFeedbackPanel() }; AdminTab.NOTICE -> { SuroAdminNoticePanel() }; AdminTab.STYLE -> { SuroAdminStylePanel() }; AdminTab.INSIGHTS -> { SuroAdminInsightsPanel() }
+                AdminTab.MESSAGES -> { SuroAdminSupportInboxPanel() }; AdminTab.FEEDBACK -> { SuroAdminFeedbackPanel() }; AdminTab.NOTICE -> { SuroAdminNoticePanel() }; AdminTab.STYLE -> { SuroAdminStylePanel() }; AdminTab.INSIGHTS -> { SuroAdminInsightsPanel() }; AdminTab.SECURITY -> { SuroSecurityCenterTab() }
                 AdminTab.CONFIG_BUILD -> {
                     SuroAdminUpiWarningAndBroadcastPanel(currentUpiId = upiId)
                     Text(
