@@ -40,7 +40,8 @@ object SuroPassV2Repository {
     ): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val uid = FirebaseAuth.getInstance().currentUser?.uid ?: "guest"
+                val uid = FirebaseAuth.getInstance().currentUser?.uid ?: error("Please sign in first.")
+                SuroRateLimiter.requireAllowed("submit_support", 30_000L)
                 val data =
                     mapOf(
                         "uid" to uid,
