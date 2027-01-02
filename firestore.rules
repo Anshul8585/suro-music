@@ -31,6 +31,15 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/pass_keys/$(request.resource.data.redeemedPassKey)).data.redeemedBy == uid;
     }
 
+    // Anonymous app usage telemetry: devices write own doc, ONLY Owner/Admin can read.
+    match /suro_telemetry/{installId} {
+      allow read: if isAdmin();
+      allow create, update: if installId.size() >= 8 && installId.size() <= 64
+        && request.resource.data.totalUsageSec is int
+        && request.resource.data.totalUsageSec >= 0;
+      allow delete: if isAdmin();
+    }
+
     // Remote Suro Pass config: public read, Admin-only write.
     match /suro_config/{docId} {
       allow read: if true;

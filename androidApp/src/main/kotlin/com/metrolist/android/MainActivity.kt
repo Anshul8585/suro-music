@@ -430,10 +430,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private var betaUpdateChecked = false; override fun onResume() { super.onResume(); if (BuildConfig.IS_BETA_BUILD && !betaUpdateChecked) { betaUpdateChecked = true; runCatching { com.google.firebase.appdistribution.FirebaseAppDistribution.getInstance().updateIfNewReleaseAvailable() } }; kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { runCatching { com.metrolist.android.suro.pass.SuroPassManager.refresh(this@MainActivity) } } }
+    private var betaUpdateChecked = false; override fun onResume() { super.onResume(); com.metrolist.android.suro.pass.SuroUsageTracker.onForeground(this); if (BuildConfig.IS_BETA_BUILD && !betaUpdateChecked) { betaUpdateChecked = true; runCatching { com.google.firebase.appdistribution.FirebaseAppDistribution.getInstance().updateIfNewReleaseAvailable() } }; kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { runCatching { com.metrolist.android.suro.pass.SuroPassManager.refresh(this@MainActivity) } } }
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations) com.metrolist.android.suro.pass.SuroCustomizationStore.applyPendingIconAliasIfNeeded(this)
+        if (!isChangingConfigurations) {
+            com.metrolist.android.suro.pass.SuroCustomizationStore.applyPendingIconAliasIfNeeded(this)
+            com.metrolist.android.suro.pass.SuroUsageTracker.onBackground(this)
+        }
     }
 
     override fun onDestroy() {

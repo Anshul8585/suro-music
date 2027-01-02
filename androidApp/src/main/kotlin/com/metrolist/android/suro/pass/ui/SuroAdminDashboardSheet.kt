@@ -61,7 +61,7 @@ private enum class AdminTab(val label: String) {
     ORDERS("Orders"),
     USERS_KEYS("Users"),
     CONFIG_BUILD("Config"),
-    MESSAGES("Support"), FEEDBACK("Feedback"), NOTICE("Notice"), STYLE("Style"),
+    MESSAGES("Support"), FEEDBACK("Feedback"), NOTICE("Notice"), STYLE("Style"), INSIGHTS("Insights"),
 }
 
 /**
@@ -139,7 +139,7 @@ fun SuroAdminDashboardSheet(
             AdminTab.ORDERS -> reloadOrders()
             AdminTab.USERS_KEYS -> reloadUsersAndKeys()
             AdminTab.CONFIG_BUILD -> Unit
-            AdminTab.MESSAGES -> Unit; AdminTab.FEEDBACK -> Unit; AdminTab.NOTICE -> Unit; AdminTab.STYLE -> Unit
+            AdminTab.MESSAGES -> Unit; AdminTab.FEEDBACK -> Unit; AdminTab.NOTICE -> Unit; AdminTab.STYLE -> Unit; AdminTab.INSIGHTS -> Unit
         }
     }
 
@@ -164,12 +164,14 @@ fun SuroAdminDashboardSheet(
                 AdminTab.ORDERS, AdminTab.USERS_KEYS -> 0
                 AdminTab.MESSAGES, AdminTab.FEEDBACK -> 1
                 AdminTab.STYLE, AdminTab.NOTICE -> 2
-                AdminTab.CONFIG_BUILD -> 3
+                AdminTab.INSIGHTS -> 3
+                AdminTab.CONFIG_BUILD -> 4
             }
             val groupMeta = listOf(
                 "Sales" to AdminTab.ORDERS,
                 "Inbox" to AdminTab.MESSAGES,
                 "Live" to AdminTab.STYLE,
+                "Stats" to AdminTab.INSIGHTS,
                 "Config" to AdminTab.CONFIG_BUILD,
             )
             Row(
@@ -706,7 +708,7 @@ fun SuroAdminDashboardSheet(
                     }
                 }
 
-                AdminTab.MESSAGES -> { SuroAdminSupportInboxPanel() }; AdminTab.FEEDBACK -> { SuroAdminFeedbackPanel() }; AdminTab.NOTICE -> { SuroAdminNoticePanel() }; AdminTab.STYLE -> { SuroAdminStylePanel() }
+                AdminTab.MESSAGES -> { SuroAdminSupportInboxPanel() }; AdminTab.FEEDBACK -> { SuroAdminFeedbackPanel() }; AdminTab.NOTICE -> { SuroAdminNoticePanel() }; AdminTab.STYLE -> { SuroAdminStylePanel() }; AdminTab.INSIGHTS -> { SuroAdminInsightsPanel() }
                 AdminTab.CONFIG_BUILD -> {
                     SuroAdminUpiWarningAndBroadcastPanel(currentUpiId = upiId)
                     Text(
