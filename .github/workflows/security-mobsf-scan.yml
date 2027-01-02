@@ -27,7 +27,7 @@ jobs:
             echo "file=scan-target/suro-target.apk" >> "$GITHUB_OUTPUT"
           else
             chmod +x gradlew
-            ./gradlew :androidApp:assembleFossDebug --no-daemon
+            ./gradlew :androidApp:assembleDebug --no-daemon
             APK_PATH=$(find androidApp/build/outputs/apk -name "*.apk" | head -n 1)
             cp "$APK_PATH" scan-target/suro-foss-debug.apk
             echo "file=scan-target/suro-foss-debug.apk" >> "$GITHUB_OUTPUT"

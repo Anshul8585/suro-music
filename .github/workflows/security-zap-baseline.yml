@@ -13,35 +13,48 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Verify authorized staging target
+      - name: Run OWASP ZAP passive baseline scan
         env:
           SURO_STAGING_URL: ${{ secrets.SURO_STAGING_URL }}
         run: |
           if [ -z "$SURO_STAGING_URL" ]; then
-            echo "SURO_STAGING_URL secret is not configured. Set it to your authorized Suro staging URL in GitHub Settings -> Secrets."
+            echo "SURO_STAGING_URL secret is not configured."
             exit 1
           fi
-
-      - name: Run OWASP ZAP passive baseline scan
-        uses: zaproxy/action-baseline@v0.12.0
-        continue-on-error: true
-        with:
-          target: ${{ secrets.SURO_STAGING_URL }}
-          allow_issue_writing: false
-          artifact_name: zap-baseline-report-${{ github.run_id }}
-          cmd_options: "-a"
+          TARGET="$SURO_STAGING_URL"
+          case "$TARGET" in
+            http://*|https://*) ;;
+            *) TARGET="https://$TARGET" ;;
+          esac
+          mkdir -p zap-reports && chmod 777 zap-reports
+          set +e
+          docker run --rm -v "$PWD/zap-reports:/zap/wrk:rw" -t ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t "$TARGET" -J report_json.json -r report_html.html -I
+          ZAP_EXIT=$?
+          set -e
+          echo "ZAP finished with exit code $ZAP_EXIT"
+          ls -la zap-reports/
 
       - name: Sync ZAP summary to Firestore
         if: always()
         env:
-          ZAP_JSON_REPORT: report_json.json
+          ZAP_JSON_REPORT: zap-reports/report_json.json
           SURO_STAGING_URL: ${{ secrets.SURO_STAGING_URL }}
           GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
         run: |
-          if [ -f report_json.json ]; then
+          if [ -s zap-reports/report_json.json ]; then
             python3 -m pip install --quiet google-cloud-firestore
             python3 scripts/security/sync_zap_to_firestore.py
           else
-            echo "report_json.json not generated."
+            echo "ZAP JSON report is missing or empty."
+            exit 1
           fi
+
+      - name: Upload ZAP HTML & JSON reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-baseline-report-${{ github.run_id }}
+          path: zap-reports/
+          retention-days: 30
